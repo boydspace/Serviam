@@ -11,6 +11,7 @@ const FIELD_GROUPS=[
     'Minister request'=>['requested_name'=>'Requested minister','approval_detail'=>'How the request was approved','denial_reason'=>'Reason for denial'],
     'Minister'=>['first_name'=>'First name','last_name'=>'Last name','name'=>'Full name','ministries'=>'Qualified ministries','family'=>'Family name'],
     'Volunteer opportunities'=>['open_positions'=>'All available positions','upcoming_assignments'=>'Upcoming assignments','next_assignment'=>'Next assignment','portal'=>'Volunteer portal link'],
+    'Cancellation'=>['cancel_reason'=>'Cancellation reason'],
     'Service'=>['ministry'=>'Ministry','leaders'=>'Ministry leaders','service'=>'Service name','schedule'=>'Schedule name','previous_event'=>'Previous service date and time','event'=>'Full service details','open_count'=>'Open positions in this ministry'],
     'Date and time'=>['date'=>'Full date','short_date'=>'Short date','weekday'=>'Weekday','month'=>'Month','year'=>'Year','time'=>'Start time','end_time'=>'End time','days'=>'Reminder lead days'],
     'Parish'=>['parish'=>'Parish name','website'=>'Website link','today'=>'Today’s date','checkin'=>'Check-in link'],
@@ -28,6 +29,7 @@ function normalize_template($template) {
 
 function available_fields($fields,$sms) {
     $fields=array_merge($fields,['parish','website','today','checkin']);
+    if (in_array('cancel_reason',$fields,true)) return $fields;
     if ($fields===['name','first_name','schedule','portal','parish','website','today','checkin']) return $fields;
     if (array_intersect(['certification_list','certification','applicant','campaign','coverage_list','filled_list','failed_list'],$fields)) return $fields;
     if (!in_array('contact_type',$fields,true) && !in_array('code',$fields,true) && !in_array('temporary_password',$fields,true)) {

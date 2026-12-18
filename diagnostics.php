@@ -48,6 +48,8 @@ function diagnostic_checks($state) {
     $add('Website','Backup encryption',$crypto?'OK':'Review',$crypto?'OpenSSL is available.':'Enable PHP OpenSSL before transferring a backup.');
     $zone=wp_timezone_string();
     $add('Website','Automatic backups',...backup_health());
+    [$limit,$message]=count_import_support();
+    $add('Website','Attendance spreadsheet import',$limit?'OK':'Review',$message);
     $add('Scheduled tasks','Parish clock',str_contains($zone,'/')?'Info':'Review',"$zone · ".diagnostic_time(time()).' · Confirm the local time in WordPress Settings → General.');
     $next=wp_get_scheduled_event('parish_reminder_tick');
     $ok=$next && $next->interval===HOUR_IN_SECONDS && $next->timestamp>=time()-HOUR_IN_SECONDS;

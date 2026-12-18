@@ -96,6 +96,7 @@ function backup_counts($state) {
 
 function prepare_restore($backup,$current) {
     $state=$backup['state'];
+    foreach (array_keys($state['cancellations']??[]) as $id) $state['cancellations'][$id]['archived']=true;
     $missing=[];
     strip_access($state);
 
@@ -136,6 +137,15 @@ function restore_backup(&$state,&$destinationKey) {
 
 function validate_backup($state) {
     $check=static fn($ok)=>require_valid($ok,'Invalid scheduler records or broken references. No changes were made.');
+    $check(is_array($state['cancellations']??[]));
+    foreach ($state['cancellations']??[] as $id=>$record) {
+        $check(is_string($id) && wp_is_uuid($id) && is_array($record));
+        foreach (['title','date','start','reason','actor'] as $key) $check(is_string($record[$key]??null));
+        foreach (['service','at','attempt'] as $key) $check(is_int($record[$key]??null));
+        $check(is_array($record['people']??null) && is_array($record['rotation_roles']??null));
+        foreach ($record['rotation_roles'] as $role) $check(is_int($role));
+        foreach ($record['people'] as $person=>$status) $check(is_int($person) && in_array($status,['Sending','Accepted','Paused','Failed','Inactive','Missing email','Opted out','Unconfirmed'],true));
+    }
     $check(is_int($state['next']??null) && $state['next']>0);
     $check(is_int($state['coverage_hours']??24) && ($state['coverage_hours']??24)>=0 && ($state['coverage_hours']??24)<=168);
     if (isset($state['cert_reminders'])) {
@@ -269,18 +279,33 @@ function validate_backup($state) {
         foreach ($p['roles'] as $id) $check($ref('roles',$id));
         foreach ($p['services'] as $id) $check($ref('services',$id));
         foreach ($p['away'] as $v) $date($v);
+        if (isset($p['away_rules'])) $check(validate_away_rules($p['away_rules'])===$p['away_rules']);
         $check(is_array($p['preferences']??[]));
         $check(is_array($p['muted_notices']??[]));
         foreach ($p['muted_notices']??[] as $type) $check(is_string($type) && ($type==='reminders' || isset(NOTICE_TYPES[$type])));
     }
-    $check(is_array($state['headcounts']??[]));
-    foreach ($state['headcounts']??[] as $key=>$entry) {
+    $checkCount=static function($key,$entry) use ($check) {
         $check(is_array($entry) && is_int($entry['count']??null) && $entry['count']>=0 && $entry['count']<=999999
             && is_string($entry['name']??null) && is_numeric($entry['service']??null)
             && is_string($entry['date']??null) && preg_match('/^\d{4}-\d\d-\d\d$/D',$entry['date'])
             && checkdate((int)substr($entry['date'],5,2),(int)substr($entry['date'],8,2),(int)substr($entry['date'],0,4))
             && is_string($entry['start']??null) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',$entry['start'])
+            && (!isset($entry['batch']) || (is_string($entry['batch']) && wp_is_uuid($entry['batch'])))
             && $key===headcount_id($entry));
+    };
+    $check(is_array($state['headcounts']??[]));
+    foreach ($state['headcounts']??[] as $key=>$entry) $checkCount($key,$entry);
+    $batches=$state['count_batches']??[];
+    $check(is_array($batches) && count($batches)<=COUNT_BATCH_LIMIT);
+    foreach ($batches as $id=>$batch) {
+        $check(is_string($id) && wp_is_uuid($id) && is_array($batch) && is_int($batch['at']??null)
+            && is_array($batch['values']??null) && $batch['values'] && count($batch['values'])<=5000
+            && is_array($batch['previous']??null) && !array_diff_key($batch['previous'],$batch['values']));
+        foreach ($batch['values'] as $key=>$value) {
+            $check(is_string($key) && preg_match('/^(\d{4}-\d\d-\d\d)_(\d\d:\d\d)_(\d+)$/D',$key,$parts));
+            $checkCount($key,['date'=>$parts[1],'start'=>$parts[2],'service'=>$parts[3],'name'=>'','count'=>$value]);
+        }
+        foreach ($batch['previous'] as $key=>$entry) $checkCount($key,$entry);
     }
     foreach ($state['services'] as $s) {
         $check(is_bool($s['track_headcount']??false));

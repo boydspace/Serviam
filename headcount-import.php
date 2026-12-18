@@ -2,19 +2,36 @@
 namespace ParishRoster;
 defined('ABSPATH') || exit;
 
+function count_import_support() {
+    $missing=[];
+    if (!class_exists('ZipArchive')) $missing[]='PHP Zip';
+    if (!class_exists('DOMDocument')) $missing[]='PHP DOM';
+    if (!ini_get('file_uploads')) $missing[]='PHP file uploads';
+    $limit=min(2*MB_IN_BYTES,wp_max_upload_size());
+    if ($limit<=0) $missing[]='a positive upload limit';
+    if ($missing) return [0,'Ask your host to enable '.implode(', ',$missing).' for Excel attendance imports.'];
+    return [$limit,'Excel attendance imports support up to '.size_format($limit,1).' per workbook and 5,000 entries.'];
+}
+
 function headcount_import_form($state) {
+    count_import_history($state);
     $names=[];
     foreach ($state['services'] as $service) {
         if (!empty($service['track_headcount'])) $names[]=$service['name'];
     }
     if (!$names) return;
+    [$limit,$message]=count_import_support();
+    if (!$limit) {
+        echo '<p>'.esc_html($message).'</p>';
+        return;
+    }
     echo '<details><summary class="button">Import historical attendance</summary>
         <p>Use one row per Mass on the first worksheet. Enter the date, local start time, tracked service name and attendance. Older dates do not need a schedule. The import covers the entire sheet regardless of the report filters.</p>';
     form('count_template');
     finish('Download Excel template');
     echo '<p>Use Excel dates and times or text such as <b>2025-01-05</b> and <b>8:00 AM</b>. Paste values only. Blank counts are skipped. Zero means nobody attended.</p>';
     form('count_import');
-    echo '<label>Excel workbook (.xlsx, up to 2 MB and 5,000 entries)<input required type="file" name="counts_file" accept=".xlsx"></label>
+    echo '<label>Excel workbook (.xlsx, up to '.esc_html(size_format($limit,1)).' and 5,000 entries)<input required type="file" name="counts_file" accept=".xlsx"></label>
         <label><input type="checkbox" name="replace_counts" value="1"> Replace existing counts that differ</label>';
     finish('Preview import',true);
     echo '</details>';
@@ -169,16 +186,100 @@ function count_import_plan($state,$path,$replace) {
 }
 
 function import_headcounts(&$state) {
+    [$limit,$message]=count_import_support();
+    require_valid($limit,$message);
     $file=$_FILES['counts_file']??[];
     require_valid(isset($_POST['_parish_json']) && ($file['error']??null)===UPLOAD_ERR_OK &&
-        is_string($file['tmp_name']) && is_uploaded_file($file['tmp_name']) && $file['size']<=2097152 &&
-        strtolower(pathinfo($file['name'],PATHINFO_EXTENSION))==='xlsx','Choose an Excel .xlsx file up to 2 MB.');
+        is_string($file['tmp_name']) && is_uploaded_file($file['tmp_name']) && $file['size']<=$limit &&
+        strtolower(pathinfo($file['name'],PATHINFO_EXTENSION))==='xlsx','Choose an Excel .xlsx file up to '.size_format($limit,1).'.');
     $plan=count_import_plan($state,$file['tmp_name'],!empty($_POST['replace_counts']));
     $action=management_nonce('count_import_'.hash('sha256',field('revision').serialize($plan['changes'])));
     if (!isset($_POST['count_token'])) {
         wp_send_json_success(['report'=>$plan['report'],'token'=>$plan['changes']?wp_create_nonce($action):'']);
     }
     require_valid($plan['changes'] && wp_verify_nonce(field('count_token'),$action),'Preview this spreadsheet again before importing.');
-    $state['headcounts']=$plan['changes']+($state['headcounts']??[]);
+    save_count_batch($state,$plan['changes']);
     return 'Attendance imported. '.$plan['added'].' added, '.$plan['updated'].' updated, '.$plan['skipped'].' skipped. Select the imported dates to see the counts.';
+}
+
+const COUNT_BATCH_LIMIT=10;
+
+function save_count_batch(&$state,$changes) {
+    $id=wp_generate_uuid4();
+    $previous=$values=[];
+    foreach ($changes as $key=>$record) {
+        if (isset($state['headcounts'][$key])) $previous[$key]=$state['headcounts'][$key];
+        $values[$key]=$record['count'];
+        // Tablet and manual edits replace this marker, even if the count later returns to the imported value.
+        $state['headcounts'][$key]=$record+['batch'=>$id];
+    }
+    $state['count_batches'][$id]=['at'=>time(),'previous'=>$previous,'values'=>$values];
+    $state['count_batches']=array_slice($state['count_batches'],-COUNT_BATCH_LIMIT,null,true);
+    return $id;
+}
+
+function count_import_history($state) {
+    if (empty($state['count_batches'])) return;
+    echo '<details><summary class="button">Import history &amp; undo</summary>
+        <p>Up to '.COUNT_BATCH_LIMIT.' recent imports are available. Undo applies to the whole import, regardless of report filters. Later manual corrections are protected. Undo overlapping imports newest first.</p>';
+    foreach (array_reverse($state['count_batches'],true) as $id=>$batch) {
+        $keys=array_keys($batch['values']);
+        $dates=array_map(fn($key)=>substr($key,0,10),$keys);
+        $changed=count($batch['previous']);
+        form('undo_count_import');
+        hidden('batch_id',$id);
+        echo '<strong>'.esc_html(wp_date('M j, Y · g:i:s a',$batch['at'])).'</strong> · '.esc_html(min($dates).' – '.max($dates)).' · '.(count($keys)-$changed).' added · '.$changed.' replaced ';
+        finish('Preview undo');
+    }
+    echo '</details>';
+}
+
+function count_undo_plan($state,$id) {
+    $batch=$state['count_batches'][$id]??null;
+    require_valid($batch,'This import is no longer available. Reload the report.');
+    $changes=[];
+    $details='';
+    $remove=$restore=$keep=0;
+    foreach ($batch['values'] as $key=>$count) {
+        $current=$state['headcounts'][$key]??null;
+        $old=$batch['previous'][$key]??null;
+        $owner=$current['batch']??'';
+        $label=substr($key,0,10).' '.clock_time(substr($key,11,5)).' · '.($current['name']??$old['name']??$state['services'][substr($key,17)]['name']??'Service');
+        if ($owner!==$id || $current['count']!==$count) {
+            require_valid($owner===$id || !isset($state['count_batches'][$owner]),'A newer import changed the same Mass. Undo that import first.');
+            $keep++;
+            $action=$current?'Keep correction ('.$current['count'].')':'Keep cleared';
+        } else {
+            $changes[$key]=$old;
+            if ($old===null) {
+                $remove++;
+                $action='Remove count';
+            } else {
+                $restore++;
+                $action='Restore '.$old['count'];
+            }
+        }
+        $details.='<tr><td>'.esc_html($label).'</td><td>'.$count.'</td><td>'.esc_html($action).'</td></tr>';
+    }
+    $summary=$remove.' removed · '.$restore.' restored · '.$keep.' protected';
+    $report='<p>Imported '.esc_html(wp_date('M j, Y · g:i:s a',$batch['at'])).'</p><p>After undo · '.$summary.'</p>
+        <div style="max-height:50vh;overflow:auto"><table class="widefat striped"><thead><tr><th>Mass</th><th>Imported</th><th>Action</th></tr></thead><tbody>'.$details.'</tbody></table></div>';
+    return compact('changes','report','summary');
+}
+
+function undo_count_import(&$state) {
+    require_valid(isset($_POST['_parish_json']),'Use Preview undo in Service headcounts.');
+    $id=field('batch_id');
+    $plan=count_undo_plan($state,$id);
+    $action=management_nonce('undo_counts_'.$id.'_'.field('revision'));
+    if (!isset($_POST['count_token'])) {
+        wp_send_json_success(['report'=>$plan['report'],'token'=>$plan['changes']?wp_create_nonce($action):'']);
+    }
+    require_valid($plan['changes'] && wp_verify_nonce(field('count_token'),$action),'Preview the import again before undoing it.');
+    foreach ($plan['changes'] as $key=>$previous) {
+        if ($previous===null) unset($state['headcounts'][$key]);
+        else $state['headcounts'][$key]=$previous;
+    }
+    unset($state['count_batches'][$id]);
+    return 'Import undone. '.$plan['summary'];
 }

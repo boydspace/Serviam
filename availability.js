@@ -14,11 +14,136 @@
         if (description) el.setAttribute('aria-label',description);
         return el;
     }
+    function repeats(rule,time) {
+        const date=new Date(time), key=iso(time);
+        if (!rule.from || key<rule.from || rule.except.includes(key)) return false;
+        if (rule.pattern==='annual') {
+            if (!rule.to || rule.to<rule.from) return false;
+            const md=key.slice(5), first=rule.from.slice(5), last=rule.to.slice(5);
+            return first<=last ? md>=first && md<=last : md>=first || md<=last;
+        }
+        if ((rule.to && key>rule.to) || !rule.days.includes(date.getUTCDay())) return false;
+        if (rule.pattern==='alternate') {
+            const first=parse(rule.from);
+            const monday=first-((new Date(first).getUTCDay()+6)%7)*day;
+            return Math.floor((time-monday)/(7*day))%2===0;
+        }
+        if (rule.pattern==='monthly') {
+            return rule.weeks.includes(Math.ceil(date.getUTCDate()/7)) ||
+                (rule.weeks.includes(6) && new Date(time+7*day).getUTCMonth()!==date.getUTCMonth());
+        }
+        return true;
+    }
+    function recurring(root,field,rules,today,refresh) {
+        const section=document.createElement('div');
+        section.className='sa-recurring';
+        section.innerHTML='<div class="sa-tools"><b>Recurring unavailability</b></div><p>Blocks all ministries for this person only. Save the form to apply changes.</p><div data-rules></div>';
+        const container=section.querySelector('[data-rules]');
+        const add=button('Add repeat',()=>{
+            const rule={pattern:'weekly',from:today,to:'',days:[new Date(parse(today)).getUTCDay()],weeks:[1],except:[]};
+            rules.push(rule);
+            render(rule);
+            container.lastElementChild.querySelector('select').focus();
+        });
+        section.querySelector('.sa-tools').append(add);
+        root.append(field,section);
+        function render(rule) {
+            const card=document.createElement('div');
+            card.className='sa-rule';
+            card.innerHTML='<div class="sa-rule-fields"><label>Repeat<select><option value="weekly">Every week</option><option value="alternate">Every other week</option><option value="monthly">Selected weekdays each month</option><option value="annual">Same date range every year</option></select></label>'+
+                '<label>Starts<input type="date" required></label><label><span>Ends (optional)</span><input type="date"></label></div>'+
+                '<p data-hint></p><fieldset><legend>Days of the week</legend></fieldset><fieldset><legend>Which occurrences?</legend></fieldset>'+
+                '<div class="sa-rule-sample" role="status"></div><div class="sa-exceptions"><label>Skip a date<input type="date"></label></div><div data-skipped></div>';
+            container.append(card);
+            const pattern=card.querySelector('select');
+            const [from,to,skip]=card.querySelectorAll('input');
+            const [days,weeks]=card.querySelectorAll('fieldset');
+            const hint=card.querySelector('[data-hint]');
+            const sample=card.querySelector('[role=status]');
+            pattern.value=rule.pattern;
+            from.value=rule.from;
+            to.value=rule.to;
+            function choices(box,labels,key,offset) {
+                labels.forEach((name,i)=>{
+                    const n=i+offset;
+                    const label=document.createElement('label');
+                    const input=document.createElement('input');
+                    input.type='checkbox';
+                    input.checked=rule[key].includes(n);
+                    input.onchange=()=>{
+                        rule[key]=input.checked?[...rule[key],n].sort():rule[key].filter(v=>v!==n);
+                        syncRule();
+                    };
+                    label.append(input,name);
+                    box.append(label);
+                });
+            }
+            choices(days,['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],'days',0);
+            choices(weeks,['First','Second','Third','Fourth','Fifth','Last'],'weeks',1);
+            function syncRule() {
+                const annual=rule.pattern==='annual';
+                days.hidden=annual;
+                weeks.hidden=rule.pattern!=='monthly';
+                to.required=annual;
+                to.min=rule.from;
+                to.previousElementSibling.textContent=annual?'First period ends':'Ends (optional)';
+                hint.textContent=annual?'Enter the first period, including both dates. It repeats every year.':
+                    rule.pattern==='alternate'?'Weeks run Monday through Sunday. Start in a week you want to block.':'';
+                hint.hidden=!hint.textContent;
+                days.querySelector('input').setCustomValidity(!annual && !rule.days.length?'Choose a weekday.':'');
+                weeks.querySelector('input').setCustomValidity(!weeks.hidden && !rule.weeks.length?'Choose an occurrence.':'');
+                const next=[];
+                const start=Math.max(parse(today),parse(rule.from));
+                for (let t=start;t<start+day*1462 && next.length<4 && t<=253402214400000;t+=day) {
+                    if (!annual && rule.to && t>parse(rule.to)) break;
+                    if (repeats(rule,t)) next.push(readable(t));
+                }
+                sample.textContent=annual && !rule.to?'Choose the end of the first period.':
+                    next.length?'Upcoming blocked dates · '+next.join(' · '):'No dates in the next four years.';
+                const list=card.querySelector('[data-skipped]');
+                list.replaceChildren();
+                rule.except.forEach(key=>list.append(button(readable(parse(key))+' ×',()=>{
+                    rule.except=rule.except.filter(v=>v!==key);
+                    syncRule();
+                },'Remove exception for '+key)));
+                add.disabled=rules.length>=24;
+                field.value=JSON.stringify(rules);
+                refresh();
+            }
+            pattern.onchange=()=>{rule.pattern=pattern.value;syncRule();};
+            from.oninput=()=>{rule.from=from.value;syncRule();};
+            to.oninput=()=>{rule.to=to.value;syncRule();};
+            skip.oninput=()=>skip.setCustomValidity('');
+            skip.parentElement.after(button('Add exception',()=>{
+                if (!skip.value || !repeats(rule,parse(skip.value))) {
+                    skip.setCustomValidity('Choose a date blocked by this repeat.');
+                    skip.reportValidity();
+                    return;
+                }
+                rule.except.push(skip.value);
+                rule.except.sort();
+                skip.value='';
+                syncRule();
+            }));
+            card.append(button('Remove repeat',()=>{
+                rules.splice(rules.indexOf(rule),1);
+                card.remove();
+                field.value=JSON.stringify(rules);
+                add.disabled=false;
+                refresh();
+                add.focus();
+            }));
+            syncRule();
+        }
+        rules.forEach(render);
+    }
     function calendar(root) {
         const household=root.hasAttribute('data-family-calendar');
         const field = root.querySelector('input[name=away]');
         if (!field || field.type==='hidden') return;
         const selected = new Set(field.value.split(/[\s,]+/).filter(Boolean));
+        const repeatField=root.querySelector('input[name=away_rules]');
+        const rules=repeatField?JSON.parse(repeatField.value):[];
         const existing = new Set(selected);
         const original = Object.entries(JSON.parse(root.dataset.saved || '{}'));
         const shared = new Map(original);
@@ -257,10 +382,15 @@
                 const key=iso(time);
                 const cell=button(new Date(time).getUTCDate(),()=>choose(time),readable(time));
                 cell.dataset.date=key;
+                if (rules.some(rule=>repeats(rule,time))) {
+                    cell.classList.add('sa-repeated');
+                    cell.title='Recurring block. Use Add exception below to skip this date.';
+                    cell.setAttribute('aria-label',readable(time)+' · recurring block');
+                }
                 cell.setAttribute('aria-pressed',String(selected.has(key)));
                 if (time===month) cell.style.gridColumnStart=date.getUTCDay()+1;
                 if (key===today) cell.setAttribute('aria-current','date');
-                if (time===start) cell.className='sa-start';
+                if (time===start) cell.classList.add('sa-start');
                 grid.append(cell);
             }
         }
@@ -288,6 +418,12 @@
         },true);
         field.type='hidden';
         root.replaceChildren(field,familyField,panel);
+        if (repeatField) {
+            const note=document.createElement('small');
+            note.textContent='Underlined dates are blocked by a repeat. Add an exception below to skip one. Separate blocks still apply.';
+            picker.append(note);
+            recurring(root,repeatField,rules,today,draw);
+        }
         if (household) {
             root.append(removed);
             picker.hidden=original.length>0;

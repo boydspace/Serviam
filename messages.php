@@ -16,6 +16,7 @@ function message_catalog($state) {
     $items['rescheduled']=['Portal changes','Service date or time changed','Your [ministry] assignment has moved',"Hello [first_name],\n\nYour [ministry] assignment has changed.\nPrevious: [previous_event]\nNew: [event]\n\nThank you for serving!\n[parish]",array_merge($service,['previous_event'])];
     $items['assigned']=['Portal changes','Assigned to a position','Ministry assignment updated','Assigned to [ministry] · [event]',$service];
     $items['released']=['Portal changes','Released from a position','Ministry assignment updated','Released from [ministry] · [event]',$service];
+    $items['emergency_cancel']=['Portal changes','Emergency cancellation','Cancelled · [event]',"[parish] has cancelled the following service:\n\n[event]\n\n[cancel_reason]\n\nYou do not need to attend or find a substitute.",['event','cancel_reason']];
     $fields=array_merge($service,['portal']);
     $items['rotation_invite']=['Sign-ups & substitutes','Rotation opening','[parish] · Can you cover [ministry] on [short_date]?',"Hello [first_name],\n\nWe need a volunteer for [ministry] at [event]. Could you cover this turn? The rest of the rotation will stay the same.\n\nSign in to volunteer:\n[portal]\n\nThank you!\n[parish]",$fields];
     $items['rotation_followup']=['Sign-ups & substitutes','Rotation reminder','Volunteer still needed · [ministry] · [short_date]',"Hello [first_name],\n\nWe still need a volunteer for [ministry] at [event]. If you can help, please sign in to volunteer:\n[portal]\n\nThank you!\n[parish]",$fields];
@@ -92,6 +93,7 @@ function message_values($state,$person=[],$event=[],$role=0,$days=0) {
 }
 
 function example_values($state,$id) {
+    if ($id==='emergency_cancel') return message_values($state)+['event'=>'Sunday Mass · Jan 10, 2027 · 11 am','cancel_reason'=>'Snowstorm'];
     $days=(int)substr($id,strrpos($id,'_')+1);
     return message_values($state)+['certification_list'=>'Safety training · Missing · '.renewal_link(),'renewal_link'=>renewal_link(),'certification'=>'Safety training','expiration'=>'May 9, 2027','days_left'=>'30','applicant'=>'Maria Rivera','review_link'=>url('people').'#member-requests','campaign'=>'Summer ministries','period'=>'May 1 – Aug 31','deadline'=>'April 15','failed_list'=>'Open positions · leader@example.org · Sunday Mass · Lector','filled_list'=>'Sun, Jan 10, 2027 · 11:00 am · Sunday Mass · Lector','coverage_list'=>'Sun, Jan 10, 2027 · 11:00 am · Sunday Mass · Lector · Open × 2','name'=>'Maria Rivera','first_name'=>'Maria','last_name'=>'Rivera',
         'contact_type'=>'email address','previous_contact'=>'maria@example.org','new_contact'=>'rivera@example.org',
@@ -119,6 +121,7 @@ function validate_message($state,$id,$template) {
     $body=$template['body'];
     require_valid($entry[2]===null?$subject===null:(is_string($subject) && trim($subject)!=='' && !preg_match('/[\r\n]/',$subject)),'Enter a single-line email subject.');
     require_valid(trim($body)!=='','Write a message first.');
+    if ($id==='emergency_cancel') require_valid(str_contains($body,'[event]') && str_contains($body,'[cancel_reason]'),'Keep [event] and [cancel_reason] in the email body.');
     if ($id==='contact_changed') foreach ($entry[4] as $token) {
         require_valid(str_contains($body,"[$token]") && !str_contains($subject,"[$token]"),"Keep [$token] in the message body only.");
     }

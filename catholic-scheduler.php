@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.130.0
+ * Version: 1.131.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -32,6 +32,8 @@ require_once __DIR__.'/ministers.php';
 require_once __DIR__.'/editor.php';
 require_once __DIR__.'/attendance.php';
 require_once __DIR__.'/headcounts.php';
+require_once __DIR__.'/sacristy.php';
+require_once __DIR__.'/emergency.php';
 require_once __DIR__.'/headcount-import.php';
 require_once __DIR__.'/community.php';
 require_once __DIR__.'/accounts.php';
@@ -133,9 +135,11 @@ function update_roster(&$state, $op, $from, $to) {
     $services = $state['services'];
     $events =& $state['events'];
     $range = dates($from, $to);
+    if ($op==='sign_in_sheets' || $op==='sign_in_sheet') download_sign_in_sheets($state,$op);
     if ($op==='headcount') return edit_headcount($state,$from,$to);
     if ($op==='count_template') count_template($state);
     if ($op==='count_import') return import_headcounts($state);
+    if ($op==='undo_count_import') return undo_count_import($state);
     if (in_array($op,['save_rule','toggle_rule','remove_rule'],true)) return change_rule($state,$op);
     if ($op==='create_plan') {
         $result=build_plan($state,plan_input($state));
@@ -346,6 +350,7 @@ function update_roster(&$state, $op, $from, $to) {
             foreach ($away as $date) day($date);
             require_valid($roles, 'Choose at least one ministry.');
             $person = $parts+compact('preferences','name','family','email','phone','active','roles','services','away');
+            save_away_rules($person,$people[$id]??[]);
             save_certifications($state,$people[$id]??[],$person);
             if (isset($_POST['sms_opt_in'])) {
                 require_valid($phone!=='','Enter a mobile number for text reminders.');
@@ -526,6 +531,7 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
     try {
         require_valid(hash_equals(hash('sha256',$raw),field('revision')), 'Roster changed. Reload and try again.');
         $op = field('op');
+        if (in_array($op,['emergency_cancel','retry_emergency'],true)) emergency_request($state,$raw,$op);
         if ($op==='resend_welcome') {
             require_valid(isset($_POST['_parish_json']),'Use the welcome email controls in Portal accounts.');
             $prior=$state;
@@ -656,7 +662,7 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
         if ($op==='restore') update_option('parish_tablet_version',wp_generate_uuid4(),false);
         $destination=$op==='resend_gap'?url('dashboard').'#sv-gap-history':url(field('tab'));
         if ($op==='bulletin') $destination=bulletin_url();
-        if ($op==='count_import') $destination=add_query_arg('report_view','headcounts',url('attendance'));
+        if (in_array($op,['count_import','undo_count_import'],true)) $destination=add_query_arg('report_view','headcounts',url('attendance'));
         if ($op==='headcount') $destination=add_query_arg(['report_view'=>'headcounts','count_period'=>count_period(field('count_period',false)),'count_service'=>absint(field('count_service',false))],url('attendance'));
         if ($op==='ack_reminder') $destination=url('dashboard').'#sv-acknowledgments';
         if ($op==='family_access') $destination=add_query_arg('access',field('household'),url('families'));

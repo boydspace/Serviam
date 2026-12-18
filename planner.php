@@ -32,9 +32,79 @@ function event_preference($p,$event,$role) {
     return preference($p,$event['service'],$role,!empty($event['annual']),$event['annual_default']??0);
 }
 
+function validate_away_rules($rules) {
+    require_valid(is_array($rules) && count($rules)<=24,'Use up to 24 recurring availability rules.');
+    $result=[];
+    foreach ($rules as $rule) {
+        require_valid(is_array($rule) && in_array($rule['pattern']??null,['weekly','alternate','monthly','annual'],true)
+            && is_string($rule['from']??null) && is_string($rule['to']??null),'Check the recurring dates.');
+        $pattern=$rule['pattern'];
+        $from=$rule['from'];
+        $to=$rule['to'];
+        $start=day($from);
+        if ($to!=='') require_valid(day($to)>=$start,'The last blocked date must be on or after the first date.');
+        if ($pattern==='annual') require_valid($to!=='' && day($to)<$start->modify('+1 year'),'Choose the first annual date range, shorter than one year.');
+        $days=$pattern==='annual'?[]:($rule['days']??null);
+        $weeks=$pattern==='monthly'?($rule['weeks']??null):[];
+        foreach ([[$days,0,6,$pattern!=='annual'],[$weeks,1,6,$pattern==='monthly']] as [$items,$low,$high,$required]) {
+            require_valid(is_array($items) && (!$required || $items) && count($items)<=$high-$low+1,'Select weekdays and, for monthly blocks, which occurrences.');
+            foreach ($items as $item) require_valid(is_int($item) && $item>=$low && $item<=$high,'Invalid weekday or occurrence.');
+        }
+        $except=$rule['except']??[];
+        require_valid(is_array($except) && count($except)<=100,'Use up to 100 exceptions per rule.');
+        foreach ($except as $date) {
+            require_valid(is_string($date),'Check your exception dates.');
+            day($date);
+        }
+        $days=array_values($days);
+        $weeks=array_values($weeks);
+        $except=array_values(array_unique($except));
+        $result[]=compact('pattern','from','to','days','weeks','except');
+    }
+    return $result;
+}
+
+function save_away_rules(&$person,$previous) {
+    $rules=$previous['away_rules']??[];
+    if (isset($_POST['away_rules'])) {
+        require_valid(is_string($_POST['away_rules']),'Invalid recurring availability.');
+        $rules=validate_away_rules(json_decode(wp_unslash($_POST['away_rules']),true,8));
+    }
+    if ($rules) $person['away_rules']=$rules;
+    else unset($person['away_rules']);
+}
+
+function unavailable_on($person,$date) {
+    if (in_array($date,$person['away']??[],true)) return true;
+    foreach ($person['away_rules']??[] as $rule) {
+        if ($date<$rule['from'] || in_array($date,$rule['except'],true)) continue;
+        if ($rule['pattern']==='annual') {
+            $md=substr($date,5);
+            $a=substr($rule['from'],5);
+            $b=substr($rule['to'],5);
+            if ($a<=$b?($md>=$a && $md<=$b):($md>=$a || $md<=$b)) return true;
+            continue;
+        }
+        if ($rule['to']!=='' && $date>$rule['to']) continue;
+        $d??=day($date);
+        if (!in_array((int)$d->format('w'),$rule['days'],true)) continue;
+        if ($rule['pattern']==='alternate') {
+            $anchor=day($rule['from'])->modify('monday this week');
+            if (intdiv($anchor->diff($d)->days,7)%2) continue;
+        }
+        if ($rule['pattern']==='monthly') {
+            $n=(int)$d->format('j');
+            if (!in_array(intdiv($n-1,7)+1,$rule['weeks'],true) &&
+                !($n+7>(int)$d->format('t') && in_array(6,$rule['weeks'],true))) continue;
+        }
+        return true;
+    }
+    return false;
+}
+
 function eligible($person, $event, $role, $busy) {
     if (event_preference($person,$event,$role) === 0 || !$person['active'] || !in_array($role, $person['roles']) ||
-        in_array($event['date'], $person['away'], true)) {
+        unavailable_on($person,$event['date'])) {
         return false;
     }
     foreach ($busy as $other) {
@@ -315,6 +385,7 @@ function generate(&$state, $service, $range, $weekly) {
     $added = 0;
     $existing = [];
     foreach ($state['events'] as $old) if ($old['service'] == $service) $existing[$old['date']] = true;
+    foreach ($state['cancellations']??[] as $old) if ($old['service']==$service) $existing[$old['date']]=true;
     foreach ($range as $date) {
         if ($weekly && !matches_recurrence($s,$date)) continue;
         $ymd = $date->format('Y-m-d');

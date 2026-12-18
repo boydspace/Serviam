@@ -192,11 +192,23 @@ function render_editor($state,$events,$from,$to,$requested=null) {
             if (!empty($slot['request'])) echo '<p>Substitute requested</p>';
             echo '</div>';
         }
+        if ($live) {
+            form('sign_in_sheet');
+            hidden('event',$key);
+            finish('Sign-in sheet (PDF)');
+        }
         if (!$live) {
             form('cancel','Remove this service date and its assignments? Previously published ministers will receive release emails unless sending is paused.');
             hidden('event',$key);
             hidden('focus_date',$focus);
             finish('Remove date');
+        } elseif (upcoming($event) && !schedule_has_attendance($event) && !isset($state['headcounts'][headcount_id($event)])) {
+            echo '<details><summary>Emergency cancellation</summary>';
+            form('emergency_cancel');
+            hidden('event',$key);
+            echo '<label>Reason shared with the parish<input name="cancel_reason" maxlength="240" required></label>';
+            finish('Review cancellation');
+            echo '</details>';
         }
         echo '</div>';
     }

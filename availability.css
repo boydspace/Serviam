@@ -8,6 +8,17 @@
     font:14px/1.45 system-ui,sans-serif;
 }
 .serviam-away [hidden] {display:none!important}
+.serviam-away .sa-recurring {margin-top:16px;padding-top:14px;border-top:1px solid #ccd3eb}
+.serviam-away .sa-rule {margin:12px 0;padding:12px;background:white;border:1px solid #d6dcf1;border-radius:10px;min-width:0}
+.serviam-away .sa-rule-fields {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+.serviam-away .sa-rule input[type=date],.serviam-away .sa-rule select {display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;min-height:42px;margin-top:4px}
+.serviam-away .sa-rule fieldset {display:flex;flex-wrap:wrap;gap:6px;min-width:0;padding:8px 0;border:0;margin:8px 0}
+.serviam-away .sa-rule fieldset label {display:flex;align-items:center;gap:5px;padding:6px 9px;min-height:32px;background:#f1f3fc;border-radius:6px;margin:0;cursor:pointer}
+.serviam-away .sa-rule fieldset input {width:17px;height:17px;margin:0;accent-color:#4338ca}
+.serviam-away .sa-rule-sample {padding:10px;color:#302b74;background:#eeefff;border-radius:6px}
+.serviam-away .sa-exceptions,.serviam-away [data-skipped] {display:flex;gap:6px;align-items:end;flex-wrap:wrap;margin:10px 0}
+.serviam-away .sa-exceptions label {margin:0;min-width:0}
+.serviam-away .sa-grid button.sa-repeated {text-decoration:underline 3px #ca820b;text-underline-offset:4px;font-weight:700}
 .serviam-away .sa-tools,.serviam-away .sa-nav,.serviam-away .sa-mode,.serviam-away .sa-selected {
     display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
 }

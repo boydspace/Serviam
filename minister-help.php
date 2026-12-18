@@ -48,6 +48,10 @@ function minister_guides($family=false) {
         'Use Single days for separate dates or Date range for a trip. Select the first and last day. If relatives are listed, check only those who will also be away.',
         'To undo a date block, select the × beside it. Check each affected family profile. Choose Save preferences.',
         'Unavailable dates apply across ministries. For an assignment already on your schedule, request a substitute separately.');
+    $add('Availability','How do I block recurring dates?','availability','unavailable repeat monthly first third last alternate weekend annual seasonal',
+        'Choose Add repeat under your name. Select the pattern, starting date and days. For alternating weekends, choose Saturday and Sunday and start on the first Saturday you are away. Weeks start on Monday.',
+        'For first and third Sundays, choose Selected weekdays each month, Sunday, First and Third. Check the upcoming dates. Add an exception to skip a date for this rule only.',
+        'Save preferences. If you are already scheduled, arrange coverage or add an exception before saving. Remove repeat and save to stop a rule.');
     $add('Availability','Can I choose different services for each ministry?','availability','preferences times mass lector eucharistic special yearly annual',
         'Open Availability and find Service preferences by ministry. Set each service separately, such as Preferred for Saturday as a lector and Preferred for Sunday as a Eucharistic Minister.',
         'For Special / yearly services, choose Off to keep automatic assignments off. You can still volunteer for eligible openings unless you blocked the date or have a conflict.',

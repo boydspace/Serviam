@@ -14,6 +14,7 @@ function admin_guides($state) {
         $scope=$wp?null:ministry_section_access($state,$tab);
         if ($scope===[]) return;
         if ($access==='wp' && !$wp) return;
+        if ($access==='parish' && $scope!==null) return;
         if ($access==='edit' && !isset($edit[$tab])) return;
         if ($access==='local' && ($scope===null || !in_array('edit',$scope,true))) return;
         if ($access==='read' && ($scope!==null || isset($edit[$tab]))) return;
@@ -56,6 +57,10 @@ function admin_guides($state) {
         'Open the draft and select Publication readiness report & comparison. Expand Changed to compare the prior roster with the draft.',
         'Correct blocking conflicts. Review openings, availability and substitute requests. Check whether to email assignments on first publication.',
         'Choose Publish schedule, check the email preview and acknowledge any intentional exceptions before confirming.');
+    $add('schedule','edit','Cancel a published service in an emergency','','weather snow cancellation email retry',
+        'Open the schedule and choose an upcoming published service with no recorded attendance. Expand Emergency cancellation and enter a reason suitable for the whole parish.',
+        'Review the email and affected ministers across all schedules for that service time. Arrange separate contact for anyone who cannot receive email. Confirm only when ready to cancel.',
+        'On Schedule, expand Emergency cancellation history to check results or retry unsent emails. Accepted means the mail system took the email. Confirm urgent notices by phone.');
     $add('schedule','edit','Recover an earlier schedule version','','undo restore history deleted',
         'Find Version history for the schedule. For a deleted schedule, look under Removed schedules.',
         'Check the version date and action, then review the proposed restoration. Choose Restore as draft and recheck conflicts before publishing.');
@@ -71,6 +76,26 @@ function admin_guides($state) {
     $add('attendance','all','Check attendance, fill-ins and no-shows','','report sign in',
         'Select Attendance report, choose dates and a ministry, then apply the filters. Select a minister to see individual totals.',
         'Compare Scheduled with Actually served. Check for a missed tablet sign-in before following up about a no-show.');
+    $add('attendance','parish','Compare Mass attendance across years','report_view=trends','headcounts chart graph history five year average',
+        'Choose one service or all tracked services, the number of years and the ending year. Select Apply filters. Hide or show individual lines with the checkboxes.',
+        'For complete calendar years, end with last year. To include this year, choose the same cutoff date each year. The table shows how many counts contributed to each average. Missing counts leave gaps. A recorded zero counts.');
+    $add('attendance','parish','Compare Sundays or calendar dates','report_view=headcounts','mass attendance previous year weekday',
+        'Choose dates and a service. Under Compare with, select Same weekdays, 52 weeks earlier to compare Sundays, or Same dates last year for a calendar period. Select Apply filters.',
+        'Each row follows the same service record across years, including seasonal time changes. Check the number of counts before interpreting a change.');
+    $add('attendance','edit','Print sacristy sign-in sheets','','paper offline tablet checkboxes substitute PDF',
+        'Open Attendance and expand Printable sacristy sign-in sheets. Choose the date range and service. Download the PDF and print single-sided so each roster can be posted separately.',
+        'Each service includes every published ministry. Check the box for each minister present and write in substitutes. Record a headcount where enabled. Return sheets to the office. Printing leaves digital attendance unchanged.');
+    $add('attendance','edit','Record or correct a Mass headcount','report_view=headcounts','usher tablet missed attendance clear',
+        'In Services, enable Allow ushers to record attendance on the tablet for each Mass you track. On a paired tablet, choose Record attendance for today’s Mass.',
+        'For a past Mass, apply the date and service filters. Choose Enter count or Edit count, then Save count. If nobody counted, leave it unrecorded. Clearing an imported count without a schedule removes that row.');
+    $add('attendance','edit','Import historical attendance from Excel','report_view=headcounts','xlsx spreadsheet old counts template',
+        'Choose Import historical attendance and download the template. Copy tracked service names from column F. Enter one Mass per row with the date, start time, service and attendance. Paste values only.',
+        'Preview the entire first sheet, including dates outside the report filters. Existing counts stay in place unless you choose to replace them. Confirm the import and filter by the imported dates to verify it.');
+    $add('attendance','edit','Undo an attendance import','report_view=headcounts','reverse restore mistake spreadsheet history',
+        'Open Import history & undo and select Preview undo beside the import time and date range. Check the entire import, including dates outside your filters.',
+        'New counts are removed and previous counts restored. Later manual edits are protected. Undo newer overlapping imports first. Choose Undo this import to confirm. Up to ten recent imports are available, starting with imports made after undo support was installed.');
+    $add('attendance','edit','Export Mass attendance and graphs','report_view=headcounts','pdf excel spreadsheet headcounts',
+        'Choose up to 366 days, a service and an optional comparison. Apply filters, select PDF or Excel and choose Export headcounts. Excel shows bars in the numeric cells.');
     $add('attendance','all','Compare minister workloads','','fairness equal share frequency',
         'Select Fairness & workload and choose a date range. Compare scheduled positions with each person’s equal share.',
         'Current availability and certifications affect the estimate. Check rotations, teams and other commitments before adjusting a schedule.');

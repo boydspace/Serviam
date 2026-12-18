@@ -187,10 +187,17 @@ function workload_table($rows) {
 
 function attendance_screen($state,$from,$to,$readonly=false,$ministries=null) {
     if ($ministries===null) {
-        $counts=($_GET['report_view']??'')==='headcounts';
-        $target=add_query_arg(['report_view'=>$counts?'attendance':'headcounts','from'=>$from,'to'=>$to],url('attendance'));
-        echo '<p><a class="button" href="'.esc_url($target).'">'.($counts?'Minister attendance':'Service headcounts').'</a></p>';
-        if ($counts) return headcount_report($state,$from,$to,$readonly);
+        $view=$_GET['report_view']??'attendance';
+        echo '<p>';
+        foreach (['attendance'=>'Minister attendance','headcounts'=>'Service headcounts','trends'=>'Multi-year trends'] as $key=>$label) {
+            if ($view===$key || ($key==='attendance' && $view==='workload')) continue;
+            $target=add_query_arg(['report_view'=>$key,'from'=>$from,'to'=>$to],url('attendance'));
+            echo '<a class="button" href="'.esc_url($target).'">'.$label.'</a> ';
+        }
+        echo '</p>';
+        if ($view==='trends') return headcount_trends($state);
+        if ($view==='headcounts') return headcount_report($state,$from,$to,$readonly);
+        if (!$readonly) sign_in_sheet_form($state);
     }
     $role=$ministries?array_key_first($state['roles']):absint($_GET['ministry']??0);
     if (!isset($state['roles'][$role])) $role=0;

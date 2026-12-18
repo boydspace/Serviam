@@ -286,7 +286,7 @@ function schedule_review($state,$events,$first=false,$limited=false) {
             if (empty($p['active'])) $errors[]=$line.' — inactive or missing minister';
             elseif (!in_array($role,$p['roles'],true)) $errors[]=$line.' — no longer qualified';
             elseif ($missingCredentials=certification_gaps($state,$p,$role,$event['date'])) $errors[]=$line.' — ministry requirements not met'.($limited || !isset(management_tabs($state,true)['people'])?'':' · '.implode(', ',$missingCredentials));
-            elseif (in_array($event['date'],$p['away'],true)) $warnings[]=$line.' — marked unavailable on this date';
+            elseif (unavailable_on($p,$event['date'])) $warnings[]=$line.' — marked unavailable on this date';
             elseif (empty($state['services'][$event['service']]['once']) && empty($event['annual']) && event_preference($p,$event,$role)===0) $warnings[]=$line.' — service marked unavailable';
             if (!empty($slot['request'])) { $subs++; $requests[]=$line.' — substitute requested'; }
             foreach ($busy[$who][$event['date']] as $other) {

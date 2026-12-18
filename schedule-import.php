@@ -281,7 +281,7 @@ function legacy_draft($state,$rows,$choices,$name,&$conflicts=[]) {
                     require_valid($other['key']===$key || $other['end']<=$start || $other['start']>=$end,'Conflicting assignment for '.$slot['name'].' on '.$title.'.');
                 }
                 $issue='';
-                if (in_array($date,$person['away'],true)) $issue='date marked unavailable';
+                if (unavailable_on($person,$date)) $issue='date marked unavailable';
                 elseif (empty($event['signup']) && !rule_available($state,$who,$service,$role)) $issue='service excluded from automatic scheduling for this ministry';
                 if ($issue!=='') $warnings[]=$title.' · '.$slot['name'].' — '.$issue.($slot['request']?' · substitute already requested':'');
                 $busy[$who][$date][]=commitment($event,$role,$key,count($event['slots']));

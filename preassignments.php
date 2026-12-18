@@ -149,6 +149,10 @@ function rotation_turns($state,$rule) {
         if (!matches_rule($rule,$state['services'][$rule['service']],$event['date'])) continue;
         if (in_array($rule['role'],array_column($event['slots'],'role'),true)) $dates[$event['date']]=true;
     }
+    foreach ($state['cancellations']??[] as $record) {
+        if ($record['service']===$rule['service'] && in_array($rule['role'],$record['rotation_roles'],true)
+            && matches_rule($rule,$state['services'][$rule['service']],$record['date'])) $dates[$record['date']]=true;
+    }
     ksort($dates);
     $index=0;
     $order=$rule['teams']??$rule['order'];

@@ -98,7 +98,8 @@ function family_rows($state) {
         foreach ($members as $id=>$name) {
             $p=$people[$id];
             echo '<div>'.($editPeople?'<button type="button" class="button-link" data-minister="'.(int)$id.'">'.esc_html($name).'</button>':esc_html($name)).' <small>'.esc_html(implode(' · ',array_filter([$p['email'],display_phone($p['phone'])]))).'</small></div>';
-            echo '<div class="member-away">'.($p['away']?'Unavailable · '.esc_html(family_date_summary($p['away'])):'No unavailable dates').'</div>';
+            echo '<div class="member-away">'.($p['away']?'Unavailable · '.esc_html(family_date_summary($p['away'])):(!empty($p['away_rules'])?'':'No unavailable dates')).'</div>';
+            if (!empty($p['away_rules'])) echo '<div class="member-away">Recurring blocks · '.count($p['away_rules']).'</div>';
         }
         echo '</div><div>';
         $group=$state['together'][$key]??[];

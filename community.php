@@ -34,8 +34,8 @@ function ministry_choices($services) {
 }
 
 function availability_assets() {
-    wp_enqueue_style('serviam-availability',plugins_url('availability.css',__FILE__),[],'1.55.0');
-    wp_enqueue_script('serviam-availability',plugins_url('availability.js',__FILE__),[],'1.28.0',true);
+    wp_enqueue_style('serviam-availability',plugins_url('availability.css',__FILE__),[],filemtime(__DIR__.'/availability.css'));
+    wp_enqueue_script('serviam-availability',plugins_url('availability.js',__FILE__),[],filemtime(__DIR__.'/availability.js'),true);
 }
 
 function availability_relatives($people,$id,$family,$admin) {
@@ -99,6 +99,7 @@ function preference_fields($state,$p,$editableRoles=false,$personId=0) {
     $members=availability_relatives($state['people'],$personId,$p['family']??'',$editableRoles);
     echo '<div class="serviam-away" data-relatives="'.esc_attr(wp_json_encode($members)).'" data-person-name="'.esc_attr($p['name']??'').'" data-today="'.esc_attr(current_time('Y-m-d')).'">';
     input('Unavailable dates for all ministries · YYYY-MM-DD, comma separated','away',implode(', ',$p['away']??[]));
+    hidden('away_rules',wp_json_encode($p['away_rules']??[]));
     echo '</div>';
     $roles=$p['roles']??[];
     $choices=ministry_choices($state['services']);
@@ -309,6 +310,7 @@ function self_update(&$state) {
         $p['preferences'] = posted_preferences($state['services'],$p['roles'],$p);
         $p['services'] = [];
         $p['away'] = preg_split('/[\s,]+/',field('away',false),-1,PREG_SPLIT_NO_EMPTY);
+        save_away_rules($p,$p);
         foreach ($p['away'] as $date) day($date);
         foreach ($state['events'] as $e) {
             if (!upcoming($e)) continue;

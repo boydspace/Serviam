@@ -125,6 +125,111 @@ function headcount_options($state) {
     return $options;
 }
 
+function annual_headcounts($state,$years,$cutoff,$filter) {
+    $options=headcount_options($state);
+    $groups=[];
+    foreach ($state['headcounts']??[] as $row) {
+        $id=$row['service'];
+        $year=(int)substr($row['date'],0,4);
+        if (($filter && $filter!=$id) || !in_array($year,$years,true) || substr($row['date'],5)>$cutoff) continue;
+        if (!isset($groups[$id][$year])) $groups[$id][$year]=['sum'=>0,'n'=>0];
+        $groups[$id][$year]['sum']+=$row['count'];
+        $groups[$id][$year]['n']++;
+    }
+    $series=[];
+    foreach ($options as $id=>$name) {
+        if (!isset($groups[$id])) continue;
+        $points=[];
+        foreach ($groups[$id] as $year=>$group) {
+            $points[$year]=['average'=>round($group['sum']/$group['n'],1),'n'=>$group['n']];
+        }
+        $series[]=compact('name','points');
+    }
+    return $series;
+}
+
+function headcount_trends($state) {
+    $today=current_time('Y-m-d');
+    $current=(int)substr($today,0,4);
+    $last=absint($_GET['trend_end']??$current);
+    if ($last<1900 || $last>$current) $last=$current;
+    $span=absint($_GET['trend_span']??5);
+    if ($span<2 || $span>10) $span=5;
+    $years=range($last-$span+1,$last);
+    $options=headcount_options($state);
+    $filter=absint($_GET['count_service']??0);
+    if (!isset($options[$filter])) $filter=0;
+    $ytd=($_GET['trend_range']??'')==='ytd';
+    $cutoff=$ytd?substr($today,5):'12-31';
+    $series=annual_headcounts($state,$years,$cutoff,$filter);
+    echo '<section data-count-trends><h2>Multi-year attendance trends</h2><form class="line" method="get">';
+    if (!empty($GLOBALS['sv_schedule_front'])) manager_query_fields();
+    else hidden('page','parish-roster');
+    hidden('tab','attendance');
+    hidden('report_view','trends');
+    echo '<label>Service';
+    dropdown('count_service',[0=>'All tracked services']+$options,$filter);
+    echo '</label><label>Years';
+    $spans=range(2,10);
+    dropdown('trend_span',array_combine($spans,$spans),$span);
+    echo '</label><label>Ending year<input type="number" name="trend_end" min="1900" max="'.$current.'" value="'.$last.'" required></label><label>Period';
+    dropdown('trend_range',['full'=>'Calendar years','ytd'=>'Through '.day($today)->format('M j').' each year'],$ytd?'ytd':'full');
+    echo '</label>';
+    finish('Apply filters',true);
+    if (!$series) {
+        echo '<p>No counts for these years. Choose a different period or import past counts in Service headcounts.</p></section>';
+        return;
+    }
+    echo '<h3>Average attendance per Mass · '.$years[0].'–'.$last.'</h3><p>Each point averages the recorded counts for one service. Missing years leave gaps. Recorded zeros are included.';
+    if (!$ytd && $last===$current && substr($today,5)!=='12-31') echo ' '.$current.' is still in progress. Choose the same cutoff each year for a fairer comparison.';
+    echo '</p>';
+    $peak=1;
+    foreach ($series as $line) $peak=max($peak,max(array_column($line['points'],'average')));
+    $unit=10**floor(log10($peak));
+    $step=max(1,ceil($peak/$unit*2)*$unit/10);
+    $colors=['#4338ca','#b45309','#0369a1','#be185d','#6d28d9','#9f1239','#334155','#a33d00'];
+    $width=max(520,90*$span);
+    $x=fn($i)=>round(72+$i*($width-110)/($span-1),1);
+    echo '<div style="display:flex;flex-wrap:wrap;gap:10px 20px">';
+    foreach ($series as $i=>$line) {
+        $color=$colors[$i%count($colors)];
+        echo '<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" checked data-count-line="'.$i.'" style="accent-color:'.$color.'"><span style="color:'.$color.';font-weight:600">'.esc_html($line['name']).'</span></label>';
+    }
+    echo '</div><div class="report-scroll" tabindex="0" role="region" aria-label="Attendance trend graph"><svg role="img" aria-label="Average attendance by service and year. Exact values follow in the table." viewBox="0 0 '.$width.' 335" style="display:block;width:100%;min-width:'.$width.'px;max-width:960px;background:white;margin:12px auto;font-size:13px;fill:#334155">';
+    for ($i=0;$i<=5;$i++) {
+        $y=282-50*$i;
+        echo '<path stroke="#d9dfec" d="M64 '.$y.' H'.($width-20).'"/><text x="56" y="'.($y+4).'" text-anchor="end">'.esc_html(number_format_i18n($i*$step,1)).'</text>';
+    }
+    foreach ($years as $j=>$year) echo '<text x="'.$x($j).'" y="312" text-anchor="middle">'.$year.'</text>';
+    foreach ($series as $i=>$line) {
+        $color=$colors[$i%count($colors)];
+        $previous=null;
+        echo '<g data-count-series="'.$i.'" stroke="'.$color.'" stroke-width="3">';
+        foreach ($years as $j=>$year) {
+            $point=$line['points'][$year]??null;
+            if (!$point) { $previous=null; continue; }
+            $px=$x($j);
+            $py=round(282-50*$point['average']/$step,2);
+            if ($previous!==null) echo '<path d="M'.$previous.' L'.$px.' '.$py.'" fill="none"'.($i%2?' stroke-dasharray="8 4"':'').'/>';
+            $previous=$px.' '.$py;
+            echo '<circle cx="'.$px.'" cy="'.$py.'" r="5" fill="white"><title>'.esc_html($line['name'].' · '.$year.' · '.$point['average'].' average · '.$point['n'].' counted').'</title></circle>';
+        }
+        echo '</g>';
+    }
+    echo '</svg></div><div class="report-scroll" tabindex="0" role="region" aria-label="Annual averages and number of counts"><table class="widefat striped"><thead><tr><th scope="col">Service</th>';
+    foreach ($years as $year) echo '<th scope="col">'.$year.'</th>';
+    echo '</tr></thead><tbody>';
+    foreach ($series as $line) {
+        echo '<tr><th scope="row">'.esc_html($line['name']).'</th>';
+        foreach ($years as $year) {
+            $point=$line['points'][$year]??null;
+            echo '<td>'.($point?esc_html(number_format_i18n($point['average'],1)).'<small>'.$point['n'].' counted</small>':'No counts').'</td>';
+        }
+        echo '</tr>';
+    }
+    echo '</tbody></table></div></section>';
+}
+
 const COUNT_PERIODS=['none'=>'No comparison','year'=>'Same dates last year','weeks'=>'Same weekdays, 52 weeks earlier'];
 
 function count_period($value) {

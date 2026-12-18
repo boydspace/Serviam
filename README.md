@@ -4,6 +4,14 @@ Catholic Ministry & Volunteer Scheduling
 
 ### Recording attendance after Mass
 
+**Undo an import** in Attendance → Service headcounts → Import history & undo. Parish-wide attendance editors can preview up to ten recent imports made with undo support. Choose the batch by its import time and service dates. Check each removal, restored value and protected correction before choosing **Undo this import**. The report filters do not limit an undo. Counts changed or cleared manually after the import stay as edited. Undo newer overlapping batches first. Undoing a batch removes it from this list and records the action in the administrator activity log.
+
+Older imports made before undo support have no saved previous values. Correct those counts individually or import a corrected workbook. Undo history travels with new scheduler backups. Restoring an older backup also returns the undo history to that earlier point.
+
+Open **Attendance → Multi-year trends** for a line graph of average attendance per Mass over the last five calendar years. Select 2–10 years, an ending year and one or all tracked services. Use the checkboxes to hide or show lines. The table below the graph lists every selected service with its average and number of counts for each year.
+
+For five complete years, set the ending year to last year. To include this year and compare the same months and days, select the option to compare through today's date each year. Historical imports are included. Years without counts leave a gap, and recorded zeros count toward the average.
+
 **Import previous years** from Attendance → Service headcounts → Import historical attendance. Enable attendance tracking in Services for each Mass first. Download the Excel template and enter one row per Mass in columns A–D of the first worksheet. Column F lists the service names to copy into column C.
 
 | Date | Time | Service | Attendance |
@@ -261,6 +269,15 @@ WordPress administrators can open **Serviam → Settings → Diagnostics** in th
 9. Use Messages → Write group email for announcements. Test WordPress mail delivery before contacting the parish. Each unique address receives one plain-text message per send. Large groups may exceed hosting time limits. Check mail logs before retrying a partial send.
 
 ## Availability and service preferences
+
+In **Availability**, select the correct person and choose **Add repeat**. Administrators can also edit repeating blocks in the minister profile. The calendar underlines recurring dates. Each rule blocks the whole day for that person across all ministries. One-time dates and family sharing stay separate.
+
+- **Every week** blocks the weekdays you select.
+- **Every other week** uses the Monday–Sunday week containing the start date. To block alternating weekends, start on the first Saturday away and select Saturday and Sunday.
+- **Selected weekdays each month** counts each weekday independently. For example, select Sunday, First and Third. Last means the final occurrence even in a month with five Sundays.
+- **Same date range every year** repeats the first inclusive period, including across New Year’s Day. For a single annual date, use the same start and end.
+
+Choose a last date for weekly or monthly patterns, or leave it blank to continue indefinitely. Use **Add exception** to skip a date for one rule. Other rules, individual blocks and service preferences still apply. Review upcoming dates, then save. Resolve conflicts with existing assignments or make exceptions before saving. Removing a repeat and saving keeps separately blocked dates. Each person can have up to 24 rules with 100 exceptions per rule.
 
 In the minister editor or volunteer portal, open **Availability and service preferences** and select **Choose dates**. Tap individual days to block or unblock them. For a vacation, select **Date range** and tap the first and last days. Use the month arrows to cross months. Both endpoints are included. Remove an entire selection with × or change individual days on the calendar. Select **Done**, then save the form. Unavailable dates apply across all ministries.
 

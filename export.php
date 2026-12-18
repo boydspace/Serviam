@@ -137,10 +137,7 @@ function attendance_pdf($state,$report,$from,$to) {
     return roster_pdf($state,[],$from,$to,$report);
 }
 
-function roster_pdf($state,$keys,$from,$to,$report) {
-    $pages=[];
-    $page='';
-    $y=0;
+function pdf_text_tools(&$page) {
     $encode=static function($text) {
         require_valid(function_exists('iconv'),'Use Print and Save as PDF on this server.');
         $encoded=@iconv('UTF-8','Windows-1252',$text);
@@ -152,6 +149,14 @@ function roster_pdf($state,$keys,$from,$to,$report) {
         $safe=strtr($text,["\\"=>"\\\\","("=>"\\(",")"=>"\\)","\r"=>' ',"\n"=>' ']);
         $page.="BT $color rg /$font $size Tf $x $y Td ($safe) Tj ET\n";
     };
+    return [$encode,$write];
+}
+
+function roster_pdf($state,$keys,$from,$to,$report) {
+    $pages=[];
+    $page='';
+    $y=0;
+    [$encode,$write]=pdf_text_tools($page);
     $plan=$state['plans'][$state['events'][$keys[0]??'']['plan']??0]??null;
     $new=static function() use (&$page,&$pages,&$y,$write,$from,$to,$encode,$report,$plan) {
         if ($page!=='') $pages[]=$page;
@@ -318,6 +323,10 @@ function roster_pdf($state,$keys,$from,$to,$report) {
         $y-=13;
     }
     $pages[]=$page;
+    return letter_pdf($pages);
+}
+
+function letter_pdf($pages) {
     $objects=[1=>'<< /Type /Catalog /Pages 2 0 R >>',2=>''];
     foreach (['Helvetica','Helvetica-Bold'] as $font) $objects[]="<< /Type /Font /Subtype /Type1 /BaseFont /$font /Encoding /WinAnsiEncoding >>";
     $kids=[];

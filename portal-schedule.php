@@ -121,6 +121,9 @@ function parish_schedule($state,$busy,$preview) {
     $service=absint($_GET['sv_service']??0);
     if (!isset($roles[$role])) $role=0;
     if (!isset($services[$service])) $service=0;
+    foreach (active_cancellations($state) as $record) {
+        echo '<article role="status"><strong>Cancelled · '.esc_html($record['title']).'</strong><p>'.esc_html($record['reason']).'</p></article>';
+    }
     echo '<p>Published services for the whole parish. Choose a date to see who is scheduled.</p><form class="sv-parish-filters" method="get">';
     foreach (['page_id','p','serviam_portal','serviam_view','sv_page','sv_view','sv_month'] as $param) {
         if (isset($_GET[$param]) && is_string($_GET[$param])) hidden($param,sanitize_key($_GET[$param]));

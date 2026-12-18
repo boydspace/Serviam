@@ -53,6 +53,7 @@ function capture_versions(&$state,$before) {
         $delta=$changes[$id]??[];
         $action=match(field('op',false)) {
             'assign','staff'=>'Assignment edit','apply_rules'=>'Pre-assignments','fill'=>'Automatic scheduling',
+            'emergency_cancel'=>'Emergency cancellation',
             'clear','clear_service'=>'Clear positions','cancel'=>'Service removed','annual_mode'=>'Annual service settings',
             'signup'=>'Volunteer sign-up','exchange','cover'=>'Substitute or swap','restore_version'=>'Version restore',
             'delete_schedule'=>'Schedule deletion','ungroup'=>'Ungroup schedule',default=>'Schedule update'

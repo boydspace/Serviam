@@ -42,7 +42,7 @@ function activity_record($category,$operation,$detail='',$automatic=false,$state
 function audit_change($before,$state,$op) {
     $category=match($op) {
         'headcount'=>'schedule',
-        'count_import'=>'schedule',
+        'count_import','undo_count_import'=>'schedule',
         'restore_version','draft','publish','assign','staff','cancel','clear_service','clear','fill','annual_mode','generate','create_plan','delete_schedule','ungroup','apply_rules','save_rule','remove_rule','undo_arrival','leader_create','leader_publish'=>'schedule',
         'reverse_renewal','approve_renewal','deny_renewal','people','save_family','delete_family','save_family_dates','leader_add_member','leader_remove_member','leader_request_member','review_member','restore_contact','import'=>'people',
         'account','provision_accounts','link_my_profile','family_access','resend_welcome','reset_tablets'=>'access',
@@ -54,6 +54,7 @@ function audit_change($before,$state,$op) {
     $operation=match($op) {
         'headcount'=>'Updated service headcount',
         'count_import'=>'Imported historical attendance',
+        'undo_count_import'=>'Undid attendance import',
         'reverse_renewal'=>'Reversed certification decision','approve_renewal'=>'Approved certification renewal','deny_renewal'=>'Declined certification renewal','publish','leader_publish'=>'Published schedule','draft'=>'Reopened schedule','assign','staff'=>'Changed assignment',
         'clear'=>'Cleared automatic assignments','fill'=>'Auto-filled schedule','cancel'=>'Removed service date',
         'restore_version'=>'Restored schedule version','create_plan','leader_create'=>'Created schedule','delete_schedule'=>'Deleted schedule','apply_rules'=>'Applied pre-assignments',
@@ -69,7 +70,13 @@ function audit_change($before,$state,$op) {
         default=>ucfirst(str_replace('_',' ',$op))
     };
     $details=[];
-    if ($op==='count_import') {
+    if ($op==='undo_count_import') {
+        $batch=$before['count_batches'][field('batch_id')];
+        $details[]='Imported '.wp_date('Y-m-d H:i:s',$batch['at']).' · '.count(array_diff_key($before['headcounts'],$state['headcounts'])).' removed';
+        $restored=0;
+        foreach ($batch['previous'] as $key=>$old) if (($before['headcounts'][$key]??null)!==($state['headcounts'][$key]??null)) $restored++;
+        $details[]=$restored.' restored';
+    } elseif ($op==='count_import') {
         $old=$before['headcounts']??[];
         $added=count(array_diff_key($state['headcounts'],$old));
         $changed=0;
@@ -109,7 +116,7 @@ function audit_change($before,$state,$op) {
         $row=$state[$group][$id]??$before[$group][$id]??null;
         if ($row) $details[]=is_array($row)?$row['name']:$row;
         if ($group==='people' && isset($before['people'][$id],$state['people'][$id])) {
-            foreach (['email','phone','roles','active','family','preferences','away'] as $field) {
+            foreach (['email','phone','roles','active','family','preferences','away','away_rules'] as $field) {
                 if (($before['people'][$id][$field]??null)!==($state['people'][$id][$field]??null)) $details[]=$field==='roles'?'ministries':$field;
             }
         }

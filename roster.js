@@ -199,6 +199,15 @@ if (Number(initialRole)) {
     if (edit) openMinistryEditor(edit);
 }
 
+document.addEventListener('change', event => {
+    const input = event.target;
+    if (!input.matches('[data-count-line]')) return;
+    const graph = input.closest('[data-count-trends]');
+    graph.querySelectorAll('[data-count-series]').forEach(line => {
+        if (line.dataset.countSeries === input.dataset.countLine) line.style.display = input.checked ? '' : 'none';
+    });
+});
+
 function parishDialog(title, message, confirmLabel, report=null, body=null) {
     return new Promise(resolve => {
         const box = document.createElement('dialog');
@@ -366,9 +375,18 @@ document.addEventListener('submit', async event => {
         if (body.get('op')==='resend_welcome') return await sendWelcomeBatch(form,body);
         const data = await parishPost(form,body);
         if (!data) return;
-        if (body.get('op')==='count_import') {
-            const label=data.token?'Import counts':null;
-            if (!await parishDialog('Review historical attendance','',label,data.report,body) || !data.token) return;
+        if (['emergency_cancel','retry_emergency'].includes(body.get('op'))) {
+            const retry=body.get('op')==='retry_emergency';
+            if (!await parishDialog(retry?'Retry cancellation emails':'Review emergency cancellation','',data.label,data.report,body)) return;
+            body.set('emergency_token',data.token);
+            const saved=await parishPost(form,body);
+            if (saved) location.assign(saved.redirect);
+            return;
+        }
+        if (['count_import','undo_count_import'].includes(body.get('op'))) {
+            const undo=body.get('op')==='undo_count_import';
+            const label=data.token?(undo?'Undo this import':'Import counts'):null;
+            if (!await parishDialog(undo?'Review attendance undo':'Review historical attendance','',label,data.report,body) || !data.token) return;
             body.set('count_token',data.token);
             const saved=await parishPost(form,body);
             if (saved) location.assign(saved.redirect);

@@ -56,6 +56,7 @@ function build_plan(&$state,$input) {
     $id=$state['next']++;
     $selected=array_flip($input['roles']);
     $templates=['services'=>$state['services'],'events'=>[]];
+    $templates['cancellations']=$state['cancellations']??[];
     foreach ($input['services'] as $service) {
         $s=$state['services'][$service];
         if (!empty($s['once'])) {
@@ -315,6 +316,7 @@ function review_schedule_deletion($state,$id) {
 }
 
 function schedule_home($state,$from,$to) {
+    emergency_history($state);
     global $parish_context;
     if (isset($_GET['versions'])) {
         versions_screen($state,absint($_GET['versions']));

@@ -82,7 +82,7 @@ function leader_activity($before,$state,$op) {
             foreach ($state['people'] as $id=>$p) {
                 if (!in_array($role,$p['roles'],true)) continue;
                 $old=$before['people'][$id];
-                if (($old['away']??[])!==($p['away']??[])) $lines[]=$p['name'].' updated unavailable dates.';
+                if (($old['away']??[])!==($p['away']??[]) || ($old['away_rules']??[])!==($p['away_rules']??[])) $lines[]=$p['name'].' updated unavailable dates.';
                 if (($old['preferences']['by_role'][$role]??[])!==($p['preferences']['by_role'][$role]??[])) $lines[]=$p['name'].' updated service preferences.';
             }
         } else foreach ($state['events']+$before['events'] as $key=>$event) {

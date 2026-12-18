@@ -87,6 +87,7 @@ function administrator_activity($before,$state,$op) {
             if ($dates) $lines[]=$label.' unavailable dates: '.implode(', ',$dates);
         }
         if (($old['preferences']??[])!==($person['preferences']??[])) $lines[]='Service preferences changed.';
+        if (($old['away_rules']??[])!==($person['away_rules']??[])) $lines[]='Recurring unavailability changed.';
     }
     foreach ($state['events'] as $key=>$event) {
         if (($before['events'][$key]??null)===$event) continue;
