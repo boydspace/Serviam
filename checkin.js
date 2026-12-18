@@ -1,4 +1,67 @@
-const dialog = document.querySelector('dialog');
+const dialog = document.querySelector('dialog[aria-labelledby="confirm-name"]');
+const headcounts = document.querySelector('#count-dialog');
+if (headcounts) {
+    const form = headcounts.querySelector('form');
+    const service = form.elements.headcount_event;
+    const input = form.elements.headcount;
+    const status = form.querySelector('[role=status]');
+    const clear = form.querySelector('[data-clear]');
+    const open = document.querySelector('#count-open');
+    function showCount() {
+        const option = service.selectedOptions[0];
+        input.value = option.dataset.count || '';
+        input.disabled = !service.value;
+        clear.hidden = input.value === '';
+        status.textContent = clear.hidden ? '' : 'Recorded count: ' + input.value;
+    }
+    open.onclick = () => {
+        showCount();
+        headcounts.showModal();
+        if (service.value) input.focus();
+    };
+    service.onchange = showCount;
+    form.querySelector('[data-close]').onclick = () => headcounts.close();
+    async function save(remove) {
+        const option = service.selectedOptions[0];
+        const data = new FormData(form);
+        data.set('count_nonce', option.dataset.nonce);
+        data.set('count_revision', option.dataset.revision);
+        if (remove) data.set('clear_count','1');
+        const buttons = form.querySelectorAll('button');
+        buttons.forEach(button => button.disabled = true);
+        service.disabled = input.disabled = true;
+        status.textContent = 'Saving…';
+        try {
+            let count = remove ? null : Number(input.value);
+            if (live) {
+                const response = await fetch(form.action,{method:'POST',body:data});
+                const result = await response.json();
+                if (!result.success) {
+                    status.textContent = result.data;
+                    return;
+                }
+                count = result.data.count;
+                option.dataset.revision = result.data.revision;
+            }
+            option.dataset.count = count ?? '';
+            showCount();
+            status.textContent = (live ? '' : 'Practice · ') + (remove ? 'Count cleared.' : 'Saved attendance: ' + count);
+            form.querySelector('[data-close]').textContent = 'Done';
+        } catch {
+            status.textContent = 'Could not confirm the save. Refresh and check the count.';
+        } finally {
+            buttons.forEach(button => button.disabled = false);
+            service.disabled = input.disabled = false;
+        }
+    }
+    form.onsubmit = event => {
+        event.preventDefault();
+        save(false);
+    };
+    clear.onclick = () => {
+        if (confirm('Clear the recorded count for this service?')) save(true);
+    };
+}
 const live = document.body.dataset.mode === 'live';
 if (location.hash.startsWith('#enable=')) history.replaceState(null,'',location.pathname+location.search);
 
@@ -110,6 +173,6 @@ dialog.addEventListener('close', () => {
 });
 if (live) {
     setInterval(() => {
-        if (!dialog.open && !document.hidden && !document.querySelector('details[open]')) location.reload();
+        if (!dialog.open && !headcounts?.open && !document.hidden && !document.querySelector('details[open]')) location.reload();
     }, 90000);
 }

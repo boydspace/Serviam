@@ -273,7 +273,16 @@ function validate_backup($state) {
         $check(is_array($p['muted_notices']??[]));
         foreach ($p['muted_notices']??[] as $type) $check(is_string($type) && ($type==='reminders' || isset(NOTICE_TYPES[$type])));
     }
+    $check(is_array($state['headcounts']??[]));
+    foreach ($state['headcounts']??[] as $key=>$entry) {
+        $check(is_array($entry) && is_int($entry['count']??null) && $entry['count']>=0 && $entry['count']<=999999
+            && is_string($entry['name']??null) && is_numeric($entry['service']??null)
+            && is_string($entry['date']??null) && preg_match('/^d{4}-dd-dd$/D',$entry['date'])
+            && is_string($entry['start']??null) && preg_match('/^dd:dd$/D',$entry['start'])
+            && $key===headcount_id($entry));
+    }
     foreach ($state['services'] as $s) {
+        $check(is_bool($s['track_headcount']??false));
         $check(is_string($s['name']??null) && is_int($s['day']??null) && isset(DAYS[$s['day']]));
         $check(is_array($s['months']??[]) && is_array($s['years']??[]));
         $kind=service_kind($s);

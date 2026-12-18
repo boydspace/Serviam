@@ -80,7 +80,7 @@ function demo_roster() {
         'roles'=>[1=>'Lector',2=>'Eucharistic Minister',3=>'Greeter'],
         'people'=>[1=>['name'=>'Alex Rivera'],2=>['name'=>'Sam Taylor'],3=>['name'=>'Jordan Lee'],4=>['name'=>'Morgan Patel'],
             5=>['name'=>'Jamie Kim','roles'=>[1,2]],6=>['name'=>'Avery Bell','roles'=>[2,3]],7=>['name'=>'Robin Cruz','roles'=>[1,3]]],
-        'services'=>[1=>['name'=>'Morning Mass'],2=>['name'=>'Evening Mass']],
+        'services'=>[1=>['name'=>'Morning Mass','track_headcount'=>true],2=>['name'=>'Evening Mass','track_headcount'=>true]],
         'events'=>[
             'morning'=>['live'=>true,'service'=>1,'date'=>current_time('Y-m-d'),'start'=>'09:00','end'=>'10:00',
                 'slots'=>[['role'=>1,'who'=>1],['role'=>2,'who'=>2],['role'=>2,'who'=>0],['role'=>3,'who'=>4]]],
@@ -115,6 +115,7 @@ function search_fill_ins($state,$key,$index,$term,$demo=false) {
 function kiosk_content($state,$key,$demo) {
     $writable=$demo || checkin_access();
     $events=checkin_events($state);
+    if ($writable) headcount_button($state,$events,$key,$demo);
     if ($demo) echo '<aside>Practice mode · Sample names only. Reload to reset.</aside>';
     echo '<div class="date">'.esc_html(wp_date('l, F j, Y')).'</div>';
     if (!isset($events[$key])) {
@@ -210,6 +211,16 @@ add_action('template_redirect',function(){
             wp_safe_redirect(kiosk_url(),303);
             exit;
         }
+        if (isset($_POST['headcount_event'])) {
+            try {
+                $eventKey=field('headcount_event');
+                require_valid(wp_verify_nonce(field('count_nonce'),'count_'.arrival_action($eventKey)),'Refresh the page and try again.');
+                $saved=save_headcount($eventKey,field('count_revision'),field('headcount',false),isset($_POST['clear_count']));
+                wp_send_json_success($saved);
+            } catch (\InvalidArgumentException $ex) {
+                wp_send_json_error($ex->getMessage(),400);
+            }
+        }
         check_admin_referer(arrival_action($key));
         try {
             $index=field('slot');
@@ -227,8 +238,8 @@ add_action('template_redirect',function(){
     <!doctype html><html <?php language_attributes(); ?>><head>
     <meta charset="<?php bloginfo('charset'); ?>"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Serviam · Minister sign-in</title>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('checkin.css',__FILE__)); ?>?v=1.120">
-    <script defer src="<?php echo esc_url(plugins_url('checkin.js',__FILE__)); ?>?v=1.32"></script>
+    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('checkin.css',__FILE__)); ?>?v=1.126">
+    <script defer src="<?php echo esc_url(plugins_url('checkin.js',__FILE__)); ?>?v=1.126"></script>
     </head><body data-mode="<?php echo $demo?'demo':'live'; ?>">
     <header><?php echo serviam_brand($demo?read_state()[0]:$state); ?>
     <a href="<?php echo esc_url(kiosk_url('',$demo)); ?>">All services</a></header>

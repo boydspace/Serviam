@@ -1,4 +1,13 @@
 * { box-sizing:border-box }
+#count-open {position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:3;background:#433da1;color:white;border:2px solid white;border-radius:14px;padding:15px 20px;box-shadow:0 3px 14px #20245133}
+main:has(#count-open) {padding-bottom:120px}
+#count-dialog {width:min(92%,440px)}
+#count-dialog label,#count-dialog [role=status],#count-dialog small {width:100%;min-width:0}
+#count-dialog :is(input,select) {display:block;width:100%;font:inherit;color:inherit;background:white;border:1px solid #8591ae;border-radius:8px;padding:12px;margin-top:6px}
+#count-dialog input {font-size:28px}
+#count-dialog [data-close] {background:#e8ecf7;color:#203451}
+#count-dialog [data-clear] {background:white;color:#982337;text-decoration:underline}
+#count-dialog [role=status] {font-weight:600}
 body { margin:0;background:#f0f1fc;color:#203451;font:18px/1.45 system-ui,sans-serif }
 header { background:#203451;color:white;padding:14px 5%;display:flex;align-items:center;justify-content:space-between;gap:16px }
 header a { color:white;white-space:nowrap;padding:12px;border:1px solid #ffffff66;border-radius:12px;text-decoration:none }

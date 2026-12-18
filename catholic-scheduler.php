@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.125.0
+ * Version: 1.126.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -31,6 +31,7 @@ require_once __DIR__.'/launch.php';
 require_once __DIR__.'/ministers.php';
 require_once __DIR__.'/editor.php';
 require_once __DIR__.'/attendance.php';
+require_once __DIR__.'/headcounts.php';
 require_once __DIR__.'/community.php';
 require_once __DIR__.'/accounts.php';
 require_once __DIR__.'/permissions.php';
@@ -308,6 +309,7 @@ function update_roster(&$state, $op, $from, $to) {
             $alt_needs = array_filter($alt_needs);
             require_valid($alt_needs,'Enter at least one seasonal position.');
             $record = compact('name','start','end','day','needs','once','months','alt_start','alt_end','alt_needs','kind','anchor','weeks','sunday_weekend','monthday');
+            if (isset($_POST['track_headcount'])) $record['track_headcount']=true;
             foreach ($events as $event) {
                 if ($event['service'] != $id) continue;
                 require_valid(empty($services[$id]['once']) === ($once===''),'Remove existing service dates before switching between weekly and single-date services.');

@@ -194,6 +194,8 @@ function directory_screen($state,$tab) {
         ministry_cert_fields($state);
     }
     if ($tab === 'services') {
+        echo '<label><input type="checkbox" name="track_headcount" value="1" '.checked(!empty($v['track_headcount']),true,false).'> Allow ushers to record attendance on the tablet</label>';
+        echo '<p>Optional for every date of this service. See Attendance → Service headcounts for trends.</p>';
         echo '<label>Service type';
         dropdown('kind',SERVICE_KINDS,service_kind($v));
         echo '</label><div data-kind="once">';
