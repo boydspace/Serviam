@@ -120,6 +120,69 @@ function headcount_options($state) {
     return $options;
 }
 
+const COUNT_PERIODS=['none'=>'No comparison','year'=>'Same dates last year','weeks'=>'Same weekdays, 52 weeks earlier'];
+
+function count_period($value) {
+    return is_string($value) && isset(COUNT_PERIODS[$value])?$value:'none';
+}
+
+function headcount_comparison($state,$from,$to,$filter,$mode,$rows,$options,$events) {
+    if ($mode==='none') return null;
+    $prior=static function($date) use ($mode) {
+        $d=day($date);
+        if ($mode==='weeks') return $d->modify('-52 weeks')->format('Y-m-d');
+        // Clamp leap day instead of rolling into March.
+        return $d->modify($d->format('m-d')==='02-29'?'-1 day -1 year':'-1 year')->format('Y-m-d');
+    };
+    $start=$prior($from);
+    $end=$prior($to);
+    $previous=headcount_rows($state,$start,$end,$filter,$events);
+    $groups=[];
+    foreach ([$rows,$previous] as $period=>$entries) {
+        foreach ($entries as $entry) {
+            $id=$entry['service'];
+            $groups[$id]??=[[],[]];
+            if ($entry['count']!==null) $groups[$id][$period][]=$entry['count'];
+        }
+    }
+    $lines=[];
+    foreach ($groups as $id=>[$now,$then]) {
+        $a=$now?array_sum($now)/count($now):null;
+        $b=$then?array_sum($then)/count($then):null;
+        $delta=$a!==null && $b!==null?$a-$b:null;
+        $lines[]=[$options[$id],$a===null?null:round($a,1),count($now),$b===null?null:round($b,1),count($then),
+            $delta===null?null:round($delta,1),$delta!==null && $b>0?round(100*$delta/$b,1):null];
+    }
+    return compact('start','end','lines');
+}
+
+function comparison_text($line) {
+    foreach ($line as $i=>$value) {
+        if (!$i) continue;
+        if ($value===null) $line[$i]='N/A';
+        else $line[$i]=($i>=5 && $value>0?'+':'').number_format_i18n($value,in_array($i,[2,4],true)?0:1).($i===6?'%':'');
+    }
+    return $line;
+}
+
+function show_headcount_comparison($comparison,$from,$to) {
+    echo '<h3>Year-over-year attendance</h3><p>Average attendance per counted service. Change compares the selected period with last year. A percentage needs a positive average last year.</p>';
+    echo '<div class="report-scroll" tabindex="0" role="region" aria-label="Year-over-year attendance"><table class="widefat striped"><thead><tr><th>Service</th>';
+    foreach ([['Selected',$from,$to],['Last year',$comparison['start'],$comparison['end']]] as [$label,$start,$end]) {
+        echo '<th>'.esc_html($label).'<br><small>'.esc_html(day($start)->format('M j, Y').' – '.day($end)->format('M j, Y')).'</small></th>';
+    }
+    echo '<th>Change</th></tr></thead><tbody>';
+    foreach ($comparison['lines'] as $line) {
+        [$name,$current,$n,$past,$m,$change,$percent]=comparison_text($line);
+        echo '<tr><th scope="row">'.esc_html($name).'</th>';
+        foreach ([[$current,$n],[$past,$m]] as [$avg,$count]) {
+            echo '<td>'.($avg==='N/A'?'No counts':'<strong>'.esc_html($avg).'</strong><br><small>'.esc_html($count).' counted</small>').'</td>';
+        }
+        echo '<td>'.esc_html($change==='N/A'?'N/A':$change.' ('.$percent.')').'</td></tr>';
+    }
+    echo '</tbody></table></div>';
+}
+
 function headcount_report($state,$from,$to,$readonly=true) {
     $options=headcount_options($state);
     $filter=absint($_GET['count_service']??0);
@@ -133,24 +196,29 @@ function headcount_report($state,$from,$to,$readonly=true) {
     input('Through','to',$to,'date',true);
     echo '<label>Service';
     dropdown('count_service',[0=>'All tracked services']+$options,$filter);
+    $mode=count_period($_GET['count_period']??'none');
+    echo '</label><label>Compare with';
+    dropdown('count_period',COUNT_PERIODS,$mode);
     echo '</label>';
     finish('Apply filters',true);
     $events=countable_services($state);
     $rows=headcount_rows($state,$from,$to,$filter,$events);
-    if (!$rows) {
+    $comparison=headcount_comparison($state,$from,$to,$filter,$mode,$rows,$options,$events);
+    if (!$rows && empty($comparison['lines'])) {
         echo '<p>No tracked services in this period. In Services, edit each Mass and enable attendance on the tablet.</p></section>';
         return;
     }
-    if (!$readonly) export_picker('attendance',['report_view'=>'headcounts','count_service'=>$filter]);
+    if (!$readonly) export_picker('attendance',['report_view'=>'headcounts','count_service'=>$filter,'count_period'=>$mode]);
     $summary=headcount_summary($rows,$options);
     $recorded=$summary['recorded'];
     $total=$summary['total'];
     echo '<p><strong>'.$recorded.' of '.count($rows).' services counted</strong> · '.number_format_i18n($total).' total attendance';
     if ($recorded) echo ' · '.number_format_i18n($total/$recorded,1).' average per counted service';
     echo '</p><p>Unrecorded services are excluded from averages. A recorded zero counts.</p>';
+    if ($comparison) show_headcount_comparison($comparison,$from,$to);
     headcount_chart('Average attendance by service',$summary['averages']);
-    headcount_chart('Attendance by date',$summary['timeline'],$readonly?null:function($id,$label,$value) use ($events,$state,$filter) {
-        headcount_editor($id,$label,$value,$events,$state,$filter);
+    headcount_chart('Attendance by date',$summary['timeline'],$readonly?null:function($id,$label,$value) use ($events,$state,$filter,$mode) {
+        headcount_editor($id,$label,$value,$events,$state,$filter,$mode);
     });
     echo '</section>';
 }
@@ -173,13 +241,16 @@ function headcount_summary($rows,$options) {
     return compact('averages','timeline','recorded','total');
 }
 
-function headcount_export($state,$from,$to,$filter,$format) {
+function headcount_export($state,$from,$to,$filter,$format,$mode='none') {
     $options=headcount_options($state);
     require_valid(!$filter || isset($options[$filter]),'Choose a tracked service.');
     require_valid(in_array($format,['pdf','xlsx'],true),'Choose PDF or Excel.');
-    $rows=headcount_rows($state,$from,$to,$filter);
-    require_valid($rows,'No tracked services in this period.');
+    $events=countable_services($state);
+    $rows=headcount_rows($state,$from,$to,$filter,$events);
+    $comparison=headcount_comparison($state,$from,$to,$filter,$mode,$rows,$options,$events);
+    require_valid($rows || !empty($comparison['lines']),'No tracked services in this period.');
     $report=headcount_summary($rows,$options);
+    $report['comparison']=$comparison;
     $report['label']='Service headcounts · '.($options[$filter]??'All tracked services');
     $n=$report['recorded'];
     $report['totals']=['Counted'=>$n.' of '.count($rows),'Total'=>$report['total'],'Average'=>$n?round($report['total']/$n,1):'N/A'];
@@ -192,6 +263,11 @@ function headcount_export($state,$from,$to,$filter,$format) {
         ['Missing counts excluded from averages. Recorded zeros included.']
     ];
     $bars=[];
+    if ($comparison) {
+        $sheet[]=['Last year',$comparison['start'],$comparison['end']];
+        $sheet[]=['Service','Selected average','Selected counts','Last year average','Last year counts','Average change','Change (%)'];
+        foreach ($comparison['lines'] as $line) $sheet[]=array_map(fn($v)=>$v??'N/A',$line);
+    }
     if ($report['averages']) {
         $sheet[]=['Service','Counted services','Average attendance'];
         $first=count($sheet)+1;
@@ -205,8 +281,8 @@ function headcount_export($state,$from,$to,$filter,$format) {
     return workbook_export($sheet,$bars);
 }
 
-function download_headcounts($state,$from,$to,$filter,$format) {
-    $data=headcount_export($state,$from,$to,$filter,$format);
+function download_headcounts($state,$from,$to,$filter,$format,$mode) {
+    $data=headcount_export($state,$from,$to,$filter,$format,$mode);
     nocache_headers();
     header('Content-Type: '.($format==='pdf'?'application/pdf':EXPORT_TYPES['xlsx']));
     header('Content-Disposition: attachment; filename="headcounts-'.$from.'-to-'.$to.'.'.$format.'"');
@@ -214,10 +290,11 @@ function download_headcounts($state,$from,$to,$filter,$format) {
     exit;
 }
 
-function headcount_editor($id,$label,$value,$events,$state,$filter) {
+function headcount_editor($id,$label,$value,$events,$state,$filter,$mode) {
         if (!isset($events[$id])) return;
         echo '<details style="max-width:100%;min-width:0"><summary class="button" aria-label="'.esc_attr(($value===null?'Enter count for ':'Edit count for ').$label).'">'.($value===null?'Enter count':'Edit count').'</summary>';
-        $fields=function() use ($id,$state,$filter) {
+        $fields=function() use ($id,$state,$filter,$mode) {
+            hidden('count_period',$mode);
             hidden('count_id',$id);
             hidden('count_revision',headcount_revision($id,$state['headcounts'][$id]??null));
             hidden('count_service',$filter);

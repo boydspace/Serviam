@@ -197,6 +197,32 @@ function roster_pdf($state,$keys,$from,$to,$report) {
     };
     $new();
     if (isset($report['timeline'])) {
+        if (!empty($report['comparison'])) {
+            $comparison=$report['comparison'];
+            $heading=true;
+            foreach ($comparison['lines'] as $line) {
+                [$name,$avg,$n,$prior,$m,$delta,$pct]=comparison_text($line);
+                $lines=explode("\n",wordwrap($encode($name),30,"\n",true));
+                if ($y-count($lines)*12-($heading?42:0)<52) {
+                    $new();
+                    $heading=true;
+                }
+                if ($heading) {
+                    $write(40,$y,'Average attendance compared with '.$comparison['start'].' to '.$comparison['end'],12,true);
+                    $y-=20;
+                    foreach ([40=>'Service',220=>'Selected (counts)',335=>'Last year (counts)',450=>'Change',508=>'Change %'] as $x=>$title) $write($x,$y,$title,9,true);
+                    $y-=17;
+                    $heading=false;
+                }
+                foreach ([220=>"$avg ($n)",335=>"$prior ($m)",450=>$delta,508=>$pct] as $x=>$text) $write($x,$y,$encode($text),9);
+                foreach ($lines as $text) {
+                    $write(40,$y,$text,9);
+                    $y-=12;
+                }
+                $y-=9;
+            }
+            $y-=12;
+        }
         foreach (['averages'=>'Average attendance by service','timeline'=>'Attendance by date'] as $key=>$title) {
             $values=$report[$key];
             if (!$values) continue;

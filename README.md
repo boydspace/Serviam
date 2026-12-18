@@ -8,6 +8,10 @@ In Attendance → Service headcounts, choose the dates and service, then select 
 
 To download counts and graphs, select up to 366 days and one service or all tracked services. Choose **Apply filters**, select **PDF** or **Excel (.xlsx)**, then choose **Export headcounts**. Excel displays bars in the numeric cells for service averages and attendance by date.
 
+For year-over-year attendance, set **Compare with** before applying filters. **Same dates last year** matches calendar dates and maps February 29 to February 28. **Same weekdays, 52 weeks earlier** pairs Sundays with Sundays. Choose a completed period or set Through to today for a partial month. Both exports include the comparison.
+
+Each row matches the same service record across years, including seasonal time changes. A newly created replacement service appears separately. Change is the difference between average counts per Mass, calculated before rounding. Missing counts are skipped. If last year's average was zero, the percentage is unavailable.
+
 WordPress administrators can open **Serviam → Settings → Backup & Migration** to export all data, preview an import, configure automatic backups or open backup history.
 
 ## Free updates from GitHub

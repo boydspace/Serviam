@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.128.0
+ * Version: 1.129.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -206,7 +206,7 @@ function update_roster(&$state, $op, $from, $to) {
     }
     if ($op==='export') {
         if (field('dataset')==='attendance' && field('report_view',false)==='headcounts') {
-            download_headcounts($state,$from,$to,absint(field('count_service')),field('format'));
+            download_headcounts($state,$from,$to,absint(field('count_service')),field('format'),count_period(field('count_period',false)));
         }
         if (field('format')!=='pdf') download_table($state,$keys,$from,$to);
         $dataset=field('dataset');
@@ -653,7 +653,7 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
         if ($op==='restore') update_option('parish_tablet_version',wp_generate_uuid4(),false);
         $destination=$op==='resend_gap'?url('dashboard').'#sv-gap-history':url(field('tab'));
         if ($op==='bulletin') $destination=bulletin_url();
-        if ($op==='headcount') $destination=add_query_arg(['report_view'=>'headcounts','count_service'=>absint(field('count_service',false))],url('attendance'));
+        if ($op==='headcount') $destination=add_query_arg(['report_view'=>'headcounts','count_period'=>count_period(field('count_period',false)),'count_service'=>absint(field('count_service',false))],url('attendance'));
         if ($op==='ack_reminder') $destination=url('dashboard').'#sv-acknowledgments';
         if ($op==='family_access') $destination=add_query_arg('access',field('household'),url('families'));
         if (in_array($op,['auto_config','auto_run'],true)) $destination=add_query_arg('history','backups',url('settings'));
