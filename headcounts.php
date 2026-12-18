@@ -111,12 +111,17 @@ function headcount_chart($title,$values,$editor=null) {
     echo '</dl>';
 }
 
-function headcount_report($state,$from,$to,$readonly=true) {
+function headcount_options($state) {
     $options=[];
     foreach ($state['services'] as $id=>$service) {
         if (!empty($service['track_headcount'])) $options[$id]=$service['name'];
     }
     foreach ($state['headcounts']??[] as $record) $options[$record['service']]??=$record['name'];
+    return $options;
+}
+
+function headcount_report($state,$from,$to,$readonly=true) {
+    $options=headcount_options($state);
     $filter=absint($_GET['count_service']??0);
     if (!isset($options[$filter])) $filter=0;
     echo '<section><h2>Service headcounts</h2><form class="line" method="get">';
@@ -136,6 +141,21 @@ function headcount_report($state,$from,$to,$readonly=true) {
         echo '<p>No tracked services in this period. In Services, edit each Mass and enable attendance on the tablet.</p></section>';
         return;
     }
+    if (!$readonly) export_picker('attendance',['report_view'=>'headcounts','count_service'=>$filter]);
+    $summary=headcount_summary($rows,$options);
+    $recorded=$summary['recorded'];
+    $total=$summary['total'];
+    echo '<p><strong>'.$recorded.' of '.count($rows).' services counted</strong> · '.number_format_i18n($total).' total attendance';
+    if ($recorded) echo ' · '.number_format_i18n($total/$recorded,1).' average per counted service';
+    echo '</p><p>Unrecorded services are excluded from averages. A recorded zero counts.</p>';
+    headcount_chart('Average attendance by service',$summary['averages']);
+    headcount_chart('Attendance by date',$summary['timeline'],$readonly?null:function($id,$label,$value) use ($events,$state,$filter) {
+        headcount_editor($id,$label,$value,$events,$state,$filter);
+    });
+    echo '</section>';
+}
+
+function headcount_summary($rows,$options) {
     $groups=$timeline=[];
     $total=$recorded=0;
     foreach ($rows as $id=>$row) {
@@ -146,15 +166,55 @@ function headcount_report($state,$from,$to,$readonly=true) {
         $total+=$row['count'];
         $recorded++;
     }
-    echo '<p><strong>'.$recorded.' of '.count($rows).' services counted</strong> · '.number_format_i18n($total).' total attendance';
-    if ($recorded) echo ' · '.number_format_i18n($total/$recorded,1).' average per counted service';
-    echo '</p><p>Unrecorded services are excluded from averages. A recorded zero counts.</p>';
     $averages=[];
     foreach ($groups as $id=>$counts) {
-        $averages[]=[$options[$id].' · '.count($counts).' counted',round(array_sum($counts)/count($counts),1)];
+        $averages[]=[$options[$id].' · '.count($counts).' counted',round(array_sum($counts)/count($counts),1),$options[$id],count($counts)];
     }
-    headcount_chart('Average attendance by service',$averages);
-    headcount_chart('Attendance by date',$timeline,$readonly?null:function($id,$label,$value) use ($events,$state,$filter) {
+    return compact('averages','timeline','recorded','total');
+}
+
+function headcount_export($state,$from,$to,$filter,$format) {
+    $options=headcount_options($state);
+    require_valid(!$filter || isset($options[$filter]),'Choose a tracked service.');
+    require_valid(in_array($format,['pdf','xlsx'],true),'Choose PDF or Excel.');
+    $rows=headcount_rows($state,$from,$to,$filter);
+    require_valid($rows,'No tracked services in this period.');
+    $report=headcount_summary($rows,$options);
+    $report['label']='Service headcounts · '.($options[$filter]??'All tracked services');
+    $n=$report['recorded'];
+    $report['totals']=['Counted'=>$n.' of '.count($rows),'Total'=>$report['total'],'Average'=>$n?round($report['total']/$n,1):'N/A'];
+    if ($format==='pdf') return attendance_pdf($state,$report,$from,$to);
+
+    $sheet=[
+        ['Service headcounts',$from,$to],
+        ['Service filter',$options[$filter]??'All tracked services'],
+        array_keys($report['totals']),array_values($report['totals']),
+        ['Missing counts excluded from averages. Recorded zeros included.']
+    ];
+    $bars=[];
+    if ($report['averages']) {
+        $sheet[]=['Service','Counted services','Average attendance'];
+        $first=count($sheet)+1;
+        foreach ($report['averages'] as [$label,$average,$name,$count]) $sheet[]=[$name,$count,$average];
+        $bars[]='C'.$first.':C'.count($sheet);
+    }
+    $sheet[]=['Date','Time','Service','Attendance'];
+    $first=count($sheet)+1;
+    foreach ($rows as $row) $sheet[]=[$row['date'],clock_time($row['start']),$row['name'],$row['count']??'Not recorded'];
+    if ($n) $bars[]='D'.$first.':D'.count($sheet);
+    return workbook_export($sheet,$bars);
+}
+
+function download_headcounts($state,$from,$to,$filter,$format) {
+    $data=headcount_export($state,$from,$to,$filter,$format);
+    nocache_headers();
+    header('Content-Type: '.($format==='pdf'?'application/pdf':EXPORT_TYPES['xlsx']));
+    header('Content-Disposition: attachment; filename="headcounts-'.$from.'-to-'.$to.'.'.$format.'"');
+    echo $data;
+    exit;
+}
+
+function headcount_editor($id,$label,$value,$events,$state,$filter) {
         if (!isset($events[$id])) return;
         echo '<details style="max-width:100%;min-width:0"><summary class="button" aria-label="'.esc_attr(($value===null?'Enter count for ':'Edit count for ').$label).'">'.($value===null?'Enter count':'Edit count').'</summary>';
         $fields=function() use ($id,$state,$filter) {
@@ -173,6 +233,4 @@ function headcount_report($state,$from,$to,$readonly=true) {
             finish('Clear count');
         }
         echo '</details>';
-    });
-    echo '</section>';
 }

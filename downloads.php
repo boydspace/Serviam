@@ -8,6 +8,8 @@ const EXPORT_TYPES=['csv'=>'text/csv; charset=UTF-8','txt'=>'text/plain; charset
 function export_picker($dataset,$filters=[],$scoped=false) {
     $formats=['csv'=>'CSV','xlsx'=>'Excel (.xlsx)','txt'=>'Text (.txt, tab-separated)'];
     if (in_array($dataset,['schedule','attendance'],true)) $formats=['pdf'=>'PDF']+$formats;
+    $headcounts=$dataset==='attendance' && ($filters['report_view']??'')==='headcounts';
+    if ($headcounts) $formats=['pdf'=>'PDF','xlsx'=>'Excel (.xlsx)'];
     if ($scoped) {
         portal_form('ministry_attendance_export',0);
         foreach (['from','to'] as $field) hidden($field,$GLOBALS['parish_context'][$field]);
@@ -16,7 +18,7 @@ function export_picker($dataset,$filters=[],$scoped=false) {
     foreach ($filters as $key=>$value) hidden($key,$value);
     echo '<span class="parish-export">';
     dropdown('format',$formats,array_key_first($formats));
-    echo '<button class="button">Export '.esc_html(($filters['report_view']??'')==='workload'?'workload':EXPORT_LABELS[$dataset]).'</button></span></form>';
+    echo '<button class="button">Export '.esc_html($headcounts?'headcounts':(($filters['report_view']??'')==='workload'?'workload':EXPORT_LABELS[$dataset])).'</button></span></form>';
 }
 
 function export_rows($state,$dataset,$keys=[],$report=null) {
@@ -102,7 +104,7 @@ function delimited_export($rows,$separator) {
     return $data;
 }
 
-function workbook_export($rows) {
+function workbook_export($rows,$bars=[]) {
     require_valid(class_exists('\ZipArchive'),'Excel export requires PHP Zip. Choose CSV or TXT instead.');
     $path=wp_tempnam('parish.xlsx');
     require_valid($path,'Unable to create a temporary workbook.');
@@ -124,7 +126,7 @@ function workbook_export($rows) {
             foreach ($row as $column=>$value) {
                 $ref=chr(65+$column).($i+1);
                 $xml.='<c r="'.$ref.'" ';
-                if (is_int($value)) $xml.='t="n"><v>'.$value.'</v></c>';
+                if (is_int($value) || is_float($value)) $xml.='t="n"><v>'.$value.'</v></c>';
                 else {
                     $text=htmlspecialchars((string)$value,ENT_XML1|ENT_QUOTES|ENT_DISALLOWED|ENT_SUBSTITUTE,'UTF-8');
                     $xml.='t="inlineStr"><is><t xml:space="preserve">'.$text.'</t></is></c>';
@@ -132,7 +134,11 @@ function workbook_export($rows) {
             }
             $xml.='</row>';
         }
-        $parts['xl/worksheets/sheet1.xml']=$xml.'</sheetData></worksheet>';
+        $xml.='</sheetData>';
+        foreach ($bars as $index=>$range) {
+            $xml.='<conditionalFormatting sqref="'.$range.'"><cfRule type="dataBar" priority="'.($index+1).'"><dataBar minLength="0" maxLength="100"><cfvo type="num" val="0"/><cfvo type="max"/><color rgb="FF8279DF"/></dataBar></cfRule></conditionalFormatting>';
+        }
+        $parts['xl/worksheets/sheet1.xml']=$xml.'</worksheet>';
         foreach ($parts as $name=>$body) require_valid($zip->addFromString($name,$body),'Unable to write the workbook.');
         require_valid($zip->close(),'Unable to finish the workbook.');
         $data=file_get_contents($path);

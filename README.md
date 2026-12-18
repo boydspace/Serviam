@@ -6,6 +6,8 @@ Catholic Ministry & Volunteer Scheduling
 
 In Attendance → Service headcounts, choose the dates and service, then select Enter count or Edit count. Parish-wide attendance editors can correct published services with tracking enabled once the service starts. Clear count returns a service to unrecorded and excludes it from averages. A recorded zero is included.
 
+To download counts and graphs, select up to 366 days and one service or all tracked services. Choose **Apply filters**, select **PDF** or **Excel (.xlsx)**, then choose **Export headcounts**. Excel displays bars in the numeric cells for service averages and attendance by date.
+
 WordPress administrators can open **Serviam → Settings → Backup & Migration** to export all data, preview an import, configure automatic backups or open backup history.
 
 ## Free updates from GitHub

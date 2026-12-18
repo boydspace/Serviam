@@ -178,6 +178,10 @@ function roster_pdf($state,$keys,$from,$to,$report) {
                 $x+=133;
             }
             $y-=34;
+            if (isset($report['timeline'])) {
+                $write(105,26,'Missing counts excluded from averages. Recorded zeros included.',8);
+                return;
+            }
             if (!empty($report['workload'])) {
                 foreach ([40=>'Minister / Ministry',219=>'Opport.',268=>'Scheduled',330=>'Share',374=>'Diff.',412=>'Served',458=>'Fills',493=>'Workload'] as $x=>$title) $write($x,$y,$title,9,true);
                 $y-=19;
@@ -192,7 +196,37 @@ function roster_pdf($state,$keys,$from,$to,$report) {
         }
     };
     $new();
-    if ($report) {
+    if (isset($report['timeline'])) {
+        foreach (['averages'=>'Average attendance by service','timeline'=>'Attendance by date'] as $key=>$title) {
+            $values=$report[$key];
+            if (!$values) continue;
+            $peak=max(1,max(array_column($values,1)));
+            $heading=true;
+            foreach ($values as [$label,$value]) {
+                $lines=explode("\n",wordwrap($encode($label),46,"\n",true));
+                if ($y-12*count($lines)-($heading?24:0)<52) {
+                    $new();
+                    $heading=true;
+                }
+                if ($heading) {
+                    $write(40,$y,$title,13,true);
+                    $y-=23;
+                    $heading=false;
+                }
+                if ($value>0) {
+                    $width=round(174*$value/$peak,2);
+                    $page.="0.28 0.25 0.67 rg 317 ".($y-1)." $width 9 re f\n";
+                }
+                $write(504,$y,$value??'Not recorded',9,true);
+                foreach ($lines as $line) {
+                    $write(40,$y,$line,9);
+                    $y-=12;
+                }
+                $y-=9;
+            }
+            $y-=12;
+        }
+    } elseif ($report) {
         if (!$report['rows']) $write(40,$y,'No published positions match these filters.');
         foreach ($report['rows'] as $row) {
             if (!empty($report['workload'])) {
