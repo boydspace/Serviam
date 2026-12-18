@@ -99,7 +99,7 @@ function redeem_code($state,$secret,$code,$reset=false) {
         if (--$record['tries']>0) set_transient($key,$record,max(1,$record['until']-time()));
         return false;
     }
-    return start_portal_session($id,$account,$reset);
+    return start_portal_session($id,$account,$reset || isset($account['temporary_until']));
 }
 function code_panel() {
     $pending=isset($_GET['code_sent']);

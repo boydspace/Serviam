@@ -14,6 +14,15 @@ function portal_content($part) {
     if ($part==='help') return '<h2>Minister Help Center</h2>'.minister_help([],true);
     $all=$part==='all';
     [$state,$raw]=read_state();
+    $accountId=password_session($state);
+    if ($accountId && isset($state['accounts'][$accountId]['temporary_until'])
+        && !empty(get_transient(session_key())['reset_only']) && !current_user_can('manage_options')) {
+        if (!empty($GLOBALS['serviam_login_rendered']) && !$all) return '';
+        $GLOBALS['serviam_login_rendered']=true;
+        return portal_heading($state).'<section class="uk-card uk-card-default uk-card-body serviam-access">'.
+            '<p>Your account still has a temporary password. Choose a new password to continue to your schedule.</p>'.
+            password_panel(true).login_panel(true).'</section>';
+    }
     if ($all && manager_page()) return portal_manager($state,$raw);
     $signed=portal_account($state);
     $personal=linked_profile($state);

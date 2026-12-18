@@ -6,6 +6,14 @@ const REPO='boydspace/Serviam';
 const HOME='https://github.com/'.REPO;
 const SLUG='catholic-scheduler';
 const MAIN='catholic-scheduler/catholic-scheduler.php';
+const RELEASE_CACHE='serviam_github_latest_v1';
+
+// Run before WordPress checks plugins on the Updates screen.
+add_action('load-update-core.php',function(){
+    if (($_GET['force-check']??'')!=='1' || !current_user_can('update_plugins')) return;
+    delete_site_transient(RELEASE_CACHE);
+    delete_site_transient('update_plugins');
+},1);
 
 // The Plugins table can render before the first update transient is populated.
 // Advertise support only. WordPress still controls permissions, policy and opt-in.
@@ -25,7 +33,7 @@ function github($path) {
 }
 
 function latest($refresh=false) {
-    $key='serviam_github_latest_v1';
+    $key=RELEASE_CACHE;
     $cached=get_site_transient($key);
     if (!$refresh && is_array($cached)) return $cached;
     $repo=github('');
