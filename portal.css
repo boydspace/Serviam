@@ -1,0 +1,200 @@
+.serviam-portal .sv-help-tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.serviam-portal .sv-help-tools label{margin:0}
+.serviam-portal .sv-help-tools button{margin-bottom:5px}
+.serviam-portal .sv-help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px;align-items:start}
+.serviam-portal .sv-help-grid section{border:1px solid #dce1ef;background:#fff;border-radius:14px;padding:clamp(14px,2vw,22px);min-width:0}
+.serviam-portal .sv-help h3{font-size:19px;margin:0 0 10px}
+.serviam-portal .sv-help details{background:white;margin:0;border:none;border-top:1px solid #e4e7f3;border-radius:0;padding:0}
+.serviam-portal .sv-help summary{padding:14px 0;line-height:1.4}
+.serviam-portal :is(.sv-access-help,.sv-help) ol{padding-left:1.4em;margin:0 0 14px}
+.serviam-portal :is(.sv-access-help,.sv-help) li{margin:8px 0;line-height:1.55}
+.serviam-portal .sv-help details a{display:inline-block;margin-bottom:14px;font-weight:600}
+.serviam-portal .sv-help [role=status]{font-size:14px;margin:12px 0}
+@media(max-width:640px){.serviam-portal .sv-help-tools{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.serviam-portal .sv-help-tools label:first-child{grid-column:1/-1}.serviam-portal .sv-help-grid{grid-template-columns:minmax(0,1fr)}}
+.serviam-portal .sv-home{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;align-items:start}
+.serviam-portal .sv-home :is(section,aside){margin:0;padding:clamp(15px,2vw,26px);border:1px solid #dce1ef;border-radius:16px;background:#fff;min-width:0;overflow-wrap:anywhere}
+.serviam-portal .sv-home h3{margin:0 0 12px;font-size:20px;color:#203451}
+.serviam-portal .sv-home article,.serviam-portal .sv-home aside a{display:flex;align-items:flex-start;gap:14px;padding:17px 0;border-top:1px solid #e5e7f2;font-size:15px;line-height:1.5;color:#374967}
+.serviam-portal .sv-home time,.serviam-portal .sv-home aside b{display:block;flex:none;text-align:center;border-radius:12px;background:#efedff;color:#443c99;padding:9px 0;width:56px;line-height:1.2;font-weight:600}
+.serviam-portal .sv-home time b{display:block;font-size:24px}
+.serviam-portal .sv-home strong{font-size:17px;color:#1b3056}
+.serviam-portal .sv-home small{display:block;font-size:14px;color:#55627b;font-weight:400}
+.serviam-portal .sv-home article form{margin:8px 0 0}
+.serviam-portal .sv-home article button{background:#fff;border:1px solid #bdc5e2;color:#393490;font-size:14px;padding:10px 12px;min-height:44px}
+.serviam-portal .sv-home aside a,.serviam-portal .sv-home-links a{color:#393490;text-decoration:none;font-weight:600}
+.serviam-portal .sv-home-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+.serviam-portal .sv-home-links a{padding:12px;background:#efedff;border-radius:9px}
+.serviam-portal .sv-home a:hover,.serviam-portal .sv-home article button:hover{text-decoration:underline}
+.serviam-portal nav.sv-tabs a:focus-visible{outline:3px solid #aa711c;outline-offset:2px}
+[data-sv-portal][aria-busy=true]{cursor:progress;opacity:.72}
+@media(max-width:720px){.serviam-portal .sv-home{grid-template-columns:1fr}.serviam-portal nav.sv-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}.serviam-portal .sv-tabs>a{text-align:center;padding:12px 3px}}
+.serviam-portal .sv-roster{margin-top:16px}
+.serviam-portal .sv-roster-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;border-top:1px solid #dce1ef;overflow-wrap:anywhere}
+.serviam-portal .sv-roster-row a{border-radius:8px;padding:8px 14px;background:#eeedff;color:#342d8b;font-weight:600}
+.serviam-portal .sv-roster textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #bdc8da;border-radius:8px;padding:12px;margin:8px 0}
+.serviam-portal.uk-container{background:#f0f1fc;border-radius:18px;box-sizing:border-box;width:100%;max-width:1100px}
+main:has(>.wp-block-post-content>.serviam-portal:only-child)>.wp-block-group:has(>h1.wp-block-post-title)>.wp-block-spacer{display:none}
+main:has(>.wp-block-post-content>.serviam-portal:only-child) h1.wp-block-post-title{margin-block:12px;font-size:clamp(22px,2.5vw,32px)}
+.serviam-portal .sv-pills a[style]::before,.sv-month a>i{content:"";display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--sv-person);box-shadow:0 0 0 2px white;margin-right:8px}
+.serviam-portal .sv-pills a[style][aria-current]{background:white;color:var(--ink);border-color:var(--sv-person);box-shadow:inset 0 0 0 1px var(--sv-person)}
+.sv-month a>i{display:none}
+.serviam-portal .sv-month a>span[style]{border-left-color:var(--sv-person);background:color-mix(in srgb,var(--sv-person) 10%,white);color:var(--ink)}
+.sv-month a>span strong{color:var(--sv-person);font-weight:700}
+.sv-day article[style]>div:first-child{border-left:4px solid var(--sv-person);padding-left:12px}
+@media(max-width:760px){
+ .sv-month a:has(i){text-align:center;line-height:12px}
+ .sv-month a>i{display:inline-block;width:8px;height:8px;margin:4px 2px;box-shadow:none}
+}
+.serviam-portal{--ink:#1c2948;--teal:#433da1;--line:#dce1ef;color:var(--ink);font:normal 16px/1.55 system-ui,sans-serif;padding:24px clamp(12px,3vw,36px) 60px;max-width:1100px;margin:auto;white-space:normal;overflow-wrap:anywhere}
+.serviam-portal *{box-sizing:border-box}
+.serviam-portal fieldset{min-width:0;max-width:100%;border:1px solid var(--line);border-radius:10px}
+.serviam-portal :is(legend,label,button,input,select){min-width:0;max-width:100%;white-space:normal}
+.serviam-portal .serviam-preview{min-inline-size:0;margin:0;border:0;padding:0}
+.serviam-portal .uk-card,.serviam-portal>section{border:1px solid #e8ecf7;border-radius:14px;box-shadow:0 5px 18px #2034510b}
+.serviam-portal :is(h2,h3,h4){color:var(--ink);font-family:inherit;font-weight:600;margin:20px 0 12px}
+.serviam-portal .uk-card-title{margin-top:0;font:normal 28px/1.25 Georgia,serif}
+.serviam-portal :is(label,legend){display:block;font-size:15px;font-weight:500;margin:10px 0}
+.serviam-portal :is(input:not([type=hidden],[type=checkbox],[type=radio]),select,textarea){display:block;width:100%;max-width:36rem;margin:5px 0;padding:10px 12px;border:1px solid #bdc8da;border-radius:7px;background:white;color:var(--ink);font:inherit}
+.serviam-portal button{font:600 15px/1.4 system-ui;color:white;background:var(--teal);padding:11px 16px;border:0;border-radius:7px;cursor:pointer;margin:4px 0}
+.serviam-portal button:hover{background:#302b78}
+.serviam-portal button:disabled{opacity:.6;cursor:default}
+.serviam-portal details{margin:10px 0;border-radius:9px;border:1px solid #e8ecf7;padding:12px;background:#f7f8fc}
+.serviam-portal summary{cursor:pointer;font-weight:600;color:var(--teal)}
+.serviam-portal a{color:var(--teal);text-decoration:underline}
+.serviam-portal :focus-visible{outline:3px solid #393490;outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.serviam-portal [role=alert]{color:#972c29}
+.serviam-portal [hidden]{display:none!important}
+.serviam-portal .uk-tile{border-inline-start:4px solid var(--teal);border-radius:6px}
+.serviam-portal .serviam-access form+form{border-top:1px solid #dce1ef;margin-top:24px;padding-top:12px}
+.serviam-portal .serviam-access form p{color:#475373;font-size:.94rem}
+.serviam-portal .serviam-access button{margin-top:12px}
+.serviam-portal .uk-card-body :first-child{margin-top:0}
+@media(min-width:800px){
+ .serviam-portal .serviam-access:has(form:nth-child(2):last-child):not(:has(input[name=repeat_password])){display:grid;grid-template-columns:1fr 1fr;gap:32px}
+ .serviam-portal .serviam-access:has(form:nth-child(2):last-child):not(:has(input[name=repeat_password])) form+form{border:0;border-left:1px solid #dce1ef;margin:0;padding:0 0 0 32px}
+ .serviam-portal .serviam-access h2,.serviam-portal .serviam-access h3{font-size:1.35rem}
+}
+.serviam-portal .uk-alert-primary{margin:10px 0;border-radius:10px}
+.serviam-portal :is(.uk-card,details,.sv-day){background:white;color:var(--ink);border-color:var(--line);padding:clamp(12px,2vw,24px)}
+.serviam-portal h2{font-size:clamp(26px,4vw,36px);letter-spacing:-.035em;margin:26px 0 18px}
+.serviam-portal .uk-card-title{font:650 23px/1.25 system-ui}
+.serviam-portal :is(.sv-brand,.sv-admin,.sv-admin form,.sv-admin label,.sv-tools,.sv-tools>div,.sv-tools nav,.sv-tabs,.sv-pills,.sv-day article){display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.serviam-portal :is(.sv-brand,.sv-admin,.sv-tools,.sv-day article){justify-content:space-between}
+.sv-brand{padding-bottom:20px}
+.serviam-portal .sv-brand .sv-management-button{margin:0 0 0 auto}
+.serviam-portal .sv-brand .sv-management-button button{margin:0;min-height:44px;background:#433da1;color:#fff;border-radius:8px;padding:11px 18px;font:600 15px/1.4 system-ui;cursor:pointer}
+.serviam-portal .sv-brand .sv-management-button button:hover{background:#302b78}
+.serviam-portal .sv-brand .sv-management-button button:focus-visible{outline:3px solid #aa711c;outline-offset:3px}
+@media(min-width:721px){.serviam-portal nav.sv-tabs{gap:4px}.serviam-portal nav.sv-tabs a{padding:10px 11px}}
+.sv-brand strong{color:#212955!important}
+.sv-brand small{color:#525e78!important}
+.sv-brand svg{stroke:#ae741e;flex-shrink:0}
+.sv-admin{background:#e8ecf7;padding:8px 16px;color:#3c4968;font-size:14px;border-radius:12px}
+.serviam-portal .sv-admin :is(label,select,button){margin:0;font-size:14px;width:auto}
+.serviam-portal .sv-admin :is(select,button){padding:7px 12px}
+.sv-tabs{margin:16px 0;border-bottom:1px solid #cfd6e8;padding-bottom:10px}
+.serviam-portal :is(.sv-tabs,.sv-pills,.sv-tools) a{display:inline-block;padding:9px 14px;border-radius:9px;font:600 15px/1.4 system-ui;text-decoration:none;color:#414d6a}
+.serviam-portal :is(.sv-tabs,.sv-pills,.sv-tools) a:hover{background:#e4e6ff}
+.serviam-portal :is(.sv-tabs,.sv-pills,.sv-tools) a[aria-current]{background:#433da1;color:white}
+.serviam-portal .sv-pills a{border-radius:30px;background:white;border:1px solid var(--line)}
+.sv-tools{margin:16px 0}
+.sv-tools strong{font-size:19px}
+.serviam-portal .sv-tools nav,.sv-tools>div>a{background:white;border:1px solid var(--line);border-radius:10px}
+.serviam-portal .sv-tools nav{padding:3px;gap:2px}
+.serviam-portal .sv-tools a[aria-label]{font-size:24px;line-height:20px}
+.sv-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;border:1px solid var(--line);background:var(--line);border-radius:15px;overflow:hidden}
+.sv-month>b{background:#e8ecf7;color:#475373;text-align:center;padding:10px 0;font-size:14px}
+.sv-month>div{background:white;padding:7px;min-height:98px}
+.sv-month .sv-blank{background:#f7f8fc}
+.sv-month time{display:block;width:28px;line-height:28px;text-align:center;font-size:14px;font-weight:600}
+.sv-month time[aria-current]{background:#ffda84;border-radius:50%;color:#382815}
+.serviam-portal .sv-month a{display:block;text-decoration:none}
+.sv-month a>span{display:block;background:#eeedff;border-left:3px solid #7066ca;border-radius:5px;padding:5px;font:600 13px/1.4 system-ui;margin-top:4px}
+.sv-month a:hover>span{background:#dcd9ff}
+.sv-month a>b{display:none}
+.serviam-portal .sv-day,.sv-empty{margin:18px 0;border:1px solid var(--line);border-radius:14px;scroll-margin-top:48px}
+.serviam-portal .sv-day:target{border-color:#7066ca;box-shadow:0 0 0 3px #dedcff}
+.serviam-portal .sv-day h3{font-size:19px;margin:0 0 12px}
+.sv-day article{border-top:1px solid var(--line);padding-top:14px;margin-top:10px}
+.sv-day a{font-size:14px}
+.sv-empty{text-align:center;background:white;padding:26px;color:#525e78}
+@media(max-width:760px){
+ .serviam-portal :is(.sv-tabs,.sv-tools>div){gap:4px}
+ .serviam-portal :is(.sv-tabs,.sv-tools) a{padding:9px;font-size:14px}
+ .serviam-portal .sv-month>div{min-height:66px;padding:2px}
+ .sv-month time{margin:auto}
+ .sv-month a>span{display:none}
+ .sv-month a>b{display:block;text-align:center;border-radius:8px;background:#433da1;color:white;font-size:14px;line-height:30px}
+ .serviam-portal .sv-admin form,.serviam-portal .sv-admin label{min-width:0;max-width:100%}
+}
+.sv-manager.alignwide{width:100%;max-width:1500px;margin:auto;font:normal 16px/1.55 system-ui,sans-serif}
+.sv-manager .parish,.sv-manager .serviam-portal.uk-container{max-width:100%;margin:0 auto}
+.sv-manager .serviam-portal.uk-container{padding:20px 24px}
+.sv-manager .serviam-portal h2{margin:10px 0 0}
+.sv-manager .parish :is(h2,h3,h4){font:650 20px/1.3 system-ui;color:#1c2948;margin:12px 0}
+.sv-manager .parish .button{display:inline-block;text-decoration:none;background:#fff;border:1px solid #cdd2eb;color:#433da1;padding:7px 11px;line-height:1.45;cursor:pointer;border-radius:7px;font-size:14px}
+.sv-manager .parish .button-primary{background:#433da1;color:white}
+.sv-manager .parish .button:hover{box-shadow:0 0 0 2px #cccaff}
+.sv-manager .parish input:not([type=hidden],[type=radio],[type=checkbox]),.sv-manager .parish select{max-width:100%;padding:7px;border:1px solid #b6bfd6;border-radius:6px;background:white;color:#1c2948}
+.sv-manager .parish summary{cursor:pointer}
+.sv-manager .parish details article{padding:12px 0;border-bottom:1px solid #dce1ef}
+.sv-manager .parish .sv-admin-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:10px 0;margin:8px 0 20px;background:transparent;border-bottom:1px solid #dce1ef}
+.sv-manager .parish .sv-admin-tabs a{padding:9px 12px;font:600 14px/1.45 system-ui;color:#414d6a;border:0;border-radius:8px;text-decoration:none}
+.sv-manager .parish .sv-admin-tabs a:hover{background:#f0f1fc}
+.sv-manager .parish .sv-admin-tabs a[aria-current]{background:#e6e5ff;color:#342d8b}
+.sv-manager .parish :is(input,textarea,select,fieldset,section,dialog,form,label){box-sizing:border-box;min-width:0}
+.sv-manager .parish textarea{padding:10px;border:1px solid #b6bfd6;border-radius:6px;background:white;color:#1c2948;font:inherit}
+.sv-manager .parish [hidden]{display:none!important}
+.sv-manager-login{text-align:center;font-size:14px;margin:20px 0 0}
+.sv-manager .parish :is(input,textarea,select){font-size:15px;line-height:1.5}
+.sv-manager .parish :is(pre,table){display:block;overflow-x:auto;max-width:100%}
+@media(max-width:760px){
+ .sv-manager .parish .sv-admin-tabs a{padding:8px}
+ .sv-manager .parish .columns{grid-template-columns:minmax(0,1fr)}
+ .sv-manager .parish section{padding:14px}
+}
+.sv-manager .parish .button:disabled{opacity:.6;cursor:default}
+.sv-manager .parish :focus-visible{outline:3px solid #b6801a;outline-offset:2px}
+@media print{.sv-manager>.serviam-portal,.sv-manager .parish .sv-admin-tabs{display:none}}
+.serviam-portal .sv-parish-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px;padding:14px;background:white;border-radius:12px}
+.serviam-portal .sv-parish-filters label{flex:1 1 210px;margin:0}
+.serviam-portal .sv-parish-filters label.sv-available{display:flex;align-items:center;gap:10px;flex:1 1 250px;align-self:center;cursor:pointer}
+.serviam-portal .sv-available input{flex:none;width:19px;height:19px;accent-color:#433da1}
+.serviam-portal .sv-parish-filters a{padding:12px;color:#393490}
+.serviam-portal .sv-parish-service{padding:16px 0 4px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.serviam-portal .sv-parish-service dl{display:grid;grid-template-columns:minmax(120px,30%) 1fr;gap:6px 14px;margin:10px 0}
+.serviam-portal .sv-parish-service :is(dt,dd){margin:0;font-size:15px}
+.serviam-portal .sv-parish-service dt{font-weight:600;color:#453d99}
+.serviam-portal .sv-own-assignment{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.serviam-portal .sv-sub-action button{background:white;border:1px solid #bbb9ea;color:#393490}
+.serviam-portal .sv-sub-action button:hover{background:#efedff}
+.serviam-portal .sv-cover-request{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:5px 0;padding:6px 12px;border-radius:9px;background:#fff4df;color:#643a0b}
+.serviam-portal .sv-cover-request>span{font-size:14px;font-weight:600}
+.serviam-portal .sv-cover-request .sv-direct-signup{margin-left:auto}
+.serviam-portal .sv-direct-signup{display:inline-block;margin-left:10px}
+.serviam-portal .sv-direct-signup button{margin:0;padding:8px 14px;min-height:42px}
+.serviam-portal .sv-parish-service [role=status]{color:#393490;background:#efedff;border-radius:8px;padding:12px}
+@media(max-width:540px){.serviam-portal .sv-parish-service dl{grid-template-columns:1fr;gap:0}.serviam-portal .sv-parish-service dd{margin-bottom:10px}}
+
+.serviam-portal .sv-account-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:1rem;margin:0}
+.serviam-portal .sv-account-info dt{font-weight:600;font-size:.9em;color:#474f72}
+.serviam-portal .sv-account-info dd{margin:4px 0 0;overflow-wrap:anywhere}
+.serviam-portal .sv-lead-panel{background:white;border:1px solid #dce1ef;border-radius:16px;padding:clamp(14px,3vw,26px);margin:18px 0;scroll-margin-top:60px}
+@media(max-width:760px){
+ .serviam-portal nav.sv-tabs a,.serviam-portal .sv-tools a,.serviam-portal .sv-pills a{box-sizing:border-box;min-height:44px;display:inline-flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
+ .serviam-portal .sv-tools>div>a{min-width:44px}
+ .serviam-portal :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px;min-width:0}
+ .serviam-portal :is(button,summary){min-height:44px;box-sizing:border-box}
+ .serviam-portal .sv-month a>b{line-height:38px}
+}
+.serviam-portal .sv-lead-panel>details{border-top:1px solid #dce1ef;padding:14px 0}
+.sv-lead-board dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:10px;margin:12px 0}
+.sv-lead-board dl div{background:#f1f2fc;border-radius:12px;padding:14px;color:#253252}
+.sv-lead-board dt{font-size:14px;font-weight:600;line-height:1.4}
+.sv-lead-board dd{font-size:24px;font-weight:700;margin:6px 0 0;color:#393490}
+.sv-lead-board h3{font-size:18px;margin:20px 0 6px}
+.sv-lead-board a.sv-lead-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 0;border-bottom:1px solid #dde1f5;text-decoration:none;color:#253252}
+.sv-lead-board a.sv-lead-item:hover span{text-decoration:underline}
+.sv-lead-item b{font-size:14px;background:#efedff;color:#393490;padding:6px 10px;border-radius:8px}
+h4[id^="sv-duty-"]{scroll-margin-top:70px}
+h4[id^="sv-duty-"]:target{background:#efedff;outline:2px solid #4841a7;outline-offset:4px}

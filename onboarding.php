@@ -1,0 +1,214 @@
+<?php
+namespace ParishRoster;
+defined('ABSPATH') || exit;
+
+// Prepare credentials in the same revision as the profile. Only the caller holds plaintext until delivery.
+function sync_minister_accounts(&$state,$before,$includeExisting=false) {
+    $state['accounts']??=[];
+    $contacts=$owners=$linked=$logins=$welcome=[];
+    foreach ($state['people'] as $id=>$p) {
+        $email=is_email($p['email'])?strtolower($p['email']):'';
+        $phone=normalized_phone($p['phone']??'')?:'';
+        $contacts[$id]=[$email,$phone];
+        foreach ([$email,$phone] as $value) if ($value) $owners[$value][$id]=true;
+    }
+    foreach ($state['accounts'] as $key=>$a) {
+        if (isset($a['shared_family'])) continue;
+        foreach ($a['people'] as $id) $linked[$id]=$key;
+        $logins[$a['login']]=$key;
+        foreach (['code_email','code_phone','login'] as $field) {
+            $value=$a[$field]??'';
+            if ($value) $owners[$value][$a['automatic']??'manual-'.$key]=true;
+        }
+    }
+    foreach ($state['people'] as $id=>$p) {
+        $key=$linked[$id]??0;
+        $old=$state['accounts'][$key]??[];
+        if ($key && ($old['automatic']??0)!==$id) continue;
+        if (!$key && !$includeExisting && isset($before['people'][$id])) {
+            $oldProfile=$before['people'][$id];
+            if ($oldProfile['email']===$p['email'] && $oldProfile['phone']===$p['phone'] && $oldProfile['active']===$p['active']) continue;
+        }
+        [$email,$phone]=$contacts[$id];
+        if (!$key && !$email && !$phone) continue;
+        $email=$email && count($owners[$email])===1?$email:'';
+        $phone=$phone && count($owners[$phone])===1?$phone:'';
+        $login=$email && preg_match('/^[a-z0-9._@+-]{3,80}$/D',$email)?$email:'minister-'.$id;
+        while (isset($logins[$login]) && $logins[$login]!==$key) $login.='-m';
+        $active=$p['active'] && ($email!=='' || $phone!=='');
+        if ($old && $old['code_email']===$email && $old['code_phone']===$phone && $active===$old['active']) continue;
+        if (!$key) $key=$state['next']++;
+        $logins[$login]=$key;
+        $account=['automatic'=>$id,'login'=>$login,'people'=>[$id],'active'=>$active,'code_email'=>$email,
+            'code_phone'=>$phone,'version'=>wp_generate_uuid4(),'roles'=>[],'hash'=>''];
+        if (!$old) $account['tracking_id']=wp_generate_uuid4();
+        elseif (isset($old['tracking_id'])) $account['tracking_id']=$old['tracking_id'];
+        if ($active) $account+=array_intersect_key($old,['family_profiles'=>true,'access_family'=>true]);
+        if ($active && $old && $old['active'] && $old['code_email']===$email) {
+            $account['hash']=$old['hash'];
+            if (isset($old['password_changed'])) $account['password_changed']=$old['password_changed'];
+            if (isset($old['temporary_until'])) $account['temporary_until']=$old['temporary_until'];
+        } elseif ($active && $email) {
+            $password=bin2hex(random_bytes(10));
+            $account['hash']=password_hash($password,PASSWORD_DEFAULT);
+            $account['temporary_until']=time()+2*DAY_IN_SECONDS;
+            $welcome[$id]=$password;
+        }
+        $state['accounts'][$key]=$account;
+    }
+    return $welcome;
+}
+
+function send_welcomes($state,$welcome) {
+    $sent=0;
+    foreach ($welcome as $id=>$password) {
+        $p=$state['people'][$id];
+        if (deliver_message($state,'welcome',$p['email'],['temporary_password'=>$password,'portal'=>volunteer_url()],people:[$id])) $sent++;
+    }
+    return ' Welcome emails accepted for delivery: '.$sent.' of '.count($welcome).($sent<count($welcome)?'. Check mail delivery. Ministers can request a sign-in code.':'.');
+}
+
+// Keep successful authentication timestamps out of the schedule edit revision.
+function login_activity_key($key,$a) {
+    $identity=$a['tracking_id']??serialize([$a['login']??'',$a['people']??[]]);
+    return 'serviam_login_'.hash('sha256',$key.'|'.$identity);
+}
+
+function login_activity($key,$a) {
+    return (int)get_option(login_activity_key($key,$a),0);
+}
+
+function account_progress($key,$a) {
+    $last=login_activity($key,$a);
+    $login=$last?diagnostic_time($last):(!empty($a['restore_invite'])?'Awaiting invitation':(isset($a['tracking_id'])?'Never logged in':'History unknown'));
+    if (isset($a['temporary_until'])) $password=$a['temporary_until']<=time()?'Temporary password expired':'Temporary password unchanged';
+    elseif (!empty($a['password_changed'])) $password='Changed · '.diagnostic_time($a['password_changed']);
+    elseif (!empty($a['hash'])) $password='Password set · change unknown';
+    else $password=$a['active']?'Passcodes only':'No password';
+    return [$login,$password];
+}
+
+// Only a single, unambiguous sign-in address may receive a password.
+function welcome_candidates($state) {
+    if (!management_allowed($state,'resend_welcome')) return [];
+    $owners=$addresses=$result=[];
+    foreach ($state['people'] as $id=>$p) $owners[strtolower(trim($p['email']))][]=$id;
+    foreach ($state['accounts']??[] as $key=>$account) {
+        foreach (['login','code_email','code_phone'] as $field) {
+            $value=strtolower(trim($account[$field]??''));
+            if ($value!=='') $addresses[$value][$key]=true;
+        }
+    }
+    foreach ($state['accounts']??[] as $key=>$a) {
+        if (isset($a['shared_family']) || count($a['people'])!==1) continue;
+        if (!empty($a['admin_tabs']) && !current_user_can('manage_options')) continue;
+        $id=$a['people'][0]??0;
+        $email=strtolower(trim($a['code_email']??''));
+        if (empty($state['people'][$id]['active']) || !is_email($email) || ($owners[$email]??[])!==[$id] || count($addresses[$email])!==1) continue;
+        if (!$a['active']) {
+            if (empty($a['restore_invite']) || !current_user_can('manage_options')) continue;
+            if (!empty($a['code_phone']) && (count($addresses[$a['code_phone']])!==1 || normalized_phone($state['people'][$id]['phone'])!==$a['code_phone'])) continue;
+            $mode='restore';
+        } else {
+            $mode='reset';
+            if (isset($a['temporary_until'])) {
+                $mode=login_activity($key,$a)?'started':(isset($a['tracking_id'])?'never':'pending');
+            }
+        }
+        $result[$key]=compact('id','email','mode');
+    }
+    return $result;
+}
+
+function welcome_controls($state,$single=0) {
+    if (communications_paused()) { echo '<p>Resume sending in Settings before issuing welcome emails.</p>'; return; }
+    if (!management_allowed($state,'resend_welcome')) return;
+    $rows=welcome_candidates($state);
+    if ($single) {
+        if (!isset($rows[$single])) {
+            echo '<p>To resend a welcome email, check portal access and match one active minister to a unique sign-in email. Review shared contacts separately.</p>';
+            return;
+        }
+        $rows=[$single=>$rows[$single]];
+    } else {
+        $rows=array_filter($rows,fn($row)=>!in_array($row['mode'],['reset','started'],true));
+        echo '<details class="sv-welcome"><summary>Welcome emails · '.count($rows).' ready for review</summary>';
+        echo '<p>Choose <strong>Select never logged in</strong> to reach invited ministers who have never signed in on this site. Restored logins awaiting activation and accounts with unknown history are separate. Open an individual account to reset a password after sign-in. Shared contacts, inactive ministers and disabled accounts without an invitation are excluded.</p>';
+    }
+    if ($rows) {
+        form('resend_welcome');
+        echo '<div data-welcome-list><p>Each selected login receives the welcome email with a new 48-hour password. This replaces the current password and signs out existing sessions. Restored logins will be enabled.</p>';
+        if (!$single) echo '<button class="button" type="button" data-pick="never">Select never logged in ('.count(array_filter($rows,fn($row)=>$row['mode']==='never')).')</button> <button class="button" type="button" data-pick="restore">Select restored</button> <button class="button" type="button" data-pick="all">Select all listed</button> <button class="button" type="button" data-pick="none">Clear selection</button>';
+        echo '<div class="sv-welcome-rows">';
+        foreach ($rows as $key=>$row) {
+            $a=$state['accounts'][$key];
+            $label=['restore'=>'Enable restored login','pending'=>'History unknown · Replace temporary password','never'=>'Never logged in · Replace temporary password','started'=>'Already signed in · Replace temporary password','reset'=>'Reset current password'][$row['mode']];
+            $contacts=$row['email'].(!empty($a['code_phone'])?' · '.display_phone($a['code_phone']):'');
+            echo '<label><input type="checkbox" data-welcome="'.esc_attr($row['mode']).'" value="'.(int)$key.'" '.($single?'checked':'').'> <span><strong>'.esc_html($state['people'][$row['id']]['name']).'</strong> · '.esc_html($contacts).'<br><small>'.esc_html($label).'</small></span></label>';
+        }
+        echo '</div><p role="status"></p></div>';
+        finish($single?'Resend welcome email':'Send selected welcome emails',true);
+    }
+    if (!$single) echo '</details>';
+}
+
+function resend_welcome(&$state,$raw,$key,$mode) {
+    require_valid(!communications_paused(),'Sending is paused. No password was changed.');
+    $row=welcome_candidates($state)[$key]??null;
+    require_valid($row && $row['mode']===$mode,'Account changed or cannot receive a welcome email. Review the sign-in contacts.');
+    $old=$state['accounts'][$key];
+    $password=bin2hex(random_bytes(10));
+    $version=wp_generate_uuid4();
+    $state['accounts'][$key]=['active'=>true,'hash'=>password_hash($password,PASSWORD_DEFAULT),
+        'temporary_until'=>time()+2*DAY_IN_SECONDS,'version'=>$version]+$old;
+    if ($mode==='restore') $state['accounts'][$key]['tracking_id']=wp_generate_uuid4();
+    unset($state['accounts'][$key]['restore_invite'],$state['accounts'][$key]['password_changed']);
+    persist($state,$raw);
+    $accepted=deliver_message($state,'welcome',$row['email'],['temporary_password'=>$password,'portal'=>volunteer_url()],people:[$row['id']]);
+    if (!$accepted) {
+        // Roll back only our change, never another administrator's subsequent edit.
+        [$state,$latest]=read_state();
+        require_valid(($state['accounts'][$key]['version']??null)===$version,'Email failed and the account changed. Review it before retrying.');
+        $state['accounts'][$key]=$old;
+        persist($state,$latest);
+    }
+    return $accepted;
+}
+
+function password_session($state) {
+    $session=get_transient(session_key());
+    $id=$session['id']??0;
+    $a=$state['accounts'][$id]??[];
+    return !empty($a['active']) && !empty($a['version']) && $a['version']===($session['version']??null)?$id:0;
+}
+
+function password_panel($required=false) {
+    ob_start();
+    echo $required?'<h3>Choose your own password</h3>':'<details><summary>Change password</summary>';
+    if (isset($_GET['password_error'])) echo '<p role="alert">Use matching passwords of 12–72 bytes. Choose a different password.</p>';
+    echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
+    hidden('action','serviam_auth');
+    renewal_auth_field();
+    hidden('portal_token',portal_token());
+    hidden('code_action','password');
+    echo '<label>New password (12–72 characters)<input type="password" name="portal_password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        <label>Confirm password<input type="password" name="repeat_password" autocomplete="new-password" required></label>
+        <button>Save password</button></form>';
+    if (!$required) echo '</details>';
+    return ob_get_clean();
+}
+
+function replace_portal_password(&$state,$raw) {
+    $id=password_session($state);
+    require_valid($id && hash_equals(portal_token(),field('portal_token')),'Sign in again.');
+    $password=portal_password();
+    $a=&$state['accounts'][$id];
+    require_valid(strlen($password)>=12 && strlen($password)<=72 && !str_contains($password,"\0") &&
+        $password===wp_unslash($_POST['repeat_password']??'') && !password_verify($password,$a['hash']),'Choose a new password.');
+    $a['hash']=password_hash($password,PASSWORD_DEFAULT);
+    $a['password_changed']=time();
+    unset($a['temporary_until']);
+    $a['version']=wp_generate_uuid4();
+    persist($state,$raw);
+    return start_portal_session($id,$a);
+}

@@ -1,0 +1,315 @@
+.parish .sv-dash-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.parish .sv-dash-head h2{font-size:1.5rem;margin:0;color:#202e55}
+.parish .sv-dash-head p,.parish .sv-overview h3+p{margin:5px 0 12px;color:#536183}
+.parish .sv-overview h3{margin:26px 0 10px;scroll-margin-top:80px;color:#202e55}
+.parish .sv-notifications{margin:18px 0;padding:18px;border-radius:14px;border:1px solid #dce1f6;scroll-margin-top:56px}
+.parish .sv-notifications h3{margin:0}
+.parish .sv-notifications [hidden]{display:none!important}
+.parish .sv-notifications a.sv-alert{display:grid;grid-template-columns:100px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 6px;text-decoration:none;color:#384467;border-top:1px solid #e2e5f4;overflow-wrap:anywhere}
+.parish .sv-alert:hover,.parish .sv-alert:focus-visible{background:#f4f5ff}
+.parish .sv-alert span:first-child{background:#edeefe;color:#443ca4;padding:5px 10px;text-align:center;border-radius:16px;font-size:13px;font-weight:600}
+.parish .sv-alert[data-level="0"] span:first-child{background:#ffebef;color:#942333}
+.parish .sv-alert[data-level="1"] span:first-child{background:#fff1de;color:#87470d}
+.parish .sv-alert b{color:#443ca4;font-size:14px}
+.parish .sv-notifications small{display:block;margin-top:12px;color:#525d79}
+@media(max-width:700px){.parish .sv-notifications a.sv-alert{grid-template-columns:1fr auto;gap:8px}.parish .sv-alert span:nth-child(2){grid-row:2;grid-column:1/-1}.parish .sv-alert span:first-child{justify-self:start}}
+.parish .sv-launch{margin:18px 0;padding:18px;background:#f2f3ff;border:1px solid #dce1f6;border-radius:14px;scroll-margin-top:60px}
+.parish .sv-launch-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.parish .sv-launch-head strong{font-size:1.1rem;color:#263660}
+.parish .sv-launch [data-launch-body]:not(:empty){border-top:1px solid #d2d9f2;padding-top:16px;margin-top:16px}
+.parish .sv-launch progress{accent-color:#443ca4;flex:1;min-width:80px}
+.parish .sv-launch-grid{display:grid;grid-template-columns:minmax(220px,30%) minmax(0,1fr);gap:16px;margin-top:14px}
+.parish .sv-launch-grid nav{display:flex;flex-direction:column;gap:3px}
+.parish .sv-launch-grid nav button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;padding:10px;border:0;color:#263660;background:transparent;font:inherit;cursor:pointer;border-radius:8px}
+.parish .sv-launch-grid nav button:hover{background:#e1e4fb}
+.parish .sv-launch-grid nav button[aria-current]{background:#443ca4;color:white}
+.parish .sv-launch-grid small{font-size:.76rem;white-space:nowrap;color:inherit}
+.parish .sv-launch-pane{padding:20px;background:white;border-radius:12px;overflow-wrap:anywhere}
+.parish .sv-launch-pane h3{margin-top:0}
+.parish .sv-launch-facts{border-left:3px solid #756bc3;background:#f6f7fc;padding:12px;margin:14px 0}
+@media(max-width:780px){.parish .sv-launch-grid{display:flex;flex-direction:column-reverse}.parish .sv-launch-pane{padding:12px}}
+.parish .sv-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}
+.parish a.sv-metric,.parish a.sv-need{display:grid;text-decoration:none;color:#283557;gap:6px;overflow-wrap:anywhere}
+.parish a.sv-metric{padding:16px 20px;border-radius:12px;background:#f2f3ff;border:1px solid #dce1f6;font-weight:600}
+.parish .sv-metric strong{font-size:2rem;line-height:1.15;color:#443ca4;font-variant-numeric:tabular-nums}
+.parish .sv-backup-status .sv-metric strong{font-size:1.1rem;line-height:1.4;grid-column:1;grid-row:auto}
+.parish .sv-backup-status a.sv-metric{grid-template-columns:1fr;align-content:start}
+.parish .sv-metric small{font-size:.86rem;color:#454272}
+.parish a.sv-need{grid-template-columns:1fr 1.3fr 1.3fr;padding:14px 8px;border-top:1px solid #dce1ef;align-items:center}
+.parish .sv-need span:last-child{color:#433da1;font-weight:600}
+.parish a.sv-metric:is(:hover,:focus-visible),.parish a.sv-need:is(:hover,:focus-visible){background:#e7e9ff;outline:2px solid #635dcc}
+@media(max-width:680px){.parish a.sv-need{grid-template-columns:1fr}.parish .sv-metrics{gap:8px}.parish a.sv-metric{grid-template-columns:1fr auto;padding:12px}.parish .sv-metric strong{grid-column:2;grid-row:1/3;align-self:center}}
+.parish .sv-check{display:grid;grid-template-columns:minmax(145px,1fr) 80px 3fr;align-items:baseline;gap:12px;padding:15px 0;border-top:1px solid #e3e7f4;overflow-wrap:anywhere}
+.parish .sv-check span{font-weight:600;justify-self:start;padding:3px 10px;border-radius:15px;background:#eef1f7;color:#34455e}
+.parish .sv-check .sv-check-Review{background:#fff0d7;color:#85430a}
+.parish .sv-check .sv-check-OK{background:#e8e7ff;color:#383099}
+@media(max-width:720px){.parish .sv-check{grid-template-columns:1fr auto}.parish .sv-check div{grid-column:1/-1}}
+.parish .sv-welcome{padding:16px;margin:16px 0;border-radius:12px;background:#f4f5ff;border:1px solid #d7daf4}
+.parish .sv-welcome summary{cursor:pointer;font-size:16px;font-weight:600}
+.parish .sv-welcome-rows{max-height:330px;overflow:auto;margin:14px 0;background:white;border-radius:8px}
+.parish .sv-welcome-rows label{display:flex;gap:10px;padding:12px;align-items:center;border-bottom:1px solid #e5e8f4;overflow-wrap:anywhere;cursor:pointer}
+.parish .sv-welcome-rows small{font-size:13px;color:#505e80}
+.parish {max-width:1140px;color:#203451;font-size:14px}
+.parish [data-account-members] fieldset {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:8px;max-height:320px;overflow:auto;padding:12px;background:#f7f8fc}
+.parish [data-team][hidden],.parish [data-team] [hidden]{display:none!important}
+.parish [data-group]{margin:12px 0;padding:14px;background:#f7f8fc;border:1px solid #dce1ef;border-radius:10px}
+.parish [data-account-members] label[hidden] {display:none!important}
+.parish header {padding:26px;background:#203451;border-radius:12px 12px 0 0;color:#f3d396}
+.parish header small {letter-spacing:2px;font-weight:600}
+.parish header h1 {color:white;font:32px Georgia,serif;margin-top:5px;padding:0}
+.parish nav,.parish .line,.parish .actions,.parish .actions form,.parish .position,.parish .position form {display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.parish nav {background:white;padding:0 16px;gap:0;border-bottom:1px solid #dce1ef}
+.parish nav a {padding:15px;color:#475373;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+.parish nav a:hover,.parish nav a.current {border-color:#b48332;color:#433da1}
+.parish section,.parish .feedback {background:white;border:1px solid #dce1ef;border-radius:10px;padding:22px;margin:16px 0}
+.parish .feedback {background:#f0f1fc}
+.parish .columns {display:grid;grid-template-columns:minmax(310px,2fr) 3fr;gap:16px;align-items:start}
+.parish h2 {margin:0 0 18px;line-height:1.5;color:#203451}
+.parish h2 small {padding:4px 10px;border-radius:15px;background:#f0f1fc;white-space:nowrap}
+.parish label,.parish fieldset,.parish .actions,.parish details,.parish section>form {display:block;margin:12px 0}
+.parish .actions {display:flex}
+.parish label>input:not([type=checkbox]),.parish textarea,.parish label select {display:block;width:100%;margin-top:5px}
+.parish fieldset label>input[type=number] {display:inline-block;width:76px;margin:0 10px 0 0}
+.parish legend,.parish article a {font-weight:600}
+.parish article,.parish .position {border-top:1px solid #e8ecf7;padding:14px 0;overflow-wrap:anywhere}
+.parish article div {color:#475373;margin-top:5px}
+.parish .position b {flex:1 1 160px}
+.parish .position span {flex:1 1 140px}
+.parish .position em {color:#475373}
+.parish .button-primary,.parish a.button-primary:is(:link,:visited,:hover,:focus){background:#433da1;border-color:#433da1;color:#fff}
+.parish :is(a,button,input,summary,select,textarea):focus-visible,.parish-dialog :focus-visible{outline:3px solid #37318c;outline-offset:3px;box-shadow:0 0 0 3px white}
+@media(max-width:760px){
+ .parish :is(.button,button:not([type=reset]),nav a){min-height:44px;box-sizing:border-box;white-space:normal;height:auto;overflow-wrap:anywhere}
+ .parish :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,textarea){max-width:100%;min-width:0;font-size:16px;box-sizing:border-box}
+ .parish :is(input:not([type=checkbox],[type=radio],[type=hidden]),select){min-height:44px}
+ .parish :is(section,form,fieldset,details,label,.line>* ){min-width:0;overflow-wrap:anywhere}
+}
+.parish summary {cursor:pointer}
+.parish .vacant,.parish strong {color:#a64618}
+.parish select {max-width:100%}
+.parish .months fieldset {display:grid;grid-template-columns:repeat(4,1fr)}
+.parish .months label {margin:5px 0}
+.parish .months legend {margin-bottom:8px}
+.parish [data-saturday][hidden],.parish [data-kind][hidden],.parish [data-single-person][hidden],.parish [data-rotation][hidden],.parish [data-rule-weeks][hidden] {display:none}
+.parish [data-rotation] li {background:#f7f8fc;padding:12px;border-radius:8px;margin-bottom:8px}
+.parish [data-rotation] select {width:100%;max-width:100%}
+.parish [data-rotation] .actions {flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.parish .plan-title,.parish .plan-row {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.parish .plan-title h2 {font-size:23px;margin:0}
+.parish .plan-title {margin-bottom:22px}
+.parish .plan-row {padding:22px 0}
+.parish .plan-row>div:last-child {display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.parish a.button.sv-delete-schedule {color:#b4232a;border-color:#b4232a;background:#fff;text-decoration:none}
+.parish a.button.sv-delete-schedule:is(:hover,:focus-visible) {color:#8e1a20;border-color:#8e1a20;background:#fff1f2;box-shadow:0 0 0 2px #ffd7da}
+.parish .plan-row>div:first-child {flex:1 1 240px}
+.parish .plan-row>div:first-child a {font-size:18px;color:#433da1}
+.parish .plan-row small {border-radius:20px;padding:5px 10px;background:#f0f1fc;white-space:nowrap}
+.parish .plan-row p {margin:7px 0;color:#203451}
+.parish .plan-row progress {display:block;accent-color:#433da1;width:150px;margin:4px 0}
+.parish .service-heading {background:#f0f1fc;padding:12px 14px;border-radius:6px;color:#203451;margin:22px 0 0}
+.parish section.wizard {max-width:850px;margin:24px auto;padding:0;line-height:1.5;box-shadow:0 4px 18px #20345108;--pad:clamp(18px,4vw,36px)}
+.parish .wizard * {box-sizing:border-box}
+.wizard-heading,.wizard-footer,.annual-date {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.wizard-heading {padding:20px var(--pad) 16px}
+.parish .wizard-heading h2 {font:26px Georgia,serif;margin:0}
+.wizard-heading a {color:#475373}
+.parish .wizard>form {margin:0}
+.parish .wizard ol {list-style:none;display:grid;grid-template-columns:repeat(5,1fr);margin:0;padding:0 var(--pad);gap:6px;background:#f7f8fc;border-block:1px solid #e8ecf7}
+.parish .wizard li {display:flex;align-items:center;gap:8px;color:#475373;margin:0;font-size:13px;padding:15px 0 12px;border-bottom:3px solid transparent}
+.wizard li span {display:grid;place-items:center;background:white;border:1px solid #dce1ef;border-radius:50%;width:26px;height:26px;font-size:12px;font-weight:600}
+.parish .wizard li[aria-current] {color:#433da1;font-weight:700;border-color:#433da1}
+.wizard li[aria-current] span {color:white;background:#433da1;border-color:#433da1}
+.wizard li.passed span {color:#433da1;background:#e8ecf7}
+.wizard-body {padding:26px var(--pad);min-height:350px}
+.wizard-context {color:#475373;font-size:13px;overflow-wrap:anywhere}
+.parish .wizard h3 {font-size:21px;line-height:1.35;margin:8px 0;color:#203451}
+.parish .wizard-tip {color:#475373;font-size:14px;margin:0 0 22px}
+.parish .wizard [role=alert] {padding:12px;background:#fff0df;border-radius:8px}
+.parish .wizard legend {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.parish .wizard fieldset label,.parish .annual-items label,.parish .auto-choice {border:1px solid #dce1ef;border-radius:9px;padding:14px 16px;margin:9px 0;cursor:pointer}
+.parish .wizard label:has(input:checked):not(.weekly-switch) {border-color:#433da1;background:#f7f8fc}
+.parish .wizard input[type=checkbox]:not([role=switch]) {margin-right:9px}
+.parish .wizard .line label {flex:1 1 190px}
+.parish .wizard input[type=date],.parish .wizard input[type=text] {padding:6px 12px;border-color:#bdc8da;border-radius:7px}
+.parish .wizard .button {padding:5px 20px;border-radius:7px}
+.parish .wizard .button-primary {color:white}
+.wizard-footer {padding:17px var(--pad);border-top:1px solid #dce1ef;background:white;border-radius:0 0 10px 10px;position:sticky;bottom:0;z-index:2}
+.wizard-summary,.parish .wizard .omitted {background:#f0f1fc;border-radius:9px;padding:16px}
+.wizard-summary p {margin-bottom:0}
+.parish .wizard .omitted {background:#fff6e5;color:#694612}
+.parish .wizard .annual-day {margin:14px 0 20px}
+.annual-date {background:#f0f1fc;border-radius:8px;padding:10px 14px}
+.annual-date b {font-size:16px}
+.parish .annual-day label {margin:7px 0;cursor:pointer}
+.parish .annual-day .weekly-exceptions {padding:10px 14px;background:#f7f8fc;border-radius:8px}
+.parish .annual-day .weekly-exceptions label {padding:6px;border-radius:5px}
+.parish .annual-day .weekly-exceptions label:has(input:checked) {background:#ffedca;color:#70410c}
+@media(max-width:700px) {
+ .parish .wizard ol {padding:0 6px;gap:2px}
+ .parish .wizard li {flex-direction:column;font-size:11px;gap:4px}
+ .parish .wizard .button {padding:5px 10px}
+ .wizard-body {min-height:0}
+}
+.parish .weekly-switch[hidden] {display:none}
+.parish .weekly-switch input[type=checkbox] {appearance:none;position:relative;background:#475373;border:none;border-radius:20px;width:48px;height:26px;margin:0 0 0 8px;vertical-align:middle}
+.parish .weekly-switch input[type=checkbox]:checked {background:#433da1}
+.parish .weekly-switch input[type=checkbox]::before {content:"";position:absolute;left:3px;top:3px;background:white;width:20px;height:20px;border-radius:50%;margin:0}
+.parish .weekly-switch input[type=checkbox]:checked::before {left:25px}
+.parish .report-scroll {overflow-x:auto}
+.parish .report-scroll table {min-width:760px}
+.parish .report-scroll th {font-weight:650;background:#203451;color:white}
+.parish .report-scroll small {display:block;font-size:12px;color:#475373}
+.parish .metrics {display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}
+.parish .metrics div {flex:1;min-width:95px;padding:14px;background:#f0f1fc;border-radius:9px}
+.parish .metrics b {display:block;font-size:24px;line-height:1.4}
+.parish .report-scroll strong {display:block}
+@media print {
+ .parish .screen-only {display:none}
+ .parish section.attendance {break-inside:auto}
+ .parish .report-scroll {overflow:visible}
+ .parish .report-scroll table {min-width:0}
+ .parish .report-scroll tr {break-inside:avoid}
+}
+@media(max-width:850px){.parish .columns{display:block}.parish section{padding:14px}.parish nav a{padding:10px}}
+@media print {
+ #adminmenumain,#wpadminbar,#wpfooter,.parish nav,.parish form,.parish button,.parish details,.parish em,.parish .feedback,.notice{display:none!important}
+ #wpcontent{margin:0;padding:0}
+ .parish section{break-inside:avoid;padding:10px}
+ .parish header h1,.parish header{color:black}
+}
+
+.parish-dialog { width:min(540px,85vw); padding:24px; border:none; border-radius:14px; color:#203451; box-shadow:0 16px 60px #20345140; }
+.parish dialog.sv-ministry-modal {width:min(630px,92vw);max-height:85vh;overflow:auto;box-sizing:border-box;background:white;padding:24px;margin:auto}
+.parish .sv-ministry-modal [hidden] {display:none!important}
+.parish .sv-ministry-modal details {padding:14px 0;border-top:1px solid #dce1ef}
+.parish .sv-ministry-modal summary {cursor:pointer;font-weight:600;color:#4039a0}
+.parish .sv-ministry-modal .line,.parish article.sv-ministry-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.parish article.sv-ministry-row>div {flex:1 1 220px;overflow-wrap:anywhere}
+.parish .sv-ministry-modal h3 {margin:16px 0 6px}
+.parish .sv-cert-list {max-height:36vh;overflow:auto;margin-top:12px}
+.parish [data-cert-rank] {padding:12px 10px;border-top:1px solid #dce1ef;overflow-wrap:anywhere}
+.parish .sv-cert-line {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:5px;font-size:14px}
+.parish .sv-cert-level-0 {color:#a52735}
+.parish .sv-cert-level-1 {color:#874700}
+.parish .sv-cert-level-2 {color:#44409b}
+.parish-dialog::backdrop { background:rgba(28,41,72,.55); }
+.parish-dialog h2 { margin:0 0 14px; color:#203451; }
+.parish-dialog div { white-space:pre-line; overflow-wrap:anywhere; max-height:55vh; overflow:auto; margin-bottom:20px; font-size:15px; line-height:1.65; }
+.parish-dialog button + button { margin-left:10px; }
+.parish .parish-export { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.parish .parish-export select { width:auto; max-width:100%; margin:0; }
+
+/* Minister directory and modal */
+#minister-directory [hidden],#minister-directory [role=status]:empty {display:none}
+#minister-directory .minister-tools {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+#minister-directory input[type=search] {flex:1 1 320px;min-width:0;padding:5px 12px}
+#minister-directory article,#minister-directory .minister-head {display:grid;grid-template-columns:1fr 1.15fr 1fr 1.5fr;gap:18px;align-items:center}
+#minister-directory .minister-head {padding:12px 0;color:#475373;order:-1}
+#minister-directory .preferred-times span+span {border-top:1px solid #e8ecf7;padding-top:5px}
+@media(max-width:780px){#minister-directory .minister-head {display:none} #minister-directory .preferred-times:before {content:"Preferred services";font-weight:bold}}
+#minister-directory article div {margin:0}
+#minister-directory article span {display:block;font-size:13px;margin-top:3px}
+#minister-directory article small {background:#f1ede6;color:#795529;border-radius:6px;padding:3px 7px}
+#minister-directory .button-link {color:#433da1;font-weight:600;font-size:15px;text-align:left;text-decoration:none;overflow-wrap:anywhere}
+#minister-directory .button-link:hover {text-decoration:underline}
+#minister-directory dialog {width:min(650px,94vw);max-width:none;max-height:90vh;padding:0;border:0;border-radius:15px;color:#203451;box-shadow:0 16px 60px #20345140}
+#minister-directory dialog::backdrop {background:rgba(28,41,72,.55)}
+.minister-heading,.minister-footer {display:flex;align-items:center;gap:12px;padding:14px 22px}
+.minister-heading {justify-content:space-between;background:#203451}
+.parish .minister-heading h2 {font:24px Georgia,serif;margin:0;color:white}
+.minister-heading button {background:transparent;border:none;color:white;cursor:pointer;font-size:26px}
+.parish .sv-directory{margin:16px 0;gap:8px;flex-wrap:wrap}
+.parish .sv-sharing fieldset{min-width:0;margin:12px 0;padding:12px;border:1px solid #dce1ef;border-radius:8px}
+.parish .sv-sharing label{display:block;margin:6px 0;overflow-wrap:anywhere}
+.family-picker {background:#f7f8fc;border-radius:10px;padding:14px 16px;margin:14px 0}
+.family-picker p {margin:4px 0;overflow-wrap:anywhere}
+.family-picker small {display:block;color:#475373;font-size:13px;line-height:1.5}
+.family-picker .line {margin-top:10px}
+.family-picker input[type=search] {width:100%;margin:10px 0 4px}
+.family-results {max-height:180px;overflow:auto}
+.family-results button {display:block;width:100%;padding:10px;background:white;color:#203451;border:none;border-bottom:1px solid #dce1ef;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.family-results button:hover,.family-results button:focus {background:#e8ecf7}
+.family-results span {display:block;margin-top:4px;color:#475373}
+.parish [data-ministry-choice] {background:#f7f8fc;padding:10px 14px;border-radius:10px}
+.parish [data-ministry-choice] legend {color:#433da1;padding-top:12px}
+#minister-content {padding:18px 22px}
+#minister-content:has(form) {padding:0}
+.minister-fields {padding:5px 22px 14px;overflow:auto;max-height:calc(90vh - 150px)}
+.minister-contact,.minister-roles fieldset {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:18px}
+.parish .minister-contact label,.parish .minister-roles label {margin:7px 0}
+.minister-fields summary {font-weight:600;color:#433da1}
+.minister-fields details {border-top:1px solid #dce1ef;padding-top:12px}
+.minister-footer {justify-content:flex-end;flex-wrap:wrap;border-top:1px solid #dce1ef;background:#f7f8fc}
+.minister-footer [data-remove] {margin-right:auto;cursor:pointer}
+@media(max-width:600px){
+ #minister-directory article,.minister-contact,.minister-roles fieldset {grid-template-columns:1fr;gap:5px}
+ .minister-footer {padding:12px;gap:8px}
+ .minister-fields {padding:8px 14px;max-height:calc(90vh - 180px)}
+}
+#minister-directory .household-members {max-height:35vh;overflow:auto;border:1px solid #dce1ef;border-radius:8px;margin-bottom:12px}
+#minister-directory .household-members label {display:flex;align-items:center;gap:10px;margin:0;padding:10px 14px;border-bottom:1px solid #e8ecf7;cursor:pointer;overflow-wrap:anywhere}
+#minister-directory .household-members label:has(:checked) {background:#f0f1fc}
+#minister-directory .household-members small,#minister-directory .household-members em {display:block;color:#475373;font-size:13px}
+#minister-directory .household-members em {color:#8b4813}
+#minister-directory .family-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid #dce1ef;padding:14px 0}
+#minister-directory .family-row>div {display:grid;gap:9px;overflow-wrap:anywhere}
+#minister-directory .family-row small {font-size:13px;color:#475373;margin-left:6px}
+#minister-directory .family-row .member-away {font-size:13px;color:#475373;margin:-5px 0 4px;max-width:62ch}
+.parish fieldset.sv-permissions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:14px;padding:16px;border:1px solid #dce1ef;border-radius:10px}
+.parish .sv-permissions label{margin:0;font-weight:600}
+.parish .sv-permissions select{width:100%;font-weight:400}
+.parish .sv-account{max-width:1060px;margin:auto;padding:8px 4px;color:#203451}
+.parish .sv-account [hidden]{display:none!important}
+.sv-account .sa-title,.sv-account .sa-nav,.sv-account .sa-footer,.sv-account .sa-chips{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.parish .sv-account .sa-title h2{font-size:25px;margin:15px 0;overflow-wrap:anywhere}
+.sv-account [data-status],.sv-account .sa-chips button{font:600 13px system-ui;color:#34427e;background:#eef0ff;padding:6px 12px;border-radius:20px;border:0}
+.sv-account .sa-nav{border-bottom:1px solid #dce1ef;gap:5px}
+.sv-account .sa-nav button{cursor:pointer;padding:12px 16px;background:transparent;color:#465774;border:0;border-bottom:3px solid transparent;font:600 15px system-ui}
+.sv-account .sa-nav button[aria-pressed=true]{border-color:#433da1;color:#433da1;background:#f3f3ff;border-radius:8px 8px 0 0}
+.sv-account .sa-nav small:not(:empty){background:#dfe4f9;padding:2px 6px;border-radius:10px}
+.sv-account [data-panel]{padding:20px 0}
+.sv-account .sa-grid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:14px 24px}
+.parish .sv-account .sa-grid label{margin:0;font-weight:600}
+.parish .sv-account .sa-enabled{justify-self:end}
+.parish .sv-account input:not([type=checkbox]),.parish .sv-account select{min-height:38px;border:1px solid #bdc8da;border-radius:7px;background-color:white;color:#253855}
+.parish .sv-account p,.sv-account .sa-footer small{color:#54657c;font-size:14px}
+.parish .sv-account details{padding:14px 16px;border:1px solid #dce1ef;border-radius:9px;margin:12px 0}
+.parish .sv-account summary{font-weight:600;color:#34427e}
+.sv-account .sa-footer{border-top:1px solid #dce1ef;padding-top:16px}
+.sv-account .sa-footer small{margin-left:auto}
+.parish .sv-account .sa-footer button{padding:6px 18px;background:#433da1;color:white;border:0;border-radius:7px}
+.sv-account .sa-chips button{cursor:pointer}
+.sv-account .sa-scroll{position:relative;max-width:100%;overflow:auto}
+.sv-account .sa-scroll th:first-child{position:sticky;left:0;z-index:1;min-width:110px}
+.parish .sv-account .sa-scroll table{display:table;max-width:none;overflow:visible}
+.parish .sv-account fieldset{min-inline-size:0}
+.parish .sv-account :is(form,[data-panel],label){position:relative;min-width:0}
+.sv-account .sa-scroll table{border-collapse:collapse;width:100%;text-align:left}
+.sv-account .sa-scroll :is(th,td){padding:8px;border-bottom:1px solid #dce1ef;min-width:150px}
+.sv-account .sa-scroll th{background:#f7f8fc}
+.parish .sv-account .sa-scroll :is(label,select){margin:0}
+.parish .sv-account .sa-granted select{background-color:#f1f1ff;border-color:#8f8cd6}
+.parish .sv-account .screen-reader-text{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:680px){
+ .sv-account .sa-grid{grid-template-columns:1fr}
+ .parish .sv-account .sa-enabled{justify-self:start}
+ .sv-account .sa-nav button{font-size:13px;padding:10px 6px}
+ .sv-account .sa-footer small{margin:0}
+}
+.parish .sv-admin-help [hidden]{display:none!important}
+.parish .sv-guide-search{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:16px;background:#f1f3fc;border-radius:12px}
+.parish .sv-guide-search label{flex:1 1 175px;margin:0;font-weight:600}
+.parish .sv-guide-search label:first-child{flex-grow:2}
+.parish .sv-guide-search :is(input,select){width:100%;display:block;margin:6px 0 0;min-height:44px}
+.parish .sv-guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
+.parish .sv-guide-grid>div{border:1px solid #dce1ef;padding:18px;border-radius:12px;background:#fff}
+.parish .sv-guide-grid h3{margin:0 0 12px;color:#28365d}
+.parish .sv-guide-grid details{border-top:1px solid #e3e6f3;margin:0}
+.parish .sv-guide-grid summary{padding:13px 0;cursor:pointer;color:#393490;font-weight:600}
+.parish pre.sv-csv-example{white-space:pre-wrap;overflow-wrap:anywhere}
+.parish .line>a.button{display:inline-flex;align-items:center;min-height:32px}
+@media(max-width:782px){.parish .line>a.button{min-height:44px}}
+.parish .sv-guide-grid ol{margin:0 0 10px;padding-left:24px}
+.parish .sv-guide-grid li{margin:0 0 10px;line-height:1.5}
+.parish .sv-guide-grid a{display:inline-block;margin-bottom:14px}
+.parish .sv-guide-grid summary:focus-visible{outline:2px solid #4741ab;outline-offset:2px}

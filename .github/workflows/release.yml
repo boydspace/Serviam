@@ -1,0 +1,30 @@
+name: Package Serviam
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check version and syntax
+        run: |
+          set -eu
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -Fx " * Version: ${GITHUB_REF_NAME#v}" catholic-scheduler.php
+          for file in *.php; do php -l "$file"; done
+          for file in *.js; do node --check "$file"; done
+      - name: Build plugin
+        run: |
+          mkdir catholic-scheduler
+          cp *.php *.css *.js README.md uikit-license.txt catholic-scheduler/
+          zip -qr serviam.zip catholic-scheduler
+          unzip -t serviam.zip
+      - name: Prepare draft for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" serviam.zip --verify-tag --draft --generate-notes
