@@ -95,6 +95,7 @@ function settings_screen($state) {
     echo '<div id="branding"></div>';
     branding_fields($state);
     echo '<div id="twilio"></div>';
+    echo '<p>Publish <code>[serviam_sms_info]</code> on a public page to explain optional assignment texts. Verify the linked privacy policy and <a href="'.esc_url(home_url('/sms-terms/')).'">SMS terms</a> cover ministry reminders.</p>';
     echo '<section><h2>Twilio</h2><p>'.(sms_enabled()?'Configured for sign-in codes and optional reminders.':'Text messaging is not configured.').'</p>';
     if (external_twilio()) {
         echo '<p>Your server manages Twilio credentials. Remove the server settings to manage them here.</p>';

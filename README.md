@@ -71,7 +71,9 @@ Saving a notice never sends email. For a live notice, review the saved message, 
 
 ## Minister notification preferences
 
-In Account, choose email, text with email fallback (when enabled), or Off for assignment reminders. Parish timing and email-only rules still apply. The four email checkboxes control assignment changes, opening invitations, substitute requests and parish or ministry group messages. All are enabled by default. Turning off an invitation category also removes its positions from emailed lists and follow-ups. The portal still shows eligible opportunities.
+Add `[serviam_sms_info]` to a public WordPress Shortcode block for a read-only guide to assignment reminders. Verify the parish name in Branding, the WordPress privacy policy and the SMS terms at /sms-terms/ before sharing it. The serviam_sms_terms_url filter can point to another terms page. Confirm the published policies cover ministry reminders. The guide never enrolls anyone.
+
+In Account, choose email, text with email fallback (when enabled), or Off for assignment reminders. To start texts, select Text me, check the consent box and save. Changing your mobile number ends the old enrollment. New consent changes appear in the minister profile under Text reminder consent history. Earlier choices have no retroactive timestamps. Parish timing and email-only rules still apply. The four email checkboxes control assignment changes, opening invitations, substitute requests and parish or ministry group messages. All are enabled by default. Turning off an invitation category also removes its positions from emailed lists and follow-ups. The portal still shows eligible opportunities.
 
 Preferences belong to each profile across ministries. Shared logins can manage authorized mailbox holders separately. Calendar delegation alone grants no notification controls. Account, certification, availability campaign, acknowledgment, direct roster contact and administrative messages remain separate. The parish communication pause takes precedence.
 

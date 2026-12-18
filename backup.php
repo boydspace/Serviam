@@ -282,6 +282,12 @@ function validate_backup($state) {
         if (isset($p['away_rules'])) $check(validate_away_rules($p['away_rules'])===$p['away_rules']);
         $check(is_array($p['preferences']??[]));
         $check(is_array($p['muted_notices']??[]));
+        $check(is_array($p['sms_history']??[]));
+        foreach ($p['sms_history']??[] as $consent) {
+            $check(is_array($consent) && is_int($consent['at']??null) && is_bool($consent['enabled']??null)
+                && is_string($consent['phone']??null) && is_string($consent['version']??null)
+                && in_array($consent['source']??null,['portal','administrator','phone_change'],true));
+        }
         foreach ($p['muted_notices']??[] as $type) $check(is_string($type) && ($type==='reminders' || isset(NOTICE_TYPES[$type])));
     }
     $checkCount=static function($key,$entry) use ($check) {

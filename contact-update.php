@@ -85,7 +85,11 @@ function apply_contact(&$state,$key,$id,$field,$value,$source) {
     record_contact_change($p,$field,$p[$field],$value,$source,$oldLogin);
     $p[$field]=$a[$channel]=$value;
     $a['version']=wp_generate_uuid4();
-    if (!$email) unset($p['sms_opt_in']);
+    if (!$email) {
+        $previous=$p['sms_opt_in']??'';
+        unset($p['sms_opt_in']);
+        record_sms_choice($p,$previous,'phone_change');
+    }
     return $oldLogin;
 }
 

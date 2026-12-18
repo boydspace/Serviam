@@ -37,13 +37,20 @@ function save_notice_preferences(&$state,$id) {
     require_valid(in_array($id,notice_profiles($state),true),'Choose your own minister profile.');
     $channel=field('notice_channel');
     $p=&$state['people'][$id];
+    $previous=$p['sms_opt_in']??'';
+    require_valid($channel==='sms' || empty($_POST['sms_consent']),'Select Text me for assignment reminders or leave text consent unchecked.');
     require_valid(in_array($channel,['email','sms','off'],true),'Choose a reminder option.');
     $selected=$_POST['notice_types']??[];
     require_valid(is_array($selected) && !array_diff(array_keys($selected),array_keys(NOTICE_TYPES)));
     if ($channel==='sms') {
         require_valid(can_choose_sms($state,$p) || reminder_choice($p)==='sms','Text reminders are unavailable.');
+        if (reminder_choice($p)!=='sms') {
+            require_valid(($_POST['sms_consent']??'')==='1','Check the text consent box or select Email or Off.');
+            require_valid(field('sms_number',false)===$p['phone'],'The mobile number changed. Refresh and confirm your choice.');
+        }
         $p['sms_opt_in']=$p['phone'];
     } else unset($p['sms_opt_in']);
+    record_sms_choice($p,$previous,'portal');
     $muted=array_diff(array_keys(NOTICE_TYPES),array_keys($selected));
     if ($channel==='off') $muted[]='reminders';
     $p['muted_notices']=array_values($muted);
@@ -66,7 +73,14 @@ function notice_preferences($state,$preview) {
             echo '</label>';
         }
         if (empty($state['reminders'])) echo '<p>Assignment reminders are off parish-wide.</p>';
-        elseif (isset($channels['sms'])) echo '<p>Choosing text gives permission to send assignment reminders to this number. Email is used for email-only reminders or if texting fails.</p>';
+        elseif (isset($channels['sms'])) {
+            if ($channel!=='sms' && !$preview) {
+                hidden('sms_number',$p['phone']);
+                echo '<small>To enroll, select Text me above and check the box below.</small>';
+            }
+            echo sms_disclosure($state,$preview?'example':($channel==='sms'?'active':'new'));
+            echo '<p>Use Email or Off to stop text reminders. Email is used for email-only reminders or if texting fails.</p>';
+        }
         else echo '<p>Text reminders require a mobile number and parish texting setup.</p>';
         if (empty($p['email'])) echo '<p>No email address on file. Add one to receive email.</p>';
         echo '<h4>Email notifications</h4>';

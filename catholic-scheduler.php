@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.131.0
+ * Version: 1.132.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -33,6 +33,7 @@ require_once __DIR__.'/editor.php';
 require_once __DIR__.'/attendance.php';
 require_once __DIR__.'/headcounts.php';
 require_once __DIR__.'/sacristy.php';
+require_once __DIR__.'/sms-info.php';
 require_once __DIR__.'/emergency.php';
 require_once __DIR__.'/headcount-import.php';
 require_once __DIR__.'/community.php';
@@ -376,6 +377,12 @@ function update_roster(&$state, $op, $from, $to) {
                     record_contact_change($person,$field,$previous[$field],$person[$field],'administrator');
                 }
             }
+            $oldPerson=$people[$id]??[];
+            if (isset($oldPerson['sms_history'])) $person['sms_history']=$oldPerson['sms_history'];
+            if (!empty($oldPerson['sms_opt_in']) && $oldPerson['sms_opt_in']!==$phone) {
+                require_valid(empty($person['sms_opt_in']),'Save the new number without text reminders first. Obtain separate permission for that number.');
+            }
+            record_sms_choice($person,$oldPerson['sms_opt_in']??'','administrator');
             $state['people'][$id] = $person;
             share_unavailable($state,$id,true);
         }
