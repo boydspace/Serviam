@@ -2,6 +2,10 @@
 
 Catholic Ministry & Volunteer Scheduling
 
+### Recording attendance after Mass
+
+In Attendance → Service headcounts, choose the dates and service, then select Enter count or Edit count. Parish-wide attendance editors can correct published services with tracking enabled once the service starts. Clear count returns a service to unrecorded and excludes it from averages. A recorded zero is included.
+
 WordPress administrators can open **Serviam → Settings → Backup & Migration** to export all data, preview an import, configure automatic backups or open backup history.
 
 ## Free updates from GitHub

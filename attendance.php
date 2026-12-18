@@ -190,7 +190,7 @@ function attendance_screen($state,$from,$to,$readonly=false,$ministries=null) {
         $counts=($_GET['report_view']??'')==='headcounts';
         $target=add_query_arg(['report_view'=>$counts?'attendance':'headcounts','from'=>$from,'to'=>$to],url('attendance'));
         echo '<p><a class="button" href="'.esc_url($target).'">'.($counts?'Minister attendance':'Service headcounts').'</a></p>';
-        if ($counts) return headcount_report($state,$from,$to);
+        if ($counts) return headcount_report($state,$from,$to,$readonly);
     }
     $role=$ministries?array_key_first($state['roles']):absint($_GET['ministry']??0);
     if (!isset($state['roles'][$role])) $role=0;
