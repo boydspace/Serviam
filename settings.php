@@ -56,7 +56,7 @@ function test_twilio($state=[]) {
 
 function history_links() {
     if (!current_user_can('manage_options')) return;
-    foreach (['backups'=>'Automatic backups','activity'=>'Administrator activity'] as $page=>$title) {
+    foreach (['backups'=>'Backup &amp; Migration','activity'=>'Administrator activity'] as $page=>$title) {
         echo '<a class="button" href="'.esc_url(add_query_arg('history',$page,url('settings'))).'">'.$title.'</a>';
     }
 }

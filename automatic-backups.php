@@ -246,7 +246,7 @@ function automatic_backup_screen() {
     global $wpdb;
     if (!current_user_can('manage_options')) return;
     $config=get_option(AUTO_CONFIG,[]);
-    echo '<section><h2>Automatic backups</h2><p>'.esc_html(backup_health()[1]).'</p>';
+    echo '<section id="automatic-backups"><h2>Automatic backups</h2><p>'.esc_html(backup_health()[1]).'</p>';
     echo '<p>Encrypted scheduler copies are stored in this WordPress database. Download a copy elsewhere to protect against loss of the site. Restore uses the same rules as a manual transfer, including disabled logins and tablet re-pairing.</p>';
     echo '<p>Automatic backup and cloud failure alerts go to <strong>'.esc_html(backup_recipient()?:'no valid administrator email').'</strong>. Change the recipient in Messages → Administrator notifications. Each issue sends one warning and a follow-up email when the affected check succeeds. Pausing communications also pauses alerts.</p>';
     form('auto_config');

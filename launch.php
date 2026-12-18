@@ -66,7 +66,7 @@ function launch_steps($state) {
         ['Edit branding'=>$settings.'#branding','Tablet preview'=>kiosk_url('',true)],$state['parish_name']??'');
     $add('data','Ministers and services',$active && $state['roles'] && $state['services'],backup_counts($state)." · $active active ministers",
         'Import a transfer or CSV if needed. Review family links, qualifications and service times. A full transfer replaces existing records. Check communications before adding ministers.',
-        ['Import data'=>$settings.'#setup','Ministers'=>url('people'),'Services'=>url('services')],get_option('parish_tablet_version','1'));
+        ['Import data'=>add_query_arg('history','backups',$settings).'#transfer','Ministers'=>url('people'),'Services'=>url('services')],get_option('parish_tablet_version','1'));
     $add('portal','Minister portal',$portal,$portal?'Published · '.get_permalink($pages['publish']):'Publish a page containing [my_ministry_schedule].',
         'Use one portal page for all sections. Exclude the page from caching and test sign-in in a private browser window. The tablet uses /checkin/ separately.',
         $portalLinks,$pages['publish']??0);

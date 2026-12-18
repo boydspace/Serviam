@@ -5,7 +5,7 @@ defined('ABSPATH') || exit;
 const BACKUP_HEADER="ParishRoster/1\n";
 
 function backup_screen() {
-    echo '<section><h2>Full scheduler backup &amp; transfer</h2><p>Move the complete scheduler to another WordPress site or save a private recovery copy. Includes all ministers, families, preferences, ministries, services, schedules, assignments, attendance and scheduler settings.</p>';
+    echo '<section id="transfer"><h2>Full scheduler backup &amp; transfer</h2><p>Move the complete scheduler to another WordPress site or save a private recovery copy. Includes all ministers, families, preferences, ministries, services, schedules, assignments, attendance and scheduler settings.</p>';
     if (!function_exists('openssl_encrypt') || !function_exists('openssl_decrypt')) {
         echo '<p>Enable PHP OpenSSL to use encrypted backups.</p></section>';
         return;

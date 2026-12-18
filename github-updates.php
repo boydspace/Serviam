@@ -7,6 +7,13 @@ const HOME='https://github.com/'.REPO;
 const SLUG='catholic-scheduler';
 const MAIN='catholic-scheduler/catholic-scheduler.php';
 
+// The Plugins table can render before the first update transient is populated.
+// Advertise support only. WordPress still controls permissions, policy and opt-in.
+add_filter('all_plugins',function($plugins){
+    if (($plugins[MAIN]['UpdateURI']??'')===HOME) $plugins[MAIN]['update-supported']=true;
+    return $plugins;
+});
+
 function github($path) {
     $response=wp_remote_get('https://api.github.com/repos/'.REPO.$path,[
         'timeout'=>5,'redirection'=>0,'limit_response_size'=>524288,

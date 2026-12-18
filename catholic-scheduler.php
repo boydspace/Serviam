@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.122.0
+ * Version: 1.123.0
  * Update URI: https://github.com/boydspace/Serviam
  * Requires PHP: 8.0
  */

@@ -171,7 +171,6 @@ function posted_preferences($services,$roles,$previous) {
 function setup_screen($state) {
     if (current_user_can('manage_options')) {
         echo '<section><h2>Import a schedule</h2><p>Preview an RTF schedule, match ministers and services, then save a draft.</p><a class="button button-primary" href="'.esc_url(add_query_arg('legacy',1,url('settings'))).'">Import RTF schedule</a></section>';
-        backup_screen();
     }
     echo '<section id="tablet"><h2>Sacristy tablet</h2><p>Bookmark <a href="'.esc_url(kiosk_url()).'">'.esc_html(kiosk_url()).'</a> on the tablet. Anyone can view today’s published schedule without logging in.</p><p>To enable sign-ins and fill-ins for one year, generate a code here, then select <strong>Pair this tablet</strong> on the device. Each code works once for 10 minutes. Generating a new code replaces the previous one.</p>';
     form('tablet_code');

@@ -132,7 +132,11 @@ function management_screen($state,$tab,$from,$to) {
             history_links();
             echo '</div>';
             if ($_GET['history']==='activity') activity_screen();
-            else automatic_backup_screen();
+            else {
+                echo '<h2>Backup &amp; Migration</h2><div class="line"><a class="button" href="#transfer">Export or import all data</a><a class="button" href="#automatic-backups">Automatic backups</a><a class="button" href="'.esc_url(url('dashboard').'#sv-backups').'">Backup history</a></div>';
+                backup_screen();
+                automatic_backup_screen();
+            }
             return;
         }
         if (current_user_can('manage_options') && isset($_GET['legacy'])) {
