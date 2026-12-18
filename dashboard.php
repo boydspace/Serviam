@@ -321,6 +321,12 @@ function dashboard_backups($compact=false) {
     echo '</div>';
 }
 
+function dashboard_release_info() {
+    $meta=get_file_data(__DIR__.'/catholic-scheduler.php',['version'=>'Version','author'=>'Author','website'=>'Author URI']);
+    $notes=Updates\HOME.'/releases/tag/v'.rawurlencode($meta['version']);
+    echo '<p>Serviam version '.esc_html($meta['version']).' · <a href="'.esc_url($notes).'">Release notes</a> · By <a href="'.esc_url($meta['website']).'">'.esc_html($meta['author']).'</a></p>';
+}
+
 function administrator_dashboard($state) {
     global $wpdb;
     $tabs=management_tabs($state);
@@ -335,7 +341,9 @@ function administrator_dashboard($state) {
         $scope=notification_scope($state);
         $coverage=dashboard_coverage($state,$scope);
     }
-    echo '<section class="sv-overview"><div class="sv-dash-head"><div><h2>Administrator dashboard</h2><p>'.esc_html($today->format('l, F j, Y')).'</p></div><div class="line">';
+    echo '<section class="sv-overview"><div class="sv-dash-head"><div><h2>Administrator dashboard</h2><p>'.esc_html($today->format('l, F j, Y')).'</p>';
+    dashboard_release_info();
+    echo '</div><div class="line">';
     if (isset($edit['schedule'])) echo '<a class="button button-primary" href="'.esc_url(add_query_arg('wizard',1,url('schedule'))).'">Create schedule</a>';
     if ($wp) echo '<a class="button" href="'.esc_url(campaign_url()).'">Welcome campaigns</a>';
     if (isset($edit['messages'])) echo '<a class="button" href="'.esc_url(add_query_arg('template','compose',url('messages'))).'">Write group email</a>';
@@ -387,6 +395,7 @@ function administrator_dashboard($state) {
 add_action('wp_dashboard_setup',function(){
     if (!current_user_can('manage_options')) return;
     wp_add_dashboard_widget('serviam_summary','Serviam · Parish administration',function(){
+        dashboard_release_info();
         if (!current_user_can('manage_options')) return;
         [$state]=read_state();
         $coverage=dashboard_coverage($state);
