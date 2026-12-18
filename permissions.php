@@ -104,7 +104,7 @@ function management_allowed($state,$op) {
         'restore_version','create_plan','annual_mode','apply_rules','ungroup','delete_schedule','generate','undo_arrival','fill',
         'assign','cancel','review_schedule','publish','draft','clear','clear_service','pdf'=>'schedule',
         'save_rule','toggle_rule','remove_rule'=>'rules',
-        'attendance_pdf','headcount'=>'attendance',
+        'attendance_pdf','headcount','count_template','count_import'=>'attendance',
         'restore_contact'=>isset($tabs['accounts'])?'people':'',
         'people','reverse_renewal','download_renewal','approve_renewal','deny_renewal','review_member','form'=>'people',
         'family_access','family_form','family_calendar','save_family','delete_family','save_family_dates'=>'families',

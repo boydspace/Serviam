@@ -277,8 +277,9 @@ function validate_backup($state) {
     foreach ($state['headcounts']??[] as $key=>$entry) {
         $check(is_array($entry) && is_int($entry['count']??null) && $entry['count']>=0 && $entry['count']<=999999
             && is_string($entry['name']??null) && is_numeric($entry['service']??null)
-            && is_string($entry['date']??null) && preg_match('/^d{4}-dd-dd$/D',$entry['date'])
-            && is_string($entry['start']??null) && preg_match('/^dd:dd$/D',$entry['start'])
+            && is_string($entry['date']??null) && preg_match('/^\d{4}-\d\d-\d\d$/D',$entry['date'])
+            && checkdate((int)substr($entry['date'],5,2),(int)substr($entry['date'],8,2),(int)substr($entry['date'],0,4))
+            && is_string($entry['start']??null) && preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D',$entry['start'])
             && $key===headcount_id($entry));
     }
     foreach ($state['services'] as $s) {

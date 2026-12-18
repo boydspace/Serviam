@@ -366,6 +366,14 @@ document.addEventListener('submit', async event => {
         if (body.get('op')==='resend_welcome') return await sendWelcomeBatch(form,body);
         const data = await parishPost(form,body);
         if (!data) return;
+        if (body.get('op')==='count_import') {
+            const label=data.token?'Import counts':null;
+            if (!await parishDialog('Review historical attendance','',label,data.report,body) || !data.token) return;
+            body.set('count_token',data.token);
+            const saved=await parishPost(form,body);
+            if (saved) location.assign(saved.redirect);
+            return;
+        }
         if (body.get('op')==='volunteer_digest') {
             const title=data.paused?'Invitation preview · Sending paused':'Review volunteer invitations';
             const label=data.paused ? null : 'Send '+data.count+(data.count===1?' email':' emails');

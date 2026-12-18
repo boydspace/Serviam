@@ -42,6 +42,7 @@ function activity_record($category,$operation,$detail='',$automatic=false,$state
 function audit_change($before,$state,$op) {
     $category=match($op) {
         'headcount'=>'schedule',
+        'count_import'=>'schedule',
         'restore_version','draft','publish','assign','staff','cancel','clear_service','clear','fill','annual_mode','generate','create_plan','delete_schedule','ungroup','apply_rules','save_rule','remove_rule','undo_arrival','leader_create','leader_publish'=>'schedule',
         'reverse_renewal','approve_renewal','deny_renewal','people','save_family','delete_family','save_family_dates','leader_add_member','leader_remove_member','leader_request_member','review_member','restore_contact','import'=>'people',
         'account','provision_accounts','link_my_profile','family_access','resend_welcome','reset_tablets'=>'access',
@@ -52,6 +53,7 @@ function audit_change($before,$state,$op) {
     };
     $operation=match($op) {
         'headcount'=>'Updated service headcount',
+        'count_import'=>'Imported historical attendance',
         'reverse_renewal'=>'Reversed certification decision','approve_renewal'=>'Approved certification renewal','deny_renewal'=>'Declined certification renewal','publish','leader_publish'=>'Published schedule','draft'=>'Reopened schedule','assign','staff'=>'Changed assignment',
         'clear'=>'Cleared automatic assignments','fill'=>'Auto-filled schedule','cancel'=>'Removed service date',
         'restore_version'=>'Restored schedule version','create_plan','leader_create'=>'Created schedule','delete_schedule'=>'Deleted schedule','apply_rules'=>'Applied pre-assignments',
@@ -67,7 +69,13 @@ function audit_change($before,$state,$op) {
         default=>ucfirst(str_replace('_',' ',$op))
     };
     $details=[];
-    if ($op==='headcount') {
+    if ($op==='count_import') {
+        $old=$before['headcounts']??[];
+        $added=count(array_diff_key($state['headcounts'],$old));
+        $changed=0;
+        foreach ($old as $id=>$entry) if ($state['headcounts'][$id]!==$entry) $changed++;
+        $details[]=$added.' new counts · '.$changed.' corrections';
+    } elseif ($op==='headcount') {
         $id=field('count_id');
         $old=$before['headcounts'][$id]??null;
         $new=$state['headcounts'][$id]??null;

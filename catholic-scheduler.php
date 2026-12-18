@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.129.0
+ * Version: 1.130.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -32,6 +32,7 @@ require_once __DIR__.'/ministers.php';
 require_once __DIR__.'/editor.php';
 require_once __DIR__.'/attendance.php';
 require_once __DIR__.'/headcounts.php';
+require_once __DIR__.'/headcount-import.php';
 require_once __DIR__.'/community.php';
 require_once __DIR__.'/accounts.php';
 require_once __DIR__.'/permissions.php';
@@ -133,6 +134,8 @@ function update_roster(&$state, $op, $from, $to) {
     $events =& $state['events'];
     $range = dates($from, $to);
     if ($op==='headcount') return edit_headcount($state,$from,$to);
+    if ($op==='count_template') count_template($state);
+    if ($op==='count_import') return import_headcounts($state);
     if (in_array($op,['save_rule','toggle_rule','remove_rule'],true)) return change_rule($state,$op);
     if ($op==='create_plan') {
         $result=build_plan($state,plan_input($state));
@@ -653,6 +656,7 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
         if ($op==='restore') update_option('parish_tablet_version',wp_generate_uuid4(),false);
         $destination=$op==='resend_gap'?url('dashboard').'#sv-gap-history':url(field('tab'));
         if ($op==='bulletin') $destination=bulletin_url();
+        if ($op==='count_import') $destination=add_query_arg('report_view','headcounts',url('attendance'));
         if ($op==='headcount') $destination=add_query_arg(['report_view'=>'headcounts','count_period'=>count_period(field('count_period',false)),'count_service'=>absint(field('count_service',false))],url('attendance'));
         if ($op==='ack_reminder') $destination=url('dashboard').'#sv-acknowledgments';
         if ($op==='family_access') $destination=add_query_arg('access',field('household'),url('families'));

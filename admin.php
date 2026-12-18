@@ -18,7 +18,7 @@ function management_assets() {
         }
         wp_enqueue_style('parish-roster',plugins_url('roster.css',__FILE__),[],'1.120.0');
         wp_enqueue_script('serviam-phone',plugins_url('phone.js',__FILE__),[],'1.35.0',true);
-        wp_enqueue_script('parish-roster',plugins_url('roster.js',__FILE__),[],'1.119.0',true);
+        wp_enqueue_script('parish-roster',plugins_url('roster.js',__FILE__),[],filemtime(__DIR__.'/roster.js'),true);
         if (in_array($_GET['tab']??'',['messages','email'],true)) {
             wp_enqueue_style('serviam-messages',plugins_url('messages.css',__FILE__),['parish-roster'],'1.55.1');
             wp_enqueue_script('serviam-messages',plugins_url('messages.js',__FILE__),['parish-roster'],'1.55.1',true);

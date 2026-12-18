@@ -72,12 +72,17 @@ function countable_services($state) {
         if ($event['date'].' '.$event['start']>$now) continue;
         $events[headcount_id($event)]=$event;
     }
+    // Historical counts can predate the first published schedule.
+    foreach ($state['headcounts']??[] as $id=>$record) {
+        if (!empty($state['services'][$record['service']]['track_headcount']) &&
+            $record['date'].' '.$record['start']<=$now && $id===headcount_id($record)) $events[$id]??=$record;
+    }
     return $events;
 }
 
 function edit_headcount(&$state,$from,$to) {
     $event=countable_services($state)[field('count_id')]??null;
-    require_valid($event && $event['date']>=$from && $event['date']<=$to,'Choose a published, tracked service that has already started.');
+    require_valid($event && $event['date']>=$from && $event['date']<=$to,'Choose a past tracked service or a historical count.');
     $clear=field('clear_count',false)==='1';
     write_headcount($state,$event,field('count_revision'),field('headcount',false),$clear);
     return $clear?'Attendance count cleared.':'Attendance count saved.';
@@ -201,6 +206,7 @@ function headcount_report($state,$from,$to,$readonly=true) {
     dropdown('count_period',COUNT_PERIODS,$mode);
     echo '</label>';
     finish('Apply filters',true);
+    if (!$readonly) headcount_import_form($state);
     $events=countable_services($state);
     $rows=headcount_rows($state,$from,$to,$filter,$events);
     $comparison=headcount_comparison($state,$from,$to,$filter,$mode,$rows,$options,$events);

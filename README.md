@@ -4,6 +4,16 @@ Catholic Ministry & Volunteer Scheduling
 
 ### Recording attendance after Mass
 
+**Import previous years** from Attendance → Service headcounts → Import historical attendance. Enable attendance tracking in Services for each Mass first. Download the Excel template and enter one row per Mass in columns A–D of the first worksheet. Column F lists the service names to copy into column C.
+
+| Date | Time | Service | Attendance |
+| --- | --- | --- | --- |
+| 2025-01-05 | 8:00 AM | Sunday Early Mass | 147 |
+
+Use your own tracked service names. Match the same service across years even if its start time has changed. Enter the actual local start time for each date. Use Excel dates and times or text in YYYY-MM-DD and HH:MM or h:mm AM/PM format. Paste calculated counts as values. A blank or “Not recorded” is skipped. A zero is a recorded count. Use up to 5,000 entries per .xlsx file, up to 2 MB.
+
+Choose **Preview import** and review the rows before confirming. The import covers the entire first sheet, including dates outside the report filters. Duplicate date, time and service combinations in one file must be corrected first. Existing counts are preserved unless you explicitly choose to replace differing counts. No past schedule or minister assignments are created. To verify the results, filter Service headcounts by the imported dates or compare the following year with the same dates last year.
+
 In Attendance → Service headcounts, choose the dates and service, then select Enter count or Edit count. Parish-wide attendance editors can correct published services with tracking enabled once the service starts. Clear count returns a service to unrecorded and excludes it from averages. A recorded zero is included.
 
 To download counts and graphs, select up to 366 days and one service or all tracked services. Choose **Apply filters**, select **PDF** or **Excel (.xlsx)**, then choose **Export headcounts**. Excel displays bars in the numeric cells for service averages and attendance by date.
