@@ -89,7 +89,7 @@ function account_progress($key,$a) {
 }
 
 // Only a single, unambiguous sign-in address may receive a password.
-function welcome_candidates($state) {
+function welcome_candidates($state,$review=false) {
     if (!management_allowed($state,'resend_welcome')) return [];
     $owners=$addresses=$result=[];
     foreach ($state['people'] as $id=>$p) $owners[strtolower(trim($p['email']))][]=$id;
@@ -103,8 +103,12 @@ function welcome_candidates($state) {
         if (isset($a['shared_family']) || count($a['people'])!==1) continue;
         if (!empty($a['admin_tabs']) && !current_user_can('manage_options')) continue;
         $id=$a['people'][0]??0;
-        $email=strtolower(trim($a['code_email']??''));
-        if (empty($state['people'][$id]['active']) || !is_email($email) || ($owners[$email]??[])!==[$id] || count($addresses[$email])!==1) continue;
+        $person=$state['people'][$id]??[];
+        $email=strtolower(trim($person['email']??''));
+        $signin=strtolower(trim($a['code_email']??''));
+        if (empty($person['active']) || !is_email($email) || ($owners[$email]??[])!==[$id] || array_diff_key($addresses[$email]??[],[$key=>true])) continue;
+        $repair=$email!==$signin;
+        if ($repair && (!$review || !management_allowed($state,'people') || strlen($email)>80 || !preg_match('/^[a-z0-9._@+-]+$/D',$email))) continue;
         if (!$a['active']) {
             if (empty($a['restore_invite']) || !current_user_can('manage_options')) continue;
             if (!empty($a['code_phone']) && (count($addresses[$a['code_phone']])!==1 || normalized_phone($state['people'][$id]['phone'])!==$a['code_phone'])) continue;
@@ -115,23 +119,46 @@ function welcome_candidates($state) {
                 $mode=login_activity($key,$a)?'started':(isset($a['tracking_id'])?'never':'pending');
             }
         }
+        if ($repair) $mode=$mode==='restore'?'correct_restore':'correct';
         $result[$key]=compact('id','email','mode');
     }
     return $result;
 }
 
+function welcome_review_links($state,$rows) {
+    $links=[];
+    foreach ($rows as $key=>$row) {
+        $person=$state['people'][$row['id']];
+        $repair=in_array($row['mode'],['correct','correct_restore'],true);
+        if (!$repair && (!in_array($row['mode'],['started','reset'],true) ||
+            !in_array('email',array_column($person['contact_history']??[],'field'),true))) continue;
+        $url=add_query_arg('account',$key,url('accounts'));
+        $links[]='<li>'.esc_html($person['name'].' · '.$row['email']).' <a href="'.esc_url($url).'">'.
+            ($repair?'Review sign-in email':'Review individual welcome email').'</a></li>';
+    }
+    if ($links) echo '<div><h3>Welcome emails requiring individual review</h3><p>These logins are excluded from bulk sends. Confirm the intended address before replacing a password.</p><ul>'.implode('',$links).'</ul></div>';
+}
+
 function welcome_controls($state,$single=0) {
     if (communications_paused()) { echo '<p>Resume sending in Settings before issuing welcome emails.</p>'; return; }
     if (!management_allowed($state,'resend_welcome')) return;
-    $rows=welcome_candidates($state);
+    $rows=welcome_candidates($state,true);
+    $repair=false;
     if ($single) {
         if (!isset($rows[$single])) {
             echo '<p>To resend a welcome email, check portal access and match one active minister to a unique sign-in email. Review shared contacts separately.</p>';
             return;
         }
         $rows=[$single=>$rows[$single]];
+        $repair=in_array($rows[$single]['mode'],['correct','correct_restore'],true);
+        if ($repair) {
+            $a=$state['accounts'][$single];
+            echo '<h3>Review sign-in email</h3><p>Current sign-in email · '.esc_html(($a['code_email']??'')?:'None').'<br>Minister profile · '.esc_html($rows[$single]['email']).'</p>';
+            echo '<p>Verify the profile address belongs to this minister. Sending replaces the sign-in email and any email-based username. Anyone with access to this mailbox can use this account.</p>';
+        }
     } else {
-        $rows=array_filter($rows,fn($row)=>!in_array($row['mode'],['reset','started'],true));
+        welcome_review_links($state,$rows);
+        $rows=array_filter($rows,fn($row)=>in_array($row['mode'],['restore','never','pending'],true));
         echo '<details class="sv-welcome"><summary>Welcome emails · '.count($rows).' ready for review</summary>';
         echo '<p>Choose <strong>Select never logged in</strong> to reach invited ministers who have never signed in on this site. Restored logins awaiting activation and accounts with unknown history are separate. Open an individual account to reset a password after sign-in. Shared contacts, inactive ministers and disabled accounts without an invitation are excluded.</p>';
     }
@@ -142,26 +169,30 @@ function welcome_controls($state,$single=0) {
         echo '<div class="sv-welcome-rows">';
         foreach ($rows as $key=>$row) {
             $a=$state['accounts'][$key];
-            $label=['restore'=>'Enable restored login','pending'=>'History unknown · Replace temporary password','never'=>'Never logged in · Replace temporary password','started'=>'Already signed in · Replace temporary password','reset'=>'Reset current password'][$row['mode']];
+            $label=['correct'=>'Update sign-in email and reset password','correct_restore'=>'Update sign-in email and enable restored login','restore'=>'Enable restored login','pending'=>'History unknown · Replace temporary password','never'=>'Never logged in · Replace temporary password','started'=>'Already signed in · Replace temporary password','reset'=>'Reset current password'][$row['mode']];
             $contacts=$row['email'].(!empty($a['code_phone'])?' · '.display_phone($a['code_phone']):'');
             echo '<label><input type="checkbox" data-welcome="'.esc_attr($row['mode']).'" value="'.(int)$key.'" '.($single?'checked':'').'> <span><strong>'.esc_html($state['people'][$row['id']]['name']).'</strong> · '.esc_html($contacts).'<br><small>'.esc_html($label).'</small></span></label>';
         }
         echo '</div><p role="status"></p></div>';
-        finish($single?'Resend welcome email':'Send selected welcome emails',true);
+        finish($repair?'Update sign-in email and send welcome email':($single?'Resend welcome email':'Send selected welcome emails'),true);
     }
     if (!$single) echo '</details>';
 }
 
 function resend_welcome(&$state,$raw,$key,$mode) {
     require_valid(!communications_paused(),'Sending is paused. No password was changed.');
-    $row=welcome_candidates($state)[$key]??null;
+    $row=welcome_candidates($state,true)[$key]??null;
     require_valid($row && $row['mode']===$mode,'Account changed or cannot receive a welcome email. Review the sign-in contacts.');
     $old=$state['accounts'][$key];
     $password=bin2hex(random_bytes(10));
     $version=wp_generate_uuid4();
     $state['accounts'][$key]=['active'=>true,'hash'=>password_hash($password,PASSWORD_DEFAULT),
         'temporary_until'=>time()+2*DAY_IN_SECONDS,'version'=>$version]+$old;
-    if ($mode==='restore') $state['accounts'][$key]['tracking_id']=wp_generate_uuid4();
+    if (in_array($mode,['correct','correct_restore'],true)) {
+        $state['accounts'][$key]['code_email']=$row['email'];
+        if (is_email($old['login']) || isset($old['automatic'])) $state['accounts'][$key]['login']=$row['email'];
+    }
+    if (in_array($mode,['restore','correct_restore'],true)) $state['accounts'][$key]['tracking_id']=wp_generate_uuid4();
     unset($state['accounts'][$key]['restore_invite'],$state['accounts'][$key]['password_changed']);
     persist($state,$raw);
     $accepted=deliver_message($state,'welcome',$row['email'],['temporary_password'=>$password,'portal'=>volunteer_url()],people:[$row['id']]);

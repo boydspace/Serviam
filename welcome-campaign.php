@@ -131,6 +131,7 @@ function campaign_screen($state,$cid='') {
     $all=get_option(CAMPAIGNS,[]);
     $campaign=$all[$cid]??null;
     $rows=campaign_candidates($state);
+    welcome_review_links($state,welcome_candidates($state,true));
     echo '<section data-campaign="'.esc_attr($campaign?$cid:'').'" data-url="'.esc_url(admin_url('admin-ajax.php')).'" data-front="'.(int)!empty($GLOBALS['sv_schedule_front']).'" data-nonce="'.esc_attr(wp_create_nonce('serviam_campaign')).'"><h2>Welcome email campaigns</h2>';
     echo '<p><a target="_blank" rel="noopener" href="'.esc_url(add_query_arg('template','welcome',url('messages'))).'">Edit welcome template</a> · <a target="_blank" rel="noopener" href="'.esc_url(add_query_arg('template','delivery',url('messages'))).'">Delivery log</a> · <a href="'.esc_url(url('accounts')).'">Portal accounts</a></p>';
     if (communications_paused()) echo '<p role="alert">Sending is paused. You can still save and preview campaigns.</p>';

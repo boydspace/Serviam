@@ -272,7 +272,7 @@ async function sendWelcomeBatch(form,body) {
     const boxes=[...form.querySelectorAll('[data-welcome]:checked:not(:disabled)')];
     const status=form.querySelector('[role=status]');
     if (!boxes.length) return parishDialog('Select recipients','Choose at least one login first.');
-    const restored=boxes.filter(box=>box.dataset.welcome==='restore').length;
+    const restored=boxes.filter(box=>['restore','correct_restore'].includes(box.dataset.welcome)).length;
     const summary=boxes.map(box=>box.closest('label').innerText).join('\n');
     if (!await parishDialog('Send '+boxes.length+' welcome email(s)?',
         'This replaces existing passwords, signs these accounts out and enables '+restored+' restored login(s). Confirm the email and phone contacts before continuing.\n\n'+summary,'Send welcome emails')) return;
