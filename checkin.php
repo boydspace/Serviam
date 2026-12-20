@@ -51,14 +51,39 @@ function arrival_action($key) {
     return 'parish_arrival_'.$key.'_'.(paired_tablet()?tablet_key():'wp');
 }
 
-function record_arrival($key,$i,$person,$replacement=0) {
+function arrival_revision($key,$i,$slot) {
+    return wp_create_nonce(arrival_action($key).'_'.$i.'_'.hash('sha256',serialize($slot)));
+}
+
+function undo_checkin(&$state,$key,$i) {
+    $slot=&$state['events'][$key]['slots'][$i];
+    if (isset($slot['original'])) {
+        if ($slot['original']) {
+            [$busy]=workload($state);
+            require_valid(isset($state['people'][$slot['original']]) && can_cover($state,$slot['original'],$key,$i,$busy),
+                'Original minister is no longer available. Choose another replacement or contact the coordinator.');
+        }
+        $slot['who']=$slot['original'];
+    }
+    unset($slot['arrival'],$slot['original']);
+}
+
+function record_arrival($key,$i,$person,$replacement=0,$revision='') {
     require_valid(checkin_access(),'This account cannot check in ministers.');
     [$state,$raw]=read_state();
     $event=checkin_events($state)[$key]??null;
     require_valid(($person || $replacement) && isset($event['slots'][$i]) && $event['slots'][$i]['who']===$person,
         'The schedule changed. Refresh before signing in.');
     $slot=&$state['events'][$key]['slots'][$i];
-    if (!empty($slot['arrival'])) {
+    if ($revision!=='') {
+        require_valid(!empty($slot['arrival']) && hash_equals(arrival_revision($key,$i,$slot),$revision),
+            'This sign-in has changed. Refresh before correcting it.');
+        if (!$replacement) {
+            undo_checkin($state,$key,$i);
+            persist($state,$raw);
+            return;
+        }
+    } elseif (!empty($slot['arrival'])) {
         require_valid(!$replacement,'This minister has already signed in.');
         return;
     }
@@ -67,11 +92,12 @@ function record_arrival($key,$i,$person,$replacement=0) {
         [$busy]=workload($state);
         require_valid(isset($state['people'][$replacement]) && $replacement!==$person &&
             can_cover($state,$replacement,$key,$i,$busy),'This minister is unavailable or already scheduled.');
-        $slot['original']=$person;
+        $slot['original']??=$person;
+        if ($slot['original']===$replacement) unset($slot['original']);
         $slot['who']=$replacement;
     }
-    $slot['arrival']=time();
-    unset($slot['request'],$slot['offer']);
+    $slot['arrival']??=time();
+    unset($slot['request'],$slot['offer'],$slot['outreach']);
     persist($state,$raw);
 }
 
@@ -93,7 +119,7 @@ function demo_roster() {
 function search_fill_ins($state,$key,$index,$term,$demo=false) {
     $event=checkin_events($state)[$key]??null;
     $slot=$event['slots'][$index]??null;
-    if (!$slot || !empty($slot['arrival']) || trim($term)==='') return [];
+    if (!$slot || trim($term)==='') return [];
     if (!$demo) [$busy]=workload($state);
     $matches=[];
     foreach ($state['people'] as $id=>$p) {
@@ -162,14 +188,14 @@ function kiosk_content($state,$key,$demo) {
             if (!$demo) {
                 hidden('_wpnonce',wp_create_nonce(arrival_action($key)));
                 hidden('person',$slot['who']);
+                if ($done) hidden('correct_arrival',arrival_revision($key,$i,$slot));
             }
-            echo '<button class="tile" '.($done || !$slot['who']?'disabled':'').'><span>'.esc_html($name).'</span><b>'.($done?'✓ Signed in':($slot['who']?'Sign in':'Open')).'</b></button>';
-            if (!$done) {
-                echo '<details><summary>'.($slot['who']?'Fill in for '.esc_html($name):'Fill in here').'</summary>';
-                hidden('replacement','');
-                echo '<label>Find your name<input type="search" autocomplete="off" placeholder="Type first or last name"></label>';
-                echo '<div class="matches" aria-live="polite"></div></details>';
-            }
+            echo '<button class="tile" '.($done?'type="button" aria-expanded="false"':(!$slot['who']?'disabled':'')).'><span>'.esc_html($name).'</span><b>'.($done?'✓ Signed in':($slot['who']?'Sign in':'Open')).'</b></button>';
+            echo '<details><summary>'.($done?'Correct sign-in':($slot['who']?'Fill in for '.esc_html($name):'Fill in here')).'</summary>';
+            echo '<button type="button" class="cover" data-undo '.($done?'':'hidden').'>Undo sign-in</button>';
+            hidden('replacement','');
+            echo '<label><span>'.($done?'Choose a replacement':'Find your name').'</span><input type="search" autocomplete="off" placeholder="Type first or last name"></label>';
+            echo '<div class="matches" aria-live="polite"></div></details>';
             echo '</form>';
         }
         echo '</div>';
@@ -225,7 +251,9 @@ add_action('template_redirect',function(){
         try {
             $index=field('slot');
             require_valid(ctype_digit($index));
-            record_arrival($key,(int)$index,absint(field('person')),absint(field('replacement',false)));
+            $replacement=field('replacement',false);
+            require_valid($replacement==='' || (ctype_digit($replacement) && (int)$replacement>0));
+            record_arrival($key,(int)$index,absint(field('person')),(int)$replacement,field('correct_arrival',false));
             wp_safe_redirect(kiosk_url($key),303);
             exit;
         } catch (\InvalidArgumentException $ex) {
@@ -238,8 +266,8 @@ add_action('template_redirect',function(){
     <!doctype html><html <?php language_attributes(); ?>><head>
     <meta charset="<?php bloginfo('charset'); ?>"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Serviam · Minister sign-in</title>
-    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('checkin.css',__FILE__)); ?>?v=1.126">
-    <script defer src="<?php echo esc_url(plugins_url('checkin.js',__FILE__)); ?>?v=1.126"></script>
+    <link rel="stylesheet" href="<?php echo esc_url(plugins_url('checkin.css',__FILE__)); ?>?v=<?php echo filemtime(__DIR__.'/checkin.css'); ?>">
+    <script defer src="<?php echo esc_url(plugins_url('checkin.js',__FILE__)); ?>?v=<?php echo filemtime(__DIR__.'/checkin.js'); ?>"></script>
     </head><body data-mode="<?php echo $demo?'demo':'live'; ?>">
     <header><?php echo serviam_brand($demo?read_state()[0]:$state); ?>
     <a href="<?php echo esc_url(kiosk_url('',$demo)); ?>">All services</a></header>

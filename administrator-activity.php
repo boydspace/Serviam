@@ -43,7 +43,7 @@ function audit_change($before,$state,$op) {
     $category=match($op) {
         'headcount'=>'schedule',
         'count_import','undo_count_import'=>'schedule',
-        'restore_version','draft','publish','assign','staff','cancel','clear_service','clear','fill','annual_mode','generate','create_plan','delete_schedule','ungroup','apply_rules','save_rule','remove_rule','undo_arrival','leader_create','leader_publish'=>'schedule',
+        'restore_version','draft','publish','assign','staff','cancel','clear_service','clear','fill','annual_mode','generate','create_plan','delete_schedule','ungroup','apply_rules','save_rule','remove_rule','undo_arrival','admin_request_sub','leader_create','leader_publish'=>'schedule',
         'reverse_renewal','approve_renewal','deny_renewal','people','save_family','delete_family','save_family_dates','leader_add_member','leader_remove_member','leader_request_member','review_member','restore_contact','import'=>'people',
         'account','provision_accounts','link_my_profile','family_access','resend_welcome','reset_tablets'=>'access',
         'bulletin','email','admin_mail','leader_mail','leader_email','save_message','coverage_settings','ack_reminder','availability_campaign','resend_gap','gap_settings','digest_frequency','invite_ministry','close_signup','start_sub','retry_delivery','communications','test_message','test_twilio'=>'messages',

@@ -149,6 +149,7 @@ function render_editor($state,$events,$from,$to,$requested=null) {
     $first=$vacancy=null;
     $number=0;
     $indices=array_flip(array_keys($events));
+    $canRequest=management_allowed($state,'admin_request_sub');
     foreach ($days[$focus]['events'] as $key=>$event) {
         $service=$state['services'][$event['service']]['name'];
         $time=clock_time($event['start']);
@@ -190,6 +191,16 @@ function render_editor($state,$events,$from,$to,$requested=null) {
                 echo '</div>';
             }
             if (!empty($slot['request'])) echo '<p>Substitute requested</p>';
+            elseif ($canRequest && $live && $who && empty($slot['arrival']) && upcoming($event)) {
+                echo '<div class="arrival">';
+                form('admin_request_sub','Request a substitute for '.$name.' ('.$label.') at '.$service.' on '.$focus.' at '.$time.'? Eligible ministers will be notified according to your email settings.');
+                hidden('event',$key);
+                hidden('slot',$i);
+                hidden('person',$who);
+                hidden('focus_date',$focus);
+                finish('Request a substitute');
+                echo '</div>';
+            }
             echo '</div>';
         }
         if ($live) {

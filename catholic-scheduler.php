@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.133.1
+ * Version: 1.134.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -468,19 +468,17 @@ function update_roster(&$state, $op, $from, $to) {
         return $sent.' of '.count($recipients).' messages accepted by WordPress. Delivery is unconfirmed.';
     }
     require_valid($keys, 'No services in this range.');
+    if ($op==='admin_request_sub') {
+        $key=field('event');
+        require_valid(in_array($key,$keys,true) && ctype_digit(field('slot')));
+        request_substitute($state,$key,(int)field('slot'),absint(field('person')));
+        return 'Substitute requested. The original minister stays assigned until someone covers. Check Messages for email status.';
+    }
     if ($op==='undo_arrival') {
         $key=field('event');
         $index=absint(field('slot'));
         require_valid(in_array($key,$keys,true) && isset($events[$key]['slots'][$index]['arrival']));
-        $entry=&$events[$key]['slots'][$index];
-        if (isset($entry['original'])) {
-            if ($entry['original']) {
-                [$busy]=workload($state);
-                require_valid(can_cover($state,$entry['original'],$key,$index,$busy),'Original minister is no longer available. Reopen the schedule and reassign manually.');
-            }
-            $entry['who']=$entry['original'];
-        }
-        unset($entry['arrival'],$entry['original']);
+        undo_checkin($state,$key,$index);
         return 'Sign-in removed.';
     }
     if ($op === 'fill') return fill($state,$keys).' positions filled. Review remaining openings.';
@@ -664,7 +662,11 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
             $message.=' '.notify_member_decision($state,$request,field('decision'));
         }
         if (in_array($op,['assign','publish','draft','cancel','fill','clear','apply_rules','create_plan'],true)) leader_activity($before,$state,$op);
-        if ($op==='start_sub') notify_sub_request($state,$before,field('event'),absint(field('slot')));
+        if ($op==='admin_request_sub') {
+            administrator_activity($before,$state,'request');
+            leader_activity($before,$state,'request');
+        }
+        if (in_array($op,['start_sub','admin_request_sub'],true)) notify_sub_request($state,$before,field('event'),absint(field('slot')));
         if ($op==='invite_ministry') $message=send_invitation($state,field('event'),absint(field('role')),$invitation);
         if ($op==='restore') update_option('parish_tablet_version',wp_generate_uuid4(),false);
         $destination=$op==='resend_gap'?url('dashboard').'#sv-gap-history':url(field('tab'));

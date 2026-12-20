@@ -37,6 +37,9 @@ dialog form { display:flex;gap:12px;flex-wrap:wrap }
 dialog button { min-height:56px;flex:auto }
 dialog button:first-child { color:#203451;background:#e8ecf7 }
 main form .tile {height:auto}
+main .tile[aria-expanded] {background:#e8ecf7;color:#302b80}
+main [data-undo][hidden] {display:none}
+main [data-undo].cover {color:#9a251d;background:white;border:1px solid currentColor;padding:12px;margin-bottom:12px}
 main details {padding:0 12px 12px;background:#fff;border-radius:12px}
 main summary {padding:14px 0;color:#433da1;cursor:pointer;font-weight:600}
 main input[type=search],.cover {display:block;width:100%;padding:12px;margin-top:8px;font-size:17px;border-radius:10px;border:1px solid #bdc8da}

@@ -84,30 +84,42 @@ document.querySelectorAll('main form').forEach(form => {
     const results = form.querySelector('.matches');
     const replacement = form.elements.namedItem('replacement');
     const details = form.querySelector('details');
-    const name = form.querySelector('.tile span').textContent;
+    const tile = form.querySelector('.tile');
+    const undo = form.querySelector('[data-undo]');
+    const initial = tile.querySelector('span').textContent;
+    const vacant = tile.disabled;
+    tile.addEventListener('click', () => {
+        if (!undo.hidden) details.open = !details.open;
+    });
+    undo.addEventListener('click', () => confirmPerson(null));
     let timer, request;
     function confirmPerson(person) {
         replacement.value = person?.id || '';
         pending = {form, person};
         dialog.returnValue = 'cancel';
-        dialog.querySelector('h2').textContent = person
+        const name = tile.querySelector('span').textContent;
+        dialog.querySelector('[value=yes]').textContent = undo.hidden ? 'Yes, sign me in' : person ? 'Replace minister' : 'Undo sign-in';
+        dialog.querySelector('h2').textContent = !undo.hidden
+            ? (person ? 'Replace ' + name + ' with ' + person.label + '?' : 'Undo sign-in for ' + name + '?')
+            : person
             ? 'Sign in as ' + person.label + ' for ' + name + '?'
             : 'Sign in as ' + name + '?';
         dialog.showModal();
     }
     form.addEventListener('submit', event => {
         event.preventDefault();
-        if (document.activeElement !== search) confirmPerson(null);
+        if (undo.hidden && document.activeElement !== search) confirmPerson(null);
     });
     search.addEventListener('keydown', event => {
         if (event.key === 'Enter') event.preventDefault();
     });
     details.addEventListener('toggle', () => {
+        if (!undo.hidden) tile.setAttribute('aria-expanded', String(details.open));
         if (details.open) {
             document.querySelectorAll('main details[open]').forEach(other => {
                 if (other !== details) other.open = false;
             });
-            search.focus();
+            if (undo.hidden) search.focus();
         } else {
             clearTimeout(timer);
             request?.abort();
@@ -149,6 +161,26 @@ document.querySelectorAll('main form').forEach(form => {
             }
         }, 220);
     });
+    form.practice = person => {
+        const correcting = !undo.hidden;
+        const removing = correcting && !person;
+        if (form.dataset.used) used.delete(form.dataset.used);
+        form.dataset.used = person ? form.dataset.role + ':' + person.id : '';
+        if (person) used.add(form.dataset.used);
+        details.open = false;
+        undo.hidden = removing;
+        tile.type = removing ? 'submit' : 'button';
+        tile.disabled = removing && vacant;
+        if (removing) tile.removeAttribute('aria-expanded');
+        else tile.setAttribute('aria-expanded','false');
+        tile.querySelector('span').textContent = person?.name || initial;
+        tile.querySelector('b').textContent = removing ? (vacant ? 'Open' : 'Sign in') : '✓ Signed in';
+        details.querySelector('summary').textContent = removing ? (vacant ? 'Fill in here' : 'Fill in for ' + initial) : 'Correct sign-in';
+        details.querySelector('label span').textContent = removing ? 'Find your name' : 'Choose a replacement';
+        const bar = document.querySelector('progress');
+        bar.value += removing ? -1 : correcting ? 0 : 1;
+        document.getElementById('count').textContent = bar.value;
+    };
 });
 dialog.addEventListener('close', () => {
     if (!pending) return;
@@ -161,15 +193,7 @@ dialog.addEventListener('close', () => {
         form.submit();
         return;
     }
-    if (person) {
-        button.querySelector('span').textContent = person.name;
-        used.add(form.dataset.role + ':' + person.id);
-    }
-    form.querySelector('details')?.remove();
-    button.querySelector('b').textContent = '✓ Signed in';
-    const bar = document.querySelector('progress');
-    bar.value += 1;
-    document.getElementById('count').textContent = bar.value;
+    form.practice(person);
 });
 if (live) {
     setInterval(() => {

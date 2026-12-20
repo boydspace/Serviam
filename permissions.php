@@ -102,7 +102,7 @@ function management_allowed($state,$op) {
     $tabs=management_tabs($state,true);
     $required=match($op) {
         'restore_version','create_plan','annual_mode','apply_rules','ungroup','delete_schedule','generate','undo_arrival','fill',
-        'emergency_cancel','retry_emergency','sign_in_sheet',
+        'emergency_cancel','retry_emergency','sign_in_sheet','admin_request_sub',
         'assign','cancel','review_schedule','publish','draft','clear','clear_service','pdf'=>'schedule',
         'save_rule','toggle_rule','remove_rule'=>'rules',
         'sign_in_sheets','attendance_pdf','headcount','count_template','count_import','undo_count_import'=>'attendance',
