@@ -237,11 +237,11 @@ function minister_form($state,$id) {
     echo '<div class="minister-contact">';
     input('First name','first_name',$v['first_name']??'','text',!$legacy);
     input('Last name','last_name',$v['last_name']??'','text',!$legacy);
-    input('Email (optional)','email',$v['email']??'','email');
+    input('Email','email',$v['email']??'','email',true);
     input('Phone · 10 digits or +country code (optional)','phone',$v['phone']??'','tel');
     echo '</div>';
     if ($id && isset(management_tabs($state,true)['people'])) minister_contact_history($v,restore_login_key($state,$id));
-    echo '<p>Active ministers with a unique email receive a Serviam login and temporary password automatically. Verify the email and phone before saving. Shared contacts require review in Accounts.</p>';
+    echo '<p>New active ministers with a unique email receive a login and temporary password. Email changes also update personal sign-in details. Manage shared logins in Families.</p>';
     echo '<label><input type="checkbox" name="sms_opt_in" '.checked(!empty($v['phone']) && ($v['sms_opt_in']??'')===$v['phone'],true,false).'> This minister opted in to assignment reminder texts at this number</label>';
     if (!empty($v['sms_history'])) {
         echo '<details><summary>Text consent history</summary>';
@@ -360,10 +360,12 @@ foreach (['wp_ajax_serviam_ministers','wp_ajax_nopriv_serviam_ministers'] as $ho
             if ($op==='people' && $id && isset($_POST['family_edges'])) save_minister_edges($state,$id);
             update_roster($state,$op,$from,$from);
             if ($op==='people') $name=$state['people'][$id?:$state['next']-1]['name'];
-            $welcome=$op==='people'?sync_minister_accounts($state,$before):[];
+            $resend=0;
+            $welcome=$op==='people'?prepare_profile_logins($state,$before,$id,$resend):[];
             persist($state,$raw);
-            $revision=hash('sha256',serialize($state));
             $message=$name.($op==='remove'?' removed.':($id?' updated.':' added.'));
+            if ($resend) $message.=send_updated_welcome($state,$resend);
+            $revision=hash('sha256',serialize($state));
             if ($welcome) $message.=send_welcomes($state,$welcome);
         }
         ob_start();

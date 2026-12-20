@@ -257,6 +257,7 @@
             body.set('op','remove');
             body.set('type','people');
         }
+        if (!remove && !restore && body.get('op')==='people' && !await confirmMinisterEmail(form,body,'email')) return;
         saving = true;
         box.setAttribute('aria-busy','true');
         const controls = box.querySelectorAll('button:enabled,input:enabled,select:enabled');

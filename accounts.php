@@ -23,7 +23,7 @@ function account_screen($state) {
         $unlinked=array_diff_key($state['people'],$linked);
         $missing=count(array_filter($unlinked,fn($p)=>$p['email'] || $p['phone']));
         if (count($unlinked)>$missing) echo '<p>'.(count($unlinked)-$missing).' profiles need an email or mobile number before setup.</p>';
-        echo '<p>New ministers get accounts automatically. Saving an account manually puts its sign-in contacts under administrator control.</p>';
+        echo '<p>Personal logins use the minister’s email address. Manage shared family logins in Families.</p>';
         if ($missing) {
             form('provision_accounts','Create missing Serviam accounts and send temporary passwords to eligible ministers now?');
             finish('Set up '.$missing.' missing accounts & send invitations',true);
@@ -112,7 +112,8 @@ function account_screen($state) {
     echo '</div><div data-panel="signin"><div class="sa-grid">';
     input('Username','login',$a['login']??'','text',true);
     echo '<label class="sa-enabled"><input type="checkbox" name="enabled" '.checked($a['active']??true,true,false).'> Enable portal access</label>';
-    input('Sign-in email','code_email',$a['code_email']??'','email');
+    if ($primary) echo '<span hidden data-personal-login></span>';
+    input('Sign-in email','code_email',$a['code_email']??'','email',true);
     input('Mobile number','code_phone',$a['code_phone']??'','tel');
     echo '</div><p>Use contact details that belong to this account holder.'.(sms_enabled()?'':' Text sign-in is off.').'</p>';
     echo '<details><summary>'.(empty($a['hash'])?'Set a password':'Change or remove password').'</summary><label>New password <input type="password" autocomplete="new-password" minlength="12" maxlength="72" name="portal_password"></label><p>Use 12–72 characters or leave blank to keep the current password.</p>';
@@ -215,9 +216,22 @@ function save_account(&$state) {
     require_valid(current_user_can('manage_options') || (!$admin_tabs && empty($accounts[$id]['admin_tabs'])),'Only WordPress administrators can manage Serviam administrators.');
     require_valid(!$admin_tabs || !$people || (count($people)===1 && !empty($state['people'][$people[0]]['active'])),'Use a personal login with one active minister or no profile for administration.');
     require_valid(!$active || $people || $roles || $admin_tabs,'Select a minister profile, coordinator ministry or administrative section, or disable the account.');
-    $code_email=strtolower(field('code_email',false));
+    $profileEmail=count($people)===1?strtolower(trim($state['people'][$people[0]]['email'])):'';
+    $code_email=isset($_POST['code_email'])?strtolower(field('code_email',false)):($profileEmail?:($accounts[$id]['code_email']??''));
     $code_phone=checked_phone(field('code_phone',false));
-    require_valid(!$code_email || is_email($code_email),'Check the sign-in email.');
+    $personal=count($people)===1 && $id && $accounts[$id]['people']===$people;
+    if ($personal && $code_email!==($accounts[$id]['code_email']??'')) {
+        $person=$people[0];
+        require_valid(restore_login_key($state,$person)===$id,'Review shared logins and minister permissions before changing this email.');
+        $code_email=validated_contact($state,$id,$person,'email',$code_email);
+    }
+    require_valid(is_email($code_email),'Enter a valid sign-in email.');
+    if (count($people)===1) {
+        if (!$personal || $code_email===($accounts[$id]['code_email']??'')) {
+            require_valid($profileEmail===$code_email,'Use the minister profile email for this login. Review the profile before linking it.');
+        }
+        if (is_email($login)) $login=$code_email;
+    }
     foreach ($accounts as $key=>$other) {
         if ($key===$id) continue;
         require_valid($other['login']!==$login,'Username already in use.');
@@ -241,6 +255,12 @@ function save_account(&$state) {
         }
     }
     $key=$id?:$state['next']++;
+    if ($personal && $code_email!==($accounts[$id]['code_email']??'')) {
+        $profile=&$state['people'][$people[0]];
+        record_contact_change($profile,'email',$profile['email'],$code_email,'administrator',$accounts[$id]['code_email']??'');
+        $profile['email']=$code_email;
+        unset($profile);
+    }
     $state['accounts'][$key]=compact('login','active','people','roles','hash','version','code_email','code_phone','leader_access','admin_tabs','view_tabs');
     $state['accounts'][$key]+=$scopes;
     if (!$id || $people!==$accounts[$id]['people']) $state['accounts'][$key]['tracking_id']=wp_generate_uuid4();
@@ -252,6 +272,10 @@ function save_account(&$state) {
         $state['accounts'][$id]+=array_intersect_key($accounts[$id],['family_profiles'=>true,'access_family'=>true]);
     }
     if ($id && $password==='' && $hash && isset($accounts[$id]['temporary_until'])) $state['accounts'][$id]['temporary_until']=$accounts[$id]['temporary_until'];
+    if ($personal && !$active && !empty($accounts[$id]['restore_invite'])) $state['accounts'][$id]['restore_invite']=true;
+    if ($personal && $code_email!==($accounts[$id]['code_email']??'') && isset($state['accounts'][$id]['temporary_until'])) {
+        $state['accounts'][$id]['temporary_until']=time();
+    }
     return 'Portal account saved.';
 }
 

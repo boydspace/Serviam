@@ -8,7 +8,7 @@ function member_request_form($state,$role) {
     hidden('role',$role);
     input('First name','first_name','','text',true);
     input('Last name','last_name','','text',true);
-    input('Email (optional)','email','','email');
+    input('Email','email','','email',true);
     input('Phone (optional)','phone','','tel');
     finish('Submit for approval');
     echo '</details>';
@@ -78,8 +78,8 @@ function request_new_member(&$state,$raw,$role) {
     $first_name=field('first_name');
     $last_name=field('last_name');
     $name=$first_name.' '.$last_name;
-    $email=field('email',false);
-    require_valid(!$email || is_email($email),'Check the email address.');
+    $email=strtolower(field('email'));
+    require_valid(is_email($email),'Enter a valid email address.');
     $phone=checked_phone(field('phone',false));
     $request=compact('first_name','last_name','name','email','phone','role','leader')+['submitted'=>time()];
     $matches=member_matches($state,$request);

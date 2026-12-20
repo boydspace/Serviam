@@ -2,6 +2,52 @@
 namespace ParishRoster;
 defined('ABSPATH') || exit;
 
+function review_updated_welcome($state,$key) {
+    require_valid(!communications_paused(),'Sending is paused. Choose Save without email instead.');
+    require_valid($key && isset(welcome_candidates($state)[$key]),'This login cannot receive a welcome email. Check portal access and shared contacts, or save without email.');
+    return $key;
+}
+
+function prepare_profile_logins(&$state,$before,$id,&$resend) {
+    if (!$id || !isset($before['people'][$id]) || !strcasecmp($before['people'][$id]['email'],$state['people'][$id]['email'])) {
+        return sync_minister_accounts($state,$before);
+    }
+    require_valid(management_allowed($state,'account'),'An administrator with account access must change a minister’s sign-in email.');
+    $email=$state['people'][$id]['email'];
+    $key=restore_login_key($before,$id);
+    foreach ($before['accounts']??[] as $account) {
+        if (!in_array($id,$account['holders']??$account['people'],true)) continue;
+        require_valid($key,'Review shared or protected logins in Families or Portal accounts before changing this email.');
+    }
+    if ($key) {
+        validated_contact($before,$key,$id,'email',$email);
+        $a=&$state['accounts'][$key];
+        if (is_email($a['login']) || isset($a['automatic'])) $a['login']=$email;
+        $a['code_email']=$email;
+        $a['version']=wp_generate_uuid4();
+        if (isset($a['temporary_until'])) $a['temporary_until']=time();
+        unset($a);
+    }
+    $welcome=sync_minister_accounts($state,$before);
+    // Existing profiles receive credentials only after an explicit choice.
+    unset($welcome[$id]);
+    if (!$key && ($created=restore_login_key($state,$id)) && isset($state['accounts'][$created]['temporary_until'])) {
+        $state['accounts'][$created]['temporary_until']=time();
+    }
+    if (field('email_action',false)==='welcome') {
+        $resend=review_updated_welcome($state,restore_login_key($state,$id));
+    }
+    return $welcome;
+}
+
+function send_updated_welcome(&$state,$key) {
+    $mode=welcome_candidates($state)[$key]['mode']??null;
+    if (!$mode || communications_paused()) return ' Email address saved. Welcome email not sent. Review Portal accounts.';
+    return resend_welcome($state,serialize($state),$key,$mode)
+        ?' Welcome email accepted for delivery. The temporary password expires in 48 hours.'
+        :' Email address saved. Welcome email rejected. Retry from Portal accounts.';
+}
+
 // Prepare credentials in the same revision as the profile. Only the caller holds plaintext until delivery.
 function sync_minister_accounts(&$state,$before,$includeExisting=false) {
     $state['accounts']??=[];

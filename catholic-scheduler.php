@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.140.0
+ * Version: 1.141.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -339,8 +339,8 @@ function update_roster(&$state, $op, $from, $to) {
             }
             $state['services'][$id] = $record;
         } else {
-            $email = field('email', false);
-            require_valid(!$email || is_email($email), 'Check the email address.');
+            $email = strtolower(field('email', false));
+            require_valid(is_email($email), 'Enter a valid email address.');
             $phone = checked_phone(field('phone',false));
             $family = $people[$id]['family']??'';
             $active = isset($_POST['active']);
@@ -664,8 +664,15 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
             if (empty($_POST['confirm_rules'])) wp_send_json_success($message);
             $message=count($message['applied']).' pre-assignments applied. '.count($message['skipped']).' skipped.';
         }
-        $welcome=in_array($op,['people','review_member','import','provision_accounts'],true)
+        $resend=0;
+        $welcome=in_array($op,['review_member','import','provision_accounts'],true)
             ?sync_minister_accounts($state,$before,$op==='provision_accounts'):[];
+        if ($op==='people') $welcome=prepare_profile_logins($state,$before,absint(field('id',false)),$resend);
+        if ($op==='account' && field('email_action',false)==='welcome') {
+            $key=absint(field('id'));
+            require_valid(($before['accounts'][$key]['code_email']??'')!==($state['accounts'][$key]['code_email']??''),'Sign-in email unchanged.');
+            $resend=review_updated_welcome($state,$key);
+        }
         if ($op==='invite_ministry') $state['events'][field('event')]['invites'][absint(field('role'))]['draft']=$invitation;
         if ($op==='publish') save_with_rotation_notices($state,$raw,$drafts);
         elseif ($op==='restore') $message.=persist_restore($state,$raw,$before,$destinationKey);
@@ -689,6 +696,7 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
             leader_activity($before,$state,'staff');
         }
         if ($changes) $message.=email_schedule_changes($op==='publish'?$state:$before,$changes);
+        if ($resend) $message.=send_updated_welcome($state,$resend);
         if ($welcome) $message.=send_welcomes($state,$welcome);
         if ($op==='review_member') {
             $request=$before['member_requests'][absint(field('request_id'))];

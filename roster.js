@@ -41,6 +41,12 @@ window.serviamAdminHelp(document);
 
 document.querySelectorAll('.sv-account').forEach(root => {
     const form = root.querySelector('form');
+    const username=form.elements.namedItem('login');
+    const email=form.elements.namedItem('code_email');
+    if (form.querySelector('[data-personal-login]') && username?.value.includes('@')) {
+        username.readOnly=true;
+        email.addEventListener('input',()=>{username.value=email.value;});
+    }
     const tabs = root.querySelectorAll('[data-page]');
     const show = name => {
         tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.page === name)));
@@ -208,7 +214,18 @@ document.addEventListener('change', event => {
     });
 });
 
-function parishDialog(title, message, confirmLabel, report=null, body=null) {
+async function confirmMinisterEmail(form,body,field) {
+    const input=form.elements.namedItem(field);
+    if (!input || !Number(body.get('id')) || input.value.trim().toLowerCase()===input.defaultValue.trim().toLowerCase()) return true;
+    const choice=await parishDialog('Update email and login?',
+        'Save '+input.value.trim()+' as the minister’s contact and sign-in email. Existing sessions and temporary passwords will expire. Sending a welcome email replaces the password with a new 48-hour temporary password.',
+        'Save and send welcome email',null,null,'Save without email');
+    if (!choice) return false;
+    body.set('email_action',choice==='save'?'sync':'welcome');
+    return true;
+}
+
+function parishDialog(title, message, confirmLabel, report=null, body=null, alternate=null) {
     return new Promise(resolve => {
         const box = document.createElement('dialog');
         box.className = 'parish-dialog';
@@ -238,11 +255,12 @@ function parishDialog(title, message, confirmLabel, report=null, body=null) {
             box.append(btn);
         }
         button(confirmLabel ? 'Cancel' : 'Close','');
+        if (alternate) button(alternate,'save');
         if (confirmLabel) button(confirmLabel,'yes');
         function finish() {
             box.onclose = null;
             box.remove();
-            resolve(box.returnValue === 'yes');
+            resolve(alternate && box.returnValue==='save'?'save':box.returnValue === 'yes');
         }
         box.onclose = finish;
         document.body.append(box);
@@ -364,6 +382,8 @@ document.addEventListener('submit', async event => {
         }
     }
     const body = new FormData(form,event.submitter);
+    if (body.get('op')==='account' && form.querySelector('[data-personal-login]') &&
+        !await confirmMinisterEmail(form,body,'code_email')) return;
     if (body.get('op')==='backup' && body.get('backup_password')!==body.get('repeat_password')) {
         await parishDialog('Check the password','The backup passwords do not match.');
         return;
