@@ -177,10 +177,11 @@ function family_matches($state,$event,$members,$busy,$counts,$first) {
     }
     return array_flip($placed);
 }
-function team_reservations($rules,$date) {
+function team_reservations($rules,$date,$service) {
     $members=[];
     foreach ($rules as $rule) {
         if (!isset($rule['team']) || !$rule['active']) continue;
+        if ($rule['pattern']==='rotation' && !matches_rule($rule,$service,$date)) continue;
         if (($rule['start'] && $date<$rule['start']) || ($rule['end'] && $date>$rule['end'])) continue;
         foreach ($rule['members'] as $member) $members[$rule['role']][$member]=$rule['team'];
     }
@@ -205,7 +206,7 @@ function fill(&$state, $keys) {
         $event = $state['events'][$key];
         $event['annual_default']=$state['annual_default']??0;
         if ($event['live'] || !empty($event['signup'])) continue;
-        $teamOnly[$key]=team_reservations($reserved[$event['service']]??[],$event['date']);
+        $teamOnly[$key]=team_reservations($reserved[$event['service']]??[],$event['date'],$state['services'][$event['service']]);
         foreach ($event['slots'] as $existing) {
             $who=$existing['who'];
             $family=$state['people'][$who]['family']??'';

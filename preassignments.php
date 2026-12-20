@@ -100,8 +100,10 @@ function change_rule(&$state,$op) {
     if ($end!=='') day($end);
     require_valid(!$end || !$start || $start<=$end,'The end date must be on or after the start date.');
     $weeks=[];
-    if ($pattern==='ordinal') {
-        $weeks=array_values(array_intersect(array_keys(ORDINALS),(array)($_POST['weeks']??[])));
+    if ($pattern==='ordinal' || ($pattern==='rotation' && isset($_POST['rotation_weeks']))) {
+        $selected=$_POST[$pattern==='rotation'?'rotation_weeks':'weeks']??[];
+        require_valid(is_array($selected) && count(array_filter($selected,'is_scalar'))===count($selected));
+        $weeks=array_values(array_intersect(array_keys(ORDINALS),$selected));
         require_valid($weeks,'Select at least one week of the month.');
     }
     if ($pattern==='fortnight') {
@@ -135,9 +137,11 @@ function change_rule(&$state,$op) {
 
 function matches_rule($rule,$service,$date) {
     if (!$rule['active'] || ($rule['start'] && $date<$rule['start']) || ($rule['end'] && $date>$rule['end'])) return false;
-    if (in_array($rule['pattern'],['all','rotation'],true)) return true;
+    $kind=$rule['pattern'];
+    if ($kind==='rotation') $kind=empty($rule['weeks'])?'all':'ordinal';
+    if ($kind==='all') return true;
     $d=day($date);
-    return matches_recurrence(['kind'=>$rule['pattern'],'day'=>(int)$d->format('w'),
+    return matches_recurrence(['kind'=>$kind,'day'=>(int)$d->format('w'),
         'anchor'=>$rule['start'],'weeks'=>$rule['weeks'],'sunday_weekend'=>$service['sunday_weekend']??false],$d);
 }
 
@@ -233,9 +237,14 @@ function apply_rules(&$state,$keys,$reapply=false,$onlyRole=null) {
         $event['annual_default']=$state['annual_default']??0;
         if ($event['live'] || !empty($event['signup'])) continue;
         $date=$event['date'];
-        $reserved=team_reservations($byService[$event['service']]??[],$date);
-        $turns=[];
+        $reserved=team_reservations($byService[$event['service']]??[],$date,$state['services'][$event['service']]);
+        $turns=$offWeeks=[];
         foreach ($byService[$event['service']]??[] as $rule) {
+            if (isset($rule['rotationId']) && !empty($rule['weeks']) && !isset($rule['turns'][$date])
+                && (!$rule['start'] || $date>=$rule['start']) && (!$rule['end'] || $date<=$rule['end'])) {
+                $offWeeks[$rule['role']]=$rule['rotationId'];
+                continue;
+            }
             if (!isset($rule['teams'])) {
                 $turns[]=$rule;
                 continue;
@@ -264,6 +273,8 @@ function apply_rules(&$state,$keys,$reapply=false,$onlyRole=null) {
             $automatic=null;
             $text=event_title($state,$event).' · '.$state['roles'][$role].' · '.(isset($rule['teamLabel'])?$rule['teamLabel'].' · ':'').$p['name'];
             $matching=false;
+            // Keep a missed fixed turn on a rotation's off-week open for volunteers.
+            $openingId=$rule['rotationId']??($rule['pattern']==='ordinal'?($offWeeks[$role]??null):null);
             foreach ($state['events'][$key]['slots'] as $i=>$slot) {
                 if ($slot['role']!==$role) continue;
                 $matching=true;
@@ -281,7 +292,7 @@ function apply_rules(&$state,$keys,$reapply=false,$onlyRole=null) {
                     continue 2;
                 }
                 if (!empty($slot['rotation_open'])) {
-                    if ($slot['rotation_open']===($rule['rotationId']??null) && !$slot['who'] && !isset($claimed[$i])) $target=$i;
+                    if ($slot['rotation_open']===$openingId && !$slot['who'] && !isset($claimed[$i])) $target=$i;
                     continue;
                 }
                 if (!$slot['who']) $target??=$i;
@@ -292,10 +303,10 @@ function apply_rules(&$state,$keys,$reapply=false,$onlyRole=null) {
             if ($target===null) {
                 $skipped[]=$text.' — All positions filled';
             } elseif (!eligible_for_service($state,$p,$event,$role,$busy[$id][$date]??[])) {
-                if (isset($rule['rotationId']) && !$state['events'][$key]['slots'][$target]['who']) {
+                if ($openingId && !$state['events'][$key]['slots'][$target]['who']) {
                     $newOpening=empty($state['events'][$key]['slots'][$target]['rotation_open']);
                     $claimed[$target]=true;
-                    $state['events'][$key]['slots'][$target]['rotation_open']=$rule['rotationId'];
+                    $state['events'][$key]['slots'][$target]['rotation_open']=$openingId;
                     if ($reapply && $newOpening) $applied[]=$text.' — Cannot serve. Reserve opening for volunteers after publication';
                     else $skipped[]=$text.' — Cannot serve. Open for volunteers after publication';
                 } else $skipped[]=$text.' — Unavailable, ineligible or already scheduled';
@@ -373,8 +384,11 @@ function rule_screen($state) {
         }
         echo '</ol><button type="button" class="button" data-add>Add minister</button>
             <p>Create schedules in date order. If a minister cannot serve, their empty position stays open for qualified volunteers after publication. Later turns stay in order.</p></fieldset>';
+        echo '<div class="months" data-rotation-weeks hidden>';
+        checks('Weeks included in the rotation','rotation_weeks',ORDINALS,($rule['pattern']??'')==='rotation'?$rule['weeks']:[]);
+        echo '<p>Leave all unchecked to rotate every visit. To reserve the second Sunday for a separate pre-assignment, select First, Third, Fourth and Fifth. Skipped dates do not use a turn.</p></div>';
         echo '<div class="months" data-rule-weeks>';
-        checks('Which occurrences of the weekday?','weeks',ORDINALS,$rule['weeks']??[]);
+        checks('Which occurrences of the weekday?','weeks',ORDINALS,($rule['pattern']??'')==='ordinal'?$rule['weeks']:[]);
         echo '<p>For first and third Sundays, choose a Sunday service and check First and Third.</p></div>';
         input('Start date · required for rotations and every other week','rule_from',$rule['start']??'','date');
         input('End date · optional','rule_to',$rule['end']??'','date');
@@ -388,6 +402,7 @@ function rule_screen($state) {
     foreach ($rules as $key=>$r) {
         $pattern=$r['pattern']==='ordinal'?implode(' + ',array_intersect_key(ORDINALS,array_flip($r['weeks']))).' each month':RULE_PATTERNS[$r['pattern']];
         if (isset($r['teams'])) $pattern='Team rotation';
+        if ($r['pattern']==='rotation' && !empty($r['weeks'])) $pattern.=' · '.implode(' + ',array_intersect_key(ORDINALS,array_flip($r['weeks']))).' each month';
         $window=($r['start']?' · From '.$r['start']:'').($r['end']?' · Through '.$r['end']:'');
         echo '<article><a href="'.esc_url(add_query_arg('edit',$key,url('rules'))).'">'.esc_html(rule_names($state['people'],$r).' · '.$state['roles'][$r['role']]).'</a>'.($r['active']?'':' <strong>Paused</strong>');
         echo '<p>'.esc_html(service_label($state['services'][$r['service']])).'<br>'.esc_html($pattern.$window).'</p><div class="actions">';

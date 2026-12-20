@@ -520,6 +520,7 @@ if (ruleOptions) {
             : 'No eligible ministers. Check ministry qualifications and service preferences.';
         filter(fields.person, allowed);
         ruleOptions.closest('form').querySelector('[data-rule-weeks]').hidden = fields.pattern.value !== 'ordinal';
+        ruleOptions.closest('form').querySelector('[data-rotation-weeks]').hidden = fields.pattern.value !== 'rotation';
         const together = fields.unit.value === 'team';
         const turn = fields.pattern.querySelector('option[value="rotation"]');
         turn.textContent = together ? 'Team rotation' : 'Minister rotation';
