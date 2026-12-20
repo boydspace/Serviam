@@ -161,6 +161,12 @@ function minister_login_links($state) {
 
 function minister_rows($state) {
     $links=minister_login_links($state);
+    $history=get_option(TEXT_INVITE_HISTORY,[]);
+    $legacy=previous_invitation_addresses();
+    $eligible=[];
+    if (management_allowed($state,'invite_texts')) {
+        foreach (text_invitation_audience($state) as $members) $eligible+=$members;
+    }
     $rows=$state['people'];
     uasort($rows,__NAMESPACE__.'\compare_ministers');
     $groups=family_groups($rows);
@@ -178,7 +184,13 @@ function minister_rows($state) {
         foreach (DIRECTORY_NOTICES as $type=>$label) {
             echo '<span>'.esc_html($label).' <strong>'.esc_html(NOTICE_CHANNELS[$modes[$type]]).'</strong></span>';
         }
-        echo '</details></div><div>'.esc_html(implode(' · ',$labels));
+        echo '</details>';
+        $stamp=$history[$id]??0;
+        $previous=$legacy[strtolower(trim($p['email']))]??0;
+        $label=$stamp?'Last invitation':($previous?'Last invitation to this email':'No invitation recorded');
+        echo '<span>'.esc_html($label.(($stamp || $previous)?' · '.wp_date('M j, Y · g:i a T',$stamp?:$previous):'')).'</span>';
+        if (isset($eligible[$id])) echo '<button type="button" class="button-link" data-invite-person="'.(int)$id.'" aria-label="'.esc_attr('Send text opt-in invitation to '.$p['name']).'">'.($stamp || $previous?'Resend invitation':'Send invitation').'</button>';
+        echo '</div><div>'.esc_html(implode(' · ',$labels));
         foreach ($state['leaders']??[] as $role=>$ids) if (in_array($id,$ids,true)) echo '<span><b>Leader · '.esc_html($state['roles'][$role]).'</b></span>';
         echo '</div><div class="preferred-times">';
         foreach (preferred_times($state,$p,$choices)?:['None selected'] as $line) echo '<span>'.esc_html($line).'</span>';

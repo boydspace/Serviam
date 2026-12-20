@@ -150,20 +150,47 @@ function preferences_url() {
     return add_query_arg(['sv_page'=>'login','sv_preferences'=>'1'],volunteer_url()).'#sv-notification-preferences';
 }
 
-function text_invitation_audience($state) {
+const TEXT_INVITE_HISTORY='serviam_text_invite_history';
+
+function previous_invitation_addresses() {
+    global $wpdb;
+    $table=delivery_table();
+    $dates=[];
+    if ($table) foreach ($wpdb->get_results("SELECT recipient, MAX(stamp) AS stamp FROM $table WHERE kind='text_opt_in_invitation' AND status='Accepted' AND channel='Email' GROUP BY recipient") as $row) {
+        $dates[strtolower($row->recipient)]=(int)$row->stamp;
+    }
+    return $dates;
+}
+
+function record_text_invitations($updates) {
+    global $wpdb;
+    if (!$updates) return true;
+    $lock='sv_invites_'.md5(DB_NAME.$wpdb->prefix);
+    if (!$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,3)',$lock))) return false;
+    try {
+        wp_cache_delete(TEXT_INVITE_HISTORY,'options');
+        $history=get_option(TEXT_INVITE_HISTORY,[]);
+        foreach ($updates as $id=>$stamp) $history[$id]=max($stamp,$history[$id]??0);
+        return update_option(TEXT_INVITE_HISTORY,$history,false) || get_option(TEXT_INVITE_HISTORY)===$history;
+    } finally {
+        $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)',$lock));
+    }
+}
+
+function text_invitation_audience($state,$only=null) {
     $holders=$addresses=[];
     foreach ($state['accounts']??[] as $account) {
         if (empty($account['active'])) continue;
         foreach ($account['holders']??$account['people']??[] as $id) $holders[$id]=true;
     }
     foreach ($state['people'] as $id=>$p) {
-        if (empty($p['active']) || !isset($holders[$id])) continue;
+        if (($only!==null && $only!==$id) || empty($p['active']) || !isset($holders[$id])) continue;
         $email=strtolower(trim($p['email']??''));
         if (!is_email($email) || !in_array(notice_choice($p,'groups'),['email','both'],true)) continue;
         foreach (DIRECTORY_NOTICES as $type=>$_) {
             if (in_array(notice_choice($p,$type),['sms','both'],true)) continue 2;
         }
-        $addresses[$email][]=$p['name'];
+        $addresses[$email][$id]=$p['name'];
     }
     ksort($addresses);
     return $addresses;
@@ -174,19 +201,28 @@ function text_invitation_request($state) {
     require_valid(!transmission_paused(),'Sending is paused. Check Safe Mode and communication settings.');
     require_valid(sms_enabled() && (!empty($state['sms_notifications']) || (!empty($state['reminders']) && !empty($state['sms_reminders']))),
         'Configure Twilio and enable text notifications or reminders in Settings before inviting ministers.');
-    $addresses=text_invitation_audience($state);
+    $only=null;
+    if (isset($_POST['invite_person'])) {
+        $id=field('invite_person');
+        require_valid(ctype_digit($id) && (int)$id>0,'Choose a minister.');
+        $only=(int)$id;
+    }
+    $addresses=text_invitation_audience($state,$only);
     require_valid($addresses,'No eligible ministers. Invitations require an active portal login, group email permission, a valid email address and no current text opt-ins.');
     $count=count($addresses);
     $parish=($state['parish_name']??'')?:'Serviam';
     $subject=$parish.' · Would you like ministry text notifications?';
     $body="You can choose which ministry notifications you receive by text from $parish.\n\nOpen your notification preferences and sign in if prompted:\n".preferences_url().
         "\n\nFind your name, choose Text or Email and text for the categories you want, check the applicable consent boxes and select Save notification preferences. If needed, add your mobile number under Account first.\n\nSigning up is optional. Opening the link does not enroll you. If you prefer your current settings, no action is needed.\n\nThank you for serving!\n$parish";
-    $action=management_nonce('invite_texts_'.hash('sha256',serialize([$addresses,$subject,$body])));
+    $action=management_nonce('invite_texts_'.hash('sha256',serialize([$only,$addresses,$subject,$body])));
     $token=field('confirmation',false);
     if (!$token) {
-        $report='<p>Parish-wide, regardless of directory filters. Only active ministers with portal access, group email enabled and no text opt-ins are included. Shared addresses receive one email.</p><details><summary>Review recipients · '.$count.' addresses</summary>';
-        foreach ($addresses as $address=>$names) $report.='<p>'.esc_html(implode(', ',$names).' · '.$address).'</p>';
-        $report.='</details><h3>'.esc_html($subject).'</h3><p>'.nl2br(esc_html($body)).'</p>';
+        $report=$only!==null?'<p>Send one invitation to <strong>'.esc_html($state['people'][$only]['name']).'</strong> at '.esc_html(array_key_first($addresses)).'. Anyone sharing this inbox can read it.</p>':'<p>Parish-wide, regardless of directory filters. Only active ministers with portal access, group email enabled and no text opt-ins are included. Shared addresses receive one email.</p><details><summary>Review recipients · '.$count.' addresses</summary>';
+        if ($only===null) {
+            foreach ($addresses as $address=>$names) $report.='<p>'.esc_html(implode(', ',$names).' · '.$address).'</p>';
+            $report.='</details>';
+        }
+        $report.='<h3>'.esc_html($subject).'</h3><p>'.nl2br(esc_html($body)).'</p>';
         $token=wp_generate_password(32,false);
         set_transient('sv_text_invite_'.$token,wp_create_nonce($action),10*MINUTE_IN_SECONDS);
         return compact('count','report','token');
@@ -195,12 +231,17 @@ function text_invitation_request($state) {
     require_valid(preg_match('/^[a-zA-Z0-9]{32}$/D',$token) && wp_verify_nonce(get_transient($key),$action) && delete_transient($key),
         'Preview expired, already used or recipients changed. Review the list again.');
     $sent=$failed=0;
+    $updates=[];
     foreach ($addresses as $email=>$names) {
         if (transmission_paused()) break;
-        if (send_email('text_opt_in_invitation',$email,$subject,$body)) $sent++;
+        if (send_email($only===null?'text_opt_in_batch':'text_opt_in_individual',$email,$subject,$body)) {
+            $sent++;
+            foreach ($names as $person=>$name) $updates[$person]=time();
+        }
         else $failed++;
     }
     $message="$sent of $count emails accepted by WordPress. $failed failed. ".($count-$sent-$failed).' unsent. See the delivery log for details.';
+    if (!record_text_invitations($updates)) $message.=' Invitation history could not be saved.';
     activity_record('messages','Text opt-in invitations',$message,false,$state);
     return compact('message');
 }

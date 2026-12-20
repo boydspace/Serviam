@@ -135,6 +135,7 @@ function persist_restore(&$restored,$raw,$current,$destinationKey) {
     unset($bytes);
     persist($restored,$raw,false);
     delete_option(CERT_LAST_MAIL);
+    delete_option(TEXT_INVITE_HISTORY);
     foreach ($current['renewals']??[] as $requests) foreach ($requests as $request) delete_option('serviam_proof_'.$request['document']);
 
     // Rotate only after the replacement succeeded. Never prune a concurrent newer copy.

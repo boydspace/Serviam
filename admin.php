@@ -25,7 +25,7 @@ function management_assets() {
         }
         if (in_array($_GET['tab']??'',['people','families'],true)) {
             availability_assets();
-            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.138.0',true);
+            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.139.0',true);
         }
         if (isset($_GET['plan'])) {
             wp_enqueue_style('parish-editor',plugins_url('editor.css',__FILE__),['parish-roster'],filemtime(__DIR__.'/editor.css'));

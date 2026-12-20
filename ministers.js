@@ -286,21 +286,26 @@
     textFilter?.addEventListener('change',()=>filter());
     retry.addEventListener('click',load);
     const invite = root.querySelector('[data-invite-texts]');
-    invite?.addEventListener('click',async () => {
-        invite.disabled = true;
+    root.addEventListener('click',async event => {
+        const button = event.target.closest('[data-invite-texts],[data-invite-person]');
+        if (!button || !invite || invite.disabled) return;
+        const original = button.textContent;
+        invite.disabled = button.disabled = true;
         try {
             const body = new URLSearchParams({op:'invite_texts'});
+            if (button.hasAttribute('data-invite-person')) body.set('invite_person',button.dataset.invitePerson);
             const preview = await request(body);
             if (!await parishDialog('Invite ministers to receive texts', '', 'Send '+preview.count+(preview.count===1?' email':' emails'), preview.report, body)) return;
             body.set('confirmation',preview.token);
-            invite.textContent = 'Sending invitations…';
+            button.textContent = 'Sending…';
             const result = await request(body);
+            await load();
             await parishDialog('Text opt-in invitations',result.message);
         } catch (error) {
             await parishDialog('Text opt-in invitations',error.message);
         } finally {
-            invite.disabled = false;
-            invite.textContent = 'Invite ministers to receive texts';
+            invite.disabled = button.disabled = false;
+            button.textContent = original;
         }
     });
     root.addEventListener('click',event=>{
