@@ -353,6 +353,7 @@ function portal_signin($state,$login,$password) {
 function portal_auth_fields() {
     renewal_auth_field();
     if (($_GET['sv_page']??'')==='substitutes') hidden('sv_return','substitutes');
+    elseif (($_GET['sv_preferences']??'')==='1') hidden('sv_return','preferences');
 }
 
 function login_panel($logout=false) {
@@ -393,6 +394,7 @@ foreach (['admin_post_serviam_auth','admin_post_nopriv_serviam_auth'] as $hook) 
     $url=remove_query_arg(['code_sent','signin_failed','roster_saved','password_error'],wp_get_referer()?:home_url('/'));
     if (!isset($_POST['logout']) && ($target=renewal_hint($_POST))) $url=renewal_link($target);
     elseif (!isset($_POST['logout']) && ($_POST['sv_return']??'')==='substitutes') $url=substitutes_url();
+    elseif (!isset($_POST['logout']) && ($_POST['sv_return']??'')==='preferences') $url=preferences_url();
     $challenge=session_cookie().'_challenge';
     $options=['path'=>'/','secure'=>is_ssl(),'httponly'=>true,'samesite'=>'Lax'];
     $mode=field('code_action',false);

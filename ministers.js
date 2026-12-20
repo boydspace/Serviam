@@ -285,6 +285,24 @@
     search.addEventListener('input',()=>filter());
     textFilter?.addEventListener('change',()=>filter());
     retry.addEventListener('click',load);
+    const invite = root.querySelector('[data-invite-texts]');
+    invite?.addEventListener('click',async () => {
+        invite.disabled = true;
+        try {
+            const body = new URLSearchParams({op:'invite_texts'});
+            const preview = await request(body);
+            if (!await parishDialog('Invite ministers to receive texts', '', 'Send '+preview.count+(preview.count===1?' email':' emails'), preview.report, body)) return;
+            body.set('confirmation',preview.token);
+            invite.textContent = 'Sending invitations…';
+            const result = await request(body);
+            await parishDialog('Text opt-in invitations',result.message);
+        } catch (error) {
+            await parishDialog('Text opt-in invitations',error.message);
+        } finally {
+            invite.disabled = false;
+            invite.textContent = 'Invite ministers to receive texts';
+        }
+    });
     root.addEventListener('click',event=>{
         const household=event.target.closest('[data-family-edit]');
         const calendar=event.target.closest('[data-away-family]');

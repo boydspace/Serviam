@@ -84,7 +84,9 @@ function portal_content($part) {
             delete_transient(session_key().'_preferences_saved');
             echo '<p role="status">Notification preferences saved.</p>';
         }
+        echo '<div id="sv-notification-preferences" style="scroll-margin-top:5rem">';
         notice_preferences($state,$admin);
+        echo '</div>';
         if ($admin) account_preview($state);
         elseif ($personal) echo '<p>Signed in with WordPress · <a href="'.esc_url(manager_url('accounts')).'">Manage my minister profile</a> · <a href="'.esc_url(wp_logout_url(volunteer_url())).'">Sign out of WordPress</a></p>';
         else echo contact_panel($state).'<section class="uk-card uk-card-default uk-card-body">'.password_panel().login_panel(true).'</section>'.(management_tabs($state)?'':manager_login_link());

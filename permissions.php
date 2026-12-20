@@ -110,6 +110,7 @@ function management_allowed($state,$op) {
         'people','reverse_renewal','download_renewal','approve_renewal','deny_renewal','review_member','form'=>'people',
         'family_access','family_form','family_calendar','save_family','delete_family','save_family_dates'=>'families',
         'account','provision_accounts','resend_welcome'=>'accounts',
+        'invite_texts'=>isset($tabs['people'])?'messages':'',
         'cert_batch'=>isset($tabs['people'],$tabs['messages'])?'roles':'',
         'save_requirement'=>'roles',
         'services','roles'=>$op,

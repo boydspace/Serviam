@@ -11,7 +11,7 @@ const DIRECTORY_NOTICES=[
     'groups'=>'Group messages'
 ];
 
-function minister_directory($families=false) {
+function minister_directory($families=false,$state=null) {
     global $parish_context;
     echo '<section id="minister-directory" data-endpoint="'.esc_url(admin_url('admin-ajax.php')).'" data-nonce="'.esc_attr($parish_context['_wpnonce']).'">';
     echo '<div class="plan-title"><h2>'.($families?'Families':'Ministers').' <small id="minister-count"></small></h2><button type="button" class="button button-primary" '.($families?'data-family-edit=""':'data-minister="0"').' disabled>'.($families?'+ Create family':'+ Add minister').'</button></div>';
@@ -20,6 +20,7 @@ function minister_directory($families=false) {
         echo '<select data-text-filter aria-label="Filter by text consent"><option value="">All text preferences</option><option value="yes">Opted in to texts</option><option value="no">No text opt-in</option><optgroup label="Opted in by category">';
         foreach (DIRECTORY_NOTICES as $type=>$label) echo '<option value="'.$type.'">'.esc_html($label).'</option>';
         echo '</optgroup></select>';
+        if ($state && management_allowed($state,'invite_texts')) echo '<button type="button" class="button" data-invite-texts>Invite ministers to receive texts</button>';
         export_picker('people');
     }
     echo '</div><noscript>Enable JavaScript to manage this directory.</noscript><p role="status">Loading…</p><button type="button" class="button" data-retry hidden>Reload directory</button>';
@@ -301,6 +302,7 @@ foreach (['wp_ajax_serviam_ministers','wp_ajax_nopriv_serviam_ministers'] as $ho
     try {
         $op=field('op');
         if (!management_allowed($state,$op) || ($op==='remove' && !isset($tabs['people']))) wp_send_json_error('Access denied.',403);
+        if ($op==='invite_texts') wp_send_json_success(text_invitation_request($state));
         $id=selection($state['people']);
         $revision=hash('sha256',$raw);
         $message='';

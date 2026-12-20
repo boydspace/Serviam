@@ -25,7 +25,7 @@ function management_assets() {
         }
         if (in_array($_GET['tab']??'',['people','families'],true)) {
             availability_assets();
-            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.137.0',true);
+            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.138.0',true);
         }
         if (isset($_GET['plan'])) {
             wp_enqueue_style('parish-editor',plugins_url('editor.css',__FILE__),['parish-roster'],filemtime(__DIR__.'/editor.css'));
@@ -147,7 +147,7 @@ function management_screen($state,$tab,$from,$to) {
         echo '<h2 id="setup">Tablet, import &amp; export</h2>';
         setup_screen($state);
     }
-    elseif ($tab === 'people' || $tab==='families') minister_directory($tab==='families');
+    elseif ($tab === 'people' || $tab==='families') minister_directory($tab==='families',$state);
     elseif ($tab === 'schedule') schedule_home($state,$from,$to);
     elseif ($tab === 'rules') rule_screen($state);
     elseif ($tab === 'attendance') attendance_screen($state,$from,$to);
