@@ -205,6 +205,10 @@
 #minister-directory input[type=search] {flex:1 1 320px;min-width:0;padding:5px 12px}
 #minister-directory article,#minister-directory .minister-head {display:grid;grid-template-columns:1fr 1.15fr 1fr 1.5fr;gap:18px;align-items:center}
 #minister-directory .minister-head {padding:12px 0;color:#475373;order:-1}
+#minister-directory .minister-notices {margin:6px 0 0;font-size:13px}
+#minister-directory .minister-notices summary {cursor:pointer;color:#433da1;font-weight:600}
+#minister-directory .minister-notices span {display:flex;gap:6px;justify-content:space-between;padding:4px 0;border-top:1px solid #e8ecf7}
+#minister-directory .minister-notices strong {text-align:right}
 #minister-directory .preferred-times span+span {border-top:1px solid #e8ecf7;padding-top:5px}
 @media(max-width:780px){#minister-directory .minister-head {display:none} #minister-directory .preferred-times:before {content:"Preferred services";font-weight:bold}}
 #minister-directory article div {margin:0}

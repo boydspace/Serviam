@@ -3,14 +3,27 @@ namespace ParishRoster;
 defined('ABSPATH') || exit;
 require_once __DIR__.'/families.php';
 
+const DIRECTORY_NOTICES=[
+    'reminders'=>'Assignment reminders',
+    'changes'=>'Assignment changes',
+    'signup'=>'Volunteer openings',
+    'cover'=>'Substitute requests',
+    'groups'=>'Group messages'
+];
+
 function minister_directory($families=false) {
     global $parish_context;
     echo '<section id="minister-directory" data-endpoint="'.esc_url(admin_url('admin-ajax.php')).'" data-nonce="'.esc_attr($parish_context['_wpnonce']).'">';
     echo '<div class="plan-title"><h2>'.($families?'Families':'Ministers').' <small id="minister-count"></small></h2><button type="button" class="button button-primary" '.($families?'data-family-edit=""':'data-minister="0"').' disabled>'.($families?'+ Create family':'+ Add minister').'</button></div>';
     echo '<div class="minister-tools"><input type="search" aria-label="Search directory" placeholder="'.($families?'Search by family, member or contact':'Search by name, family, contact or ministry').'">';
-    if (!$families) export_picker('people');
+    if (!$families) {
+        echo '<select data-text-filter aria-label="Filter by text consent"><option value="">All text preferences</option><option value="yes">Opted in to texts</option><option value="no">No text opt-in</option><optgroup label="Opted in by category">';
+        foreach (DIRECTORY_NOTICES as $type=>$label) echo '<option value="'.$type.'">'.esc_html($label).'</option>';
+        echo '</optgroup></select>';
+        export_picker('people');
+    }
     echo '</div><noscript>Enable JavaScript to manage this directory.</noscript><p role="status">Loading…</p><button type="button" class="button" data-retry hidden>Reload directory</button>';
-    if (!$families) echo '<div class="minister-head"><b>Minister &amp; family</b><b>Contact</b><b>Ministries</b><b>Preferred services</b></div>';
+    if (!$families) echo '<div class="minister-head"><b>Minister &amp; family</b><b>Contact &amp; notifications</b><b>Ministries</b><b>Preferred services</b></div>';
     echo '<div id="minister-rows" '.($families?'hidden':'').'></div>';
     echo '<div id="family-rows" hidden></div><dialog aria-labelledby="minister-heading"><div class="minister-heading"><h2 id="minister-heading">Minister</h2><button type="button" aria-label="Close" data-close>×</button></div><div id="minister-content"></div></dialog></section>';
 }
@@ -153,10 +166,18 @@ function minister_rows($state) {
     $choices=ministry_choices($state['services']);
     foreach ($rows as $id=>$p) {
         $labels=array_map(fn($role)=>$state['roles'][$role],$p['roles']);
-        echo '<article><div><button type="button" class="button-link" data-minister="'.(int)$id.'">'.esc_html($p['name']).'</button>'.($p['active']?'':' <small>Inactive</small>');
+        $modes=[];
+        foreach (DIRECTORY_NOTICES as $type=>$_) $modes[$type]=notice_choice($p,$type);
+        $texts=array_keys(array_intersect($modes,['sms','both']));
+        echo '<article data-texts="'.esc_attr($texts?'yes '.implode(' ',$texts):'no').'"><div><button type="button" class="button-link" data-minister="'.(int)$id.'">'.esc_html($p['name']).'</button>'.($p['active']?'':' <small>Inactive</small>');
         if ($p['family']!=='') echo '<span>'.esc_html(household_title($state,$p['family'],$groups[$p['family']])).'</span>';
         if (isset($links[$id])) echo '<span>'.$links[$id].'</span>';
-        echo '</div><div>'.esc_html($p['email']).'<span>'.esc_html(display_phone($p['phone'])).'</span></div><div>'.esc_html(implode(' · ',$labels));
+        echo '</div><div>'.esc_html($p['email']).'<span>'.esc_html(display_phone($p['phone'])).'</span>';
+        echo '<details class="minister-notices"><summary>'.($texts?'Text opt-in · '.count($texts).' of '.count(DIRECTORY_NOTICES):'No text opt-in').'</summary>';
+        foreach (DIRECTORY_NOTICES as $type=>$label) {
+            echo '<span>'.esc_html($label).' <strong>'.esc_html(NOTICE_CHANNELS[$modes[$type]]).'</strong></span>';
+        }
+        echo '</details></div><div>'.esc_html(implode(' · ',$labels));
         foreach ($state['leaders']??[] as $role=>$ids) if (in_array($id,$ids,true)) echo '<span><b>Leader · '.esc_html($state['roles'][$role]).'</b></span>';
         echo '</div><div class="preferred-times">';
         foreach (preferred_times($state,$p,$choices)?:['None selected'] as $line) echo '<span>'.esc_html($line).'</span>';

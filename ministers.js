@@ -5,6 +5,7 @@
     const content = root.querySelector('#minister-content');
     const status = root.querySelector('[role=status]');
     const search = root.querySelector('input[type=search]');
+    const textFilter = root.querySelector('[data-text-filter]');
     const directory = root.querySelector('#minister-rows');
     const families = root.querySelector('#family-rows');
     const grouped = directory.hidden;
@@ -27,13 +28,17 @@
     }
     function filter(message='') {
         const term = search.value.trim().toLowerCase();
+        const consent = textFilter?.value || '';
         let visible = 0;
         for (const row of list.children) {
-            row.hidden = !row.textContent.toLowerCase().includes(term);
+            const matches = !consent || row.dataset.texts.split(' ').includes(consent);
+            const preferences = row.querySelector('.minister-notices');
+            const searchable = preferences ? row.textContent.replace(preferences.textContent, '') : row.textContent;
+            row.hidden = !matches || !searchable.toLowerCase().includes(term);
             if (!row.hidden) visible++;
         }
         const total = list.childElementCount;
-        root.querySelector('#minister-count').textContent = term ? visible+' of '+total : total;
+        root.querySelector('#minister-count').textContent = term || consent ? visible+' of '+total : total;
         status.textContent = message || (!total ? (grouped?'Create a family to group existing ministers.':'Add your first minister to get started.') : !visible ? 'No matches.' : grouped?'Manage members to add or remove people. Select a name to edit availability.':'');
     }
     function refresh(data) {
@@ -278,6 +283,7 @@
         }
     }
     search.addEventListener('input',()=>filter());
+    textFilter?.addEventListener('change',()=>filter());
     retry.addEventListener('click',load);
     root.addEventListener('click',event=>{
         const household=event.target.closest('[data-family-edit]');

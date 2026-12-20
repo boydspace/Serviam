@@ -16,7 +16,7 @@ function management_assets() {
             wp_enqueue_media();
             wp_enqueue_script('serviam-branding',plugins_url('branding.js',__FILE__),['media-editor'],'1.30.0',true);
         }
-        wp_enqueue_style('parish-roster',plugins_url('roster.css',__FILE__),[],'1.120.0');
+        wp_enqueue_style('parish-roster',plugins_url('roster.css',__FILE__),[],'1.137.0');
         wp_enqueue_script('serviam-phone',plugins_url('phone.js',__FILE__),[],'1.35.0',true);
         wp_enqueue_script('parish-roster',plugins_url('roster.js',__FILE__),[],filemtime(__DIR__.'/roster.js'),true);
         if (in_array($_GET['tab']??'',['messages','email'],true)) {
@@ -25,7 +25,7 @@ function management_assets() {
         }
         if (in_array($_GET['tab']??'',['people','families'],true)) {
             availability_assets();
-            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.106.0',true);
+            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.137.0',true);
         }
         if (isset($_GET['plan'])) {
             wp_enqueue_style('parish-editor',plugins_url('editor.css',__FILE__),['parish-roster'],filemtime(__DIR__.'/editor.css'));
