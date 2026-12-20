@@ -46,6 +46,8 @@ function message_catalog($state) {
     $items['invite_followup']=['Sign-ups & substitutes','Open position follow-up','[ministry] still needed · [date]',"Hello [first_name],\n\nWe still need help with [ministry] at [event]. If you can serve, please sign up here:\n[portal]\n\n[parish]",$fields];
     $items['sub_request']=['Sign-ups & substitutes','Substitute request','Substitute needed · [ministry] · [date]',"Hello [first_name],\n\nA minister has requested a substitute for [ministry] at [event].\n\nIf you can help, sign in and choose Cover:\n[portal]\n\nThank you!\n[parish]",$fields];
     $items['sub_followup']=['Sign-ups & substitutes','Substitute follow-up','Still looking for a substitute · [service]',"Hello [first_name],\n\nWe still need a substitute for [ministry] at [event]. Can you cover this assignment?\n\n[portal]\n\n[parish]",$fields];
+    $items['sub_filled']=['Sign-ups & substitutes','Substitute found','Substitute found · [ministry] · [date]',"Hello [first_name],\n\nSomeone has agreed to cover the [ministry] assignment at [event]. This request is now closed.\n\nThank you for being willing to help!\n[parish]",$service];
+    $items['sub_withdrawn']=['Sign-ups & substitutes','Substitute request withdrawn','Substitute no longer needed · [ministry] · [date]',"Hello [first_name],\n\nThe original minister can serve after all. The substitute request for [ministry] at [event] has been withdrawn.\n\nThank you for being willing to help!\n[parish]",$service];
     $code='Your Serviam sign-in code is [code]. It expires in 10 minutes. Do not share it.';
     $items['login_email']=['Sign-in codes','Minister sign-in','Serviam sign-in code',$code,['code']];
     $items['welcome']=['Sign-in codes','New minister welcome','Welcome to [parish]',"Hello [first_name],\n\nSign in to Serviam with this email address and your temporary password:\n[temporary_password]\n\nChoose your own password within 48 hours. You can also request a sign-in code anytime.\n\n[portal]\n\nPlease keep this password private.",['first_name','name','temporary_password','portal']];
@@ -61,6 +63,22 @@ function message_catalog($state) {
     $requestFields=array_merge($recipient,['ministry','requested_name']);
     $items['member_approved']=['Minister requests','Request approved','[parish] · [ministry] request approved',"Hello [first_name],\n\nYour request to add [requested_name] to [ministry] was approved. [approval_detail]\n\nThank you for serving!\n[parish]",array_merge($requestFields,['approval_detail'])];
     $items['member_denied']=['Minister requests','Request denied','[parish] · [ministry] request denied',"Hello [first_name],\n\nYour request to add [requested_name] to [ministry] was denied.\n\n[denial_reason]\n\nPlease contact the parish office if you have questions.\n[parish]",array_merge($requestFields,['denial_reason'])];
+    foreach ([
+        'assigned'=>'You are assigned to [ministry] at [event].',
+        'released'=>'You are no longer assigned to [ministry] at [event].',
+        'rescheduled'=>'Your [ministry] assignment moved from [previous_event] to [event].',
+        'emergency_cancel'=>'Cancelled: [event]. [cancel_reason]',
+        'invite'=>'Volunteer needed for [ministry] at [event]. [portal]',
+        'invite_followup'=>'Still open: [ministry] at [event]. [portal]',
+        'rotation_invite'=>'Can you cover [ministry] at [event]? [portal]',
+        'rotation_followup'=>'Coverage still needed for [ministry] at [event]. [portal]',
+        'sub_request'=>'Substitute needed for [ministry] at [event]. [portal]',
+        'sub_followup'=>'Still looking for a substitute for [ministry] at [event]. [portal]',
+        'sub_filled'=>'A substitute was found for [ministry] at [event]. Thank you!',
+        'sub_withdrawn'=>'Substitute request withdrawn for [ministry] at [event]. Thank you!'
+    ] as $kind=>$text) {
+        $items[$kind.'_sms']=['Text notifications',$items[$kind][1].' · Text',null,'[parish]: '.$text.' Reply STOP to opt out.',$items[$kind][4]];
+    }
     return $items;
 }
 
@@ -149,6 +167,7 @@ function validate_message($state,$id,$template) {
 
 function render_message($state,$id,$values=[],$draft=null,$positions=null) {
     $template=$draft?normalize_template($draft):message_template($state,$id);
+    if (in_array($id,['sub_request','sub_followup','sub_request_sms','sub_followup_sms'],true)) $values['portal']=substitutes_url();
     $tokens=[];
     foreach ($values+message_values($state) as $key=>$value) $tokens['['.$key.']']=$value;
     $subject=$template['subject']===null?null:str_replace(["\r","\n"],' ',strtr($template['subject'],$tokens));
@@ -156,6 +175,18 @@ function render_message($state,$id,$values=[],$draft=null,$positions=null) {
     $parts=explode(POSITIONS_TOKEN,$template['body']);
     $parts=array_map(static fn($part)=>nl2br(esc_html(strtr($part,$tokens))),$parts);
     return [$subject,'<div style="font:16px/1.5 Arial,sans-serif">'.implode($positions,$parts).'</div>'];
+}
+
+function deliver_notice($state,$id,$to,$values=[],$draft=null,$people=[],$busy=null,$role=0,$scope=0) {
+    if (str_starts_with($to,'+') && !str_contains($to,'@')) {
+        if ($id==='announcement') {
+            $draft=['subject'=>null,'body'=>'[parish]: '.$draft['subject']."\n".str_replace([POSITIONS_TOKEN,'[upcoming_assignments]'],'[portal]',$draft['body']).' Reply STOP to opt out.'];
+        } else {
+            $id.='_sms';
+            $draft=null;
+        }
+    }
+    return deliver_message($state,$id,$to,$values,$draft,people:$people,busy:$busy,role:$role,scope:$scope);
 }
 
 function deliver_message($state,$id,$to,$values=[],$draft=null,&$error=null,$people=[],$busy=null,$role=0,$scope=0) {

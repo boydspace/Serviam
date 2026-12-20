@@ -110,7 +110,7 @@ function code_panel() {
         echo '<label>Sign-in code <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label> <button>Verify code</button></form>';
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
         hidden('action','serviam_auth');
-    renewal_auth_field();
+        portal_auth_fields();
     }
     hidden('code_action','send');
     if (sms_enabled()) wp_enqueue_script('serviam-phone',plugins_url('phone.js',__FILE__),[],'1.31.0',true);
@@ -120,5 +120,5 @@ function code_panel() {
     echo '</form>';
     echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><h3>Sign in with a password</h3>';
     hidden('action','serviam_auth');
-    renewal_auth_field();
+    portal_auth_fields();
 }

@@ -99,6 +99,7 @@ function record_arrival($key,$i,$person,$replacement=0,$revision='') {
     $slot['arrival']??=time();
     unset($slot['request'],$slot['offer'],$slot['outreach']);
     persist($state,$raw);
+    notify_sub_closed($state,$event['slots'][$i],$key,$i);
 }
 
 function demo_roster() {

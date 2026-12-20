@@ -73,18 +73,22 @@ function schedule_changes($drafts,$first=false,$removed=false) {
 
 function email_schedule_changes($state,$changes) {
     if (!$changes) return '';
-    $sent=$missing=$muted=0;
+    $sent=$missing=$muted=$failed=0;
     foreach ($changes as $change) {
         [$kind,$event,$role,$who]=$change;
         $person=$state['people'][$who]??null;
         if ($person && !wants_notice($person,'changes')) { $muted++; continue; }
-        if (!$person || !is_email($person['email'])) { $missing++; continue; }
+        $targets=$person?notice_targets($state,$person,'changes'):[];
+        if (!$targets) { $missing++; continue; }
         $values=message_values($state,$person,$event,$role);
         if ($kind==='rescheduled') $values['previous_event']=event_title($state,$change[4]);
-        if (deliver_message($state,$kind,$person['email'],$values,people:[$who],role:$role)) $sent++;
+        foreach ($targets as $target) {
+            if (deliver_notice($state,$kind,$target,$values,people:[$who],role:$role)) $sent++;
+            else $failed++;
+        }
     }
-    $failed=count($changes)-$sent-$missing-$muted;
-    return " Assignment emails accepted: $sent.".($muted?" Opted out: $muted.":'').($missing?" Missing email: $missing.":'').($failed?" Failed or paused: $failed.":'');
+
+    return " Assignment notifications accepted: $sent.".($muted?" Opted out: $muted.":'').($missing?" Missing email: $missing.":'').($failed?" Failed or paused: $failed.":'');
 }
 
 // Compare the draft to the same dated turns used by the pre-assignment engine.
@@ -326,11 +330,11 @@ function schedule_review($state,$events,$first=false,$limited=false) {
             $p=$state['people'][$who]??[];
             $added+=(int)($kind==='assigned');
             if (!wants_notice($p,'changes')) continue;
-            $email=is_email($p['email']??'');
+            $email=notice_targets($state,$p,'changes');
             if (!$email) $missing++;
-            $names[]=($kind==='rescheduled'?'Move from '.event_title($state,$change[4]):($kind==='assigned'?'Add':'Release')).' · '.($p['name']??'Unknown').' · '.$state['roles'][$role].' · '.event_title($state,$event).($email?'':' · No email');
+            $names[]=($kind==='rescheduled'?'Move from '.event_title($state,$change[4]):($kind==='assigned'?'Add':'Release')).' · '.($p['name']??'Unknown').' · '.$state['roles'][$role].' · '.event_title($state,$event).($email?'':' · No delivery method');
         }
-        $lines[]='Assignment changes · '.$added.' added · '.(count($names)-$added-$moved).' released · '.$moved.' moved · '.$missing." missing email\n".implode("\n",$names);
+        $lines[]='Assignment changes · '.$added.' added · '.(count($names)-$added-$moved).' released · '.$moved.' moved · '.$missing." missing delivery method\n".implode("\n",$names);
     }
     if (array_filter($events,fn($e)=>!$e['live'])) {
         $lines[]=communications_paused()?'Sending is paused. Assignment emails will be skipped.':

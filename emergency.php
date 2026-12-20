@@ -38,16 +38,23 @@ function emergency_audience($state,&$record,$paused) {
     foreach ($record['people'] as $id=>$status) {
         if ($status==='Accepted') continue;
         $person=$state['people'][$id]??[];
-        $email=strtolower(trim($person['email']??''));
+        $targets=notice_targets($state,$person,'changes');
         $status=match(true) {
             empty($person['active'])=>'Inactive',
             !wants_notice($person,'changes')=>'Opted out',
-            !is_email($email)=>'Missing email',
+            !$targets=>'Missing email',
             $paused=>'Paused',
             default=>'Sending'
         };
         $record['people'][$id]=$status;
-        if ($status==='Sending') $groups[$email][]=$id;
+        if ($status==='Sending') {
+            $record['people'][$id]='Accepted';
+            foreach ($targets as $email) {
+                if (!empty($record['accepted_targets'][$id][hash('sha256',$email)])) continue;
+                $groups[$email][]=$id;
+                $record['people'][$id]='Sending';
+            }
+        }
     }
     return $groups;
 }
@@ -63,7 +70,7 @@ function emergency_people($state,$record) {
 function emergency_history($state) {
     if (empty($state['cancellations'])) return;
     $active=active_cancellations($state);
-    echo '<details id="cancellations" class="plan-list" '.(isset($_GET['cancelled'])?'open':'').'><summary>Emergency cancellation history</summary><p>Accepted means the mail system accepted the email. Check with anyone whose receipt is uncertain. Restored backup records are for reference only.</p>';
+    echo '<details id="cancellations" class="plan-list" '.(isset($_GET['cancelled'])?'open':'').'><summary>Emergency cancellation history</summary><p>Accepted means the provider accepted the message. Check with anyone whose receipt is uncertain. Restored backup records are for reference only.</p>';
     foreach (array_reverse($state['cancellations'],true) as $id=>$record) {
         $pending=count(array_diff($record['people'],['Accepted']));
         echo '<details '.(($_GET['cancelled']??'')===$id?'open':'').'><summary>'.esc_html($record['title']." · $pending unconfirmed").'</summary>';
@@ -72,7 +79,7 @@ function emergency_history($state) {
         if ($pending && isset($active[$id]) && empty($record['archived'])) {
             form('retry_emergency');
             hidden('cancellation',$id);
-            finish('Review unsent emails');
+            finish('Review unsent messages');
         }
         echo '</details>';
     }
@@ -82,11 +89,14 @@ function emergency_history($state) {
 function emergency_send($state,&$record,$groups,$values) {
     foreach ($groups as $email=>$ids) {
         try {
-            $status=transmission_paused()?'Paused':(deliver_message($state,'emergency_cancel',$email,$values)?'Accepted':'Failed');
+            $status=transmission_paused()?'Paused':(deliver_notice($state,'emergency_cancel',$email,$values)?'Accepted':'Failed');
         } catch (\Throwable $error) {
             $status='Unconfirmed';
         }
-        foreach ($ids as $id) $record['people'][$id]=$status;
+        foreach ($ids as $id) {
+            if ($status==='Accepted') $record['accepted_targets'][$id][hash('sha256',$email)]=true;
+            if ($status!=='Accepted' || in_array($record['people'][$id],['Sending','Accepted'],true)) $record['people'][$id]=$status;
+        }
     }
 }
 
@@ -110,11 +120,11 @@ function emergency_request($state,$raw,$op) {
     $offline=count(array_diff($record['people'],['Accepted','Sending']));
     $report=$retry?'<p>Previously accepted recipients are skipped. An interrupted attempt may already have reached someone.</p>':
         '<p>This cancels the entire service across all ministries ('.count($keys).' schedule entries), including open positions and substitute requests. Other dates stay scheduled.</p>';
-    $report.='<h3>'.esc_html($subject).'</h3><p>'.nl2br(esc_html($body)).'</p><strong>'.count($groups).' emails · one per address, plus any configured administrator copies</strong>'.emergency_people($state,$record);
-    if ($offline) $report.='<label><input type="checkbox" name="accept_review[]" value="offline" required> I will contact the '.$offline.' ministers who cannot be emailed separately.</label>';
+    $report.='<h3>'.esc_html($subject).'</h3><p>'.nl2br(esc_html($body)).'</p><strong>'.count($groups).' messages · one per email or mobile number, plus any configured administrator copies</strong>'.emergency_people($state,$record);
+    if ($offline) $report.='<label><input type="checkbox" name="accept_review[]" value="offline" required> I will contact the '.$offline.' ministers who cannot be reached separately.</label>';
     $action=management_nonce(hash('sha256',serialize([$op,field('revision'),$keys,$id,$values,$report])));
     $token=field('emergency_token',false);
-    if (!$token) wp_send_json_success(['report'=>$report,'token'=>wp_create_nonce($action),'label'=>$retry?'Retry emails':($groups?'Cancel service and email ministers':'Cancel service without email')]);
+    if (!$token) wp_send_json_success(['report'=>$report,'token'=>wp_create_nonce($action),'label'=>$retry?'Retry messages':($groups?'Cancel service and notify ministers':'Cancel service without notifications')]);
     require_valid(wp_verify_nonce($token,$action) && (!$offline || ($_POST['accept_review']??[])===['offline']),'Review this cancellation again before proceeding.');
     if (!$retry) $id=wp_generate_uuid4();
     foreach ($keys as $key) unset($state['events'][$key]);

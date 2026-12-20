@@ -452,12 +452,12 @@ foreach (['admin_post_parish_self','admin_post_nopriv_parish_self'] as $hook) ad
         foreach ($state['events'] as $key=>$e) {
             if (!$e['live'] || $e===$before['events'][$key]) continue;
             foreach ($e['slots'] as $i=>$slot) {
+                notify_sub_closed($state,$before['events'][$key]['slots'][$i],$key,$i);
                 $old = $before['events'][$key]['slots'][$i]['who'];
                 if ($old===$slot['who']) continue;
                 foreach ([$old,$slot['who']] as $who) {
                     if (!$who) continue;
-                    $email = $state['people'][$who]['email'];
-                    if ($email && wants_notice($state['people'][$who],'changes')) deliver_message($state,$who===$old?'released':'assigned',$email,
+                    foreach (notice_targets($state,$state['people'][$who],'changes') as $email) deliver_notice($state,$who===$old?'released':'assigned',$email,
                         message_values($state,$state['people'][$who],$e,$slot['role']),people:[$who],role:$slot['role']);
                 }
             }

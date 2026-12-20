@@ -22,8 +22,8 @@ function minister_guides($family=false) {
         'Check junk mail and wait at least one minute before requesting a new code. Use the newest code in the browser where you requested it.',
         'If messages are paused, use your password. If you still cannot get in, ask the parish office to check your login. Never share a code or password.');
     $add('Account & contact','How do I change my notifications?','login','email text sms reminders volunteer substitute unsubscribe',
-        'Open Account and find Notification preferences under your name. Choose email, text when offered, or Off for assignment reminders.',
-        'Check the emails you want and select Save notification preferences. You can still volunteer or cover a substitute request in the portal.',
+        'Open Account and find Notification preferences under your name. Choose Email, Text, Email and text, or Off separately for reminders, assignment changes, volunteer openings, substitutes and group messages.',
+        'Confirm consent for new text selections and select Save notification preferences. You can still volunteer or cover a substitute request in the portal.',
         'Shared logins can have separate preferences for each authorized mailbox holder. Another member may still receive messages in the same inbox.');
     $add('Schedules','Where do I see my assignments?','assignments','mass shift print pdf download list',
         "Open $schedule. Choose Calendar and use the arrows to change months, or choose List for all upcoming assignments.",

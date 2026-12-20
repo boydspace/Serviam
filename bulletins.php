@@ -20,8 +20,7 @@ function bulletin_audience($state) {
     $addresses=[];
     foreach ($state['people'] as $p) {
         if (!$p['active'] || !wants_notice($p,'groups')) continue;
-        $email=strtolower(trim($p['email']));
-        if (is_email($email)) $addresses[$email]=true;
+        foreach (notice_targets($state,$p,'groups') as $address) $addresses[$address]=true;
     }
     return array_keys($addresses);
 }
@@ -75,12 +74,14 @@ function bulletin_email($state,$id) {
     $body=$item['body']."\n\n".volunteer_url();
     $accepted=0;
     foreach ($addresses as $address) {
-        if (send_email('parish_announcement',$address,$item['title'],$body)) {
+        $sms=!str_contains($address,'@');
+        $message=$sms?(($state['parish_name']??'')?:'Serviam').': '.$item['title']."\n".$body.' Reply STOP to opt out.':$body;
+        if ($sms?send_text($address,$message,$error,'parish_announcement'):send_email('parish_announcement',$address,$item['title'],$body)) {
             $accepted++;
-            administrator_copy('announcement',$address,$item['title'],$body,false);
+            administrator_copy('announcement',$address,$sms?null:$item['title'],$message,false);
         }
     }
-    return $accepted.' of '.count($addresses).' emails accepted by WordPress. See the delivery log for details.';
+    return $accepted.' of '.count($addresses).' messages accepted. See the delivery log for details.';
 }
 
 function bulletin_copy($item) {
@@ -112,7 +113,7 @@ function bulletin_screen($state) {
     $today=current_time('Y-m-d');
     $audience=count(bulletin_audience($state));
     echo '<section><h2>'.($item?'Edit announcement':'New parish announcement').'</h2>';
-    echo '<p>All signed-in ministers can read published notices. Dates use '.esc_html(wp_timezone_string()).'. Email is a separate action after publication.</p>';
+    echo '<p>All signed-in ministers can read published notices. Dates use '.esc_html(wp_timezone_string()).'. Sending messages is a separate action after publication.</p>';
     form('bulletin');
     hidden('bulletin',$item?$id:0);
     hidden('bulletin_action','save');
@@ -143,13 +144,13 @@ function bulletin_screen($state) {
         if (!empty($row['emailed'])) echo '<p>Last email attempt · '.esc_html(wp_date('M j, Y g:i a',$row['emailed'])).'</p>';
         if ($status==='Live') {
             if (communications_paused()) echo '<p>Email is paused.</p>';
-            elseif (!$audience) echo '<p>No eligible email addresses.</p>';
+            elseif (!$audience) echo '<p>No eligible destinations.</p>';
             else {
-                form('bulletin','Email this announcement to '.$audience.' addresses now?');
+                form('bulletin','Send this announcement to '.$audience.' addresses now?');
                 hidden('bulletin',$key);
                 hidden('bulletin_action','email');
-                echo '<label><input type="checkbox" name="confirm_email" required> Send the saved message and portal link to '.$audience.' unique email addresses. Only active ministers who allow group email are included.</label>';
-                finish(empty($row['emailed'])?'Email announcement':'Resend announcement');
+                echo '<label><input type="checkbox" name="confirm_email" required> Send the saved message and portal link to '.$audience.' unique destinations by email or text according to group preferences.</label>';
+                finish(empty($row['emailed'])?'Send announcement':'Resend announcement');
             }
         }
         echo '</article>';

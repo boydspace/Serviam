@@ -7,7 +7,7 @@ function volunteer_digest_screen($state) {
     $entry=message_catalog($state)['volunteer_digest'];
     $data=['values'=>example_values($state,'volunteer_digest'),'subject'=>$entry[2],'body'=>$entry[3],'sms'=>false];
     echo '<section class="msg-edit" data-message="'.esc_attr(wp_json_encode($data)).'"><h2>Consolidated volunteer invitations</h2>
-        <p>Send one email per address with a sign-up link for each eligible opening. Shared addresses receive separate lists in the same email. Leave dates blank for all upcoming published services.</p>';
+        <p>Send one email per address with a sign-up link for each eligible opening. Shared addresses receive separate lists in the same email. Text subscribers receive portal links for their selected categories. Leave dates blank for all upcoming published services.</p>';
     form('volunteer_digest');
     hidden('template','volunteer_digest');
     echo '<div class="line"><label>Ministry';
@@ -19,7 +19,7 @@ function volunteer_digest_screen($state) {
         <label><input type="checkbox" name="digest_subs" value="1" checked> Include substitute requests</label>
         <label>Automatic reminders for these positions ';
     dropdown('digest_days',DIGEST_INTERVALS);
-    echo '</label><p>Choose a frequency to replace individual follow-ups for the positions in this invitation. Off leaves existing reminders unchanged. Serviam checks hourly and emails only eligible volunteers while places remain open.</p>
+    echo '</label><p>Choose a frequency to replace individual follow-ups for the positions in this invitation. Off leaves existing reminders unchanged. Serviam checks hourly and contacts only eligible volunteers while places remain open.</p>
         <p>Keep [open_positions] in the message. Edits apply to this send only. The next step shows the actual recipients and openings before you confirm.</p>';
     message_editor_fields(message_template($state,'volunteer_digest'),$entry[4],false,'Review invitations',false);
     echo '</section>';
@@ -57,26 +57,38 @@ function volunteer_digest($state,$draft,$role,$from,$to,$open,$subs,$due=null,$d
     }
     $recipients=$activate=$covered=[];
     foreach ($state['people'] as $person=>$p) {
-        $email=strtolower(trim($p['email']));
-        if (!$p['active'] || !is_email($email)) continue;
-        $rows=position_rows($scope,$person,$busy,$role,true);
-        if (!$rows) continue;
-        $recipients[$email]['people'][]=$person;
-        foreach ($rows as $row) {
+        if (!$p['active']) continue;
+        foreach (position_rows($scope,$person,$busy,$role) as $row) {
+            $targets=notice_targets($state,$p,$row['action']);
+            if (!$targets) continue;
             $key=$row['key'];
             $r=$row['role'];
-            $recipients[$email]['roles'][$r][$person]=$person;
+            foreach ($targets as $email) {
+                $recipients[$email]['people'][$person]=$person;
+                $recipients[$email]['roles'][$r][$person]=$person;
+                $recipients[$email]['actions'][$row['action']]=true;
+            }
             $covered[$key][$r][$row['action']]=$row['count'];
             if ($row['action']==='signup' && isset($closed[$key][$r]))
                 $activate[$key][$r]=event_title($state,$state['events'][$key]).' · '.$state['roles'][$r];
         }
     }
-    require_valid($due!==null || $recipients,'No eligible email recipients for these openings. Check the dates, ministry and sign-up options.');
+    require_valid($due!==null || $recipients,'No eligible recipients for these openings. Check the dates, ministry and sign-up options.');
     ksort($recipients);
     $total=0;
     foreach ($covered as $roles) foreach ($roles as $counts) $total+=array_sum($counts);
     foreach ($recipients as $email=>&$item) {
+        $item['people']=array_values($item['people']);
         $values=recipient_values($state,$item['people'],$draft['subject']."\n".$draft['body'],$role);
+        if (!str_contains($email,'@')) {
+            $item['name']=$values['name'];
+            $item['subject']=null;
+            $item['body']=(($state['parish_name']??'')?:'Serviam').':';
+            if (isset($item['actions']['signup'])) $item['body'].=' Volunteer openings: '.add_query_arg('sv_page','openings',volunteer_url());
+            if (isset($item['actions']['cover'])) $item['body'].=' Substitute requests: '.substitutes_url();
+            $item['body'].=' Reply STOP to opt out.';
+            continue;
+        }
         $positions=position_list_html($scope,$item['people'],$busy,$role);
         [$item['subject'],$item['body']]=render_message($state,$kind,$values,$draft,$positions);
         $item['name']=$values['name'];
@@ -86,16 +98,16 @@ function volunteer_digest($state,$draft,$role,$from,$to,$open,$subs,$due=null,$d
 }
 
 function digest_report($digest) {
-    $report='<p><strong>'.count($digest['recipients']).' emails · '.$digest['total'].' positions with eligible recipients</strong></p>';
+    $report='<p><strong>'.count($digest['recipients']).' messages · '.$digest['total'].' positions with eligible recipients</strong></p>';
     if ($digest['activate']) {
         $report.='<details open><summary>Sending will open sign-ups for these services</summary><ul>';
         foreach ($digest['activate'] as $roles) foreach ($roles as $label) $report.='<li>'.esc_html($label).'</li>';
         $report.='</ul></details>';
     }
     $report.=$digest['days']?'<p>Consolidated reminders · '.esc_html(DIGEST_INTERVALS[$digest['days']]).'. Each reminder replaces individual follow-ups for these positions and checks availability again.</p>':'<p>No new reminders. Existing reminders continue.</p>';
-    $report.='<p>Expand a recipient to review the email.</p>';
+    $report.='<p>Expand a recipient to review the message.</p>';
     foreach ($digest['recipients'] as $address=>$item)
-        $report.='<details><summary>'.esc_html($item['name'].' · '.$address).'</summary><p><strong>'.esc_html($item['subject']).'</strong></p>'.$item['body'].'</details>';
+        $report.='<details><summary>'.esc_html($item['name'].' · '.$address).'</summary><p><strong>'.esc_html($item['subject']??'Text').'</strong></p>'.($item['subject']===null?esc_html($item['body']):$item['body']).'</details>';
     return $report;
 }
 
@@ -126,12 +138,13 @@ function dispatch_digest($digest,$kind) {
     $sent=$failed=0;
     foreach ($digest['recipients'] as $address=>$item) {
         if (transmission_paused()) break;
-        if (!send_email($kind,$address,$item['subject'],$item['body'],['Content-Type: text/html; charset=UTF-8'])) {
+        $sms=$item['subject']===null;
+        if (!($sms?send_text($address,$item['body'],$error,$kind):send_email($kind,$address,$item['subject'],$item['body'],['Content-Type: text/html; charset=UTF-8']))) {
             $failed++;
             continue;
         }
         $sent++;
-        administrator_copy($kind,$address,$item['subject'],$item['body'],true);
+        administrator_copy($kind,$address,$item['subject'],$item['body'],!$sms);
         foreach ($item['roles'] as $role=>$people)
             leader_copy($digest['scope'],$role,$kind,$address,[],$digest['draft'],array_values($people),$digest['busy']);
     }

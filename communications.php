@@ -23,37 +23,90 @@ function notice_profiles($state) {
     return array_filter($ids,fn($id)=>!empty($state['people'][$id]['active']));
 }
 
+const NOTICE_CHANNELS=['email'=>'Email','sms'=>'Text','both'=>'Email and text','off'=>'Off'];
+
 function reminder_choice($p) {
     if (!wants_notice($p,'reminders')) return 'off';
-    return !empty($p['phone']) && ($p['sms_opt_in']??'')===$p['phone']?'sms':'email';
+    if (empty($p['phone']) || ($p['sms_opt_in']??'')!==$p['phone']) return 'email';
+    return ($p['notice_modes']['reminders']??'')==='both'?'both':'sms';
 }
 
-function can_choose_sms($state,$p) {
-    return !empty($state['reminders']) && !empty($state['sms_reminders']) && !empty($p['phone']) &&
-        normalized_phone($p['phone']) && sms_enabled();
+function notice_choice($p,$type) {
+    if ($type==='reminders') return reminder_choice($p);
+    if (!wants_notice($p,$type)) return 'off';
+    $mode=$p['notice_modes'][$type]??'email';
+    if (in_array($mode,['sms','both'],true) && (empty($p['phone']) || ($p['notice_phone']??'')!==$p['phone'])) return $mode==='both'?'email':'off';
+    return $mode;
+}
+
+function notice_targets($state,$p,$type) {
+    $mode=notice_choice($p,$type);
+    $targets=[];
+    $email=strtolower(trim($p['email']??''));
+    if (in_array($mode,['email','both'],true) && is_email($email)) $targets[]=$email;
+    if (in_array($mode,['sms','both'],true) && !empty($state['sms_notifications']) && sms_enabled()
+        && !empty($p['phone']) && normalized_phone($p['phone'])===$p['phone']) $targets[]=$p['phone'];
+    return $targets;
+}
+
+function can_choose_sms($state,$p,$type='reminders') {
+    $allowed=$type==='reminders'?(!empty($state['reminders']) && !empty($state['sms_reminders'])):!empty($state['sms_notifications']);
+    return $allowed && !empty($p['phone']) && normalized_phone($p['phone'])===$p['phone'] && sms_enabled();
+}
+
+function clear_notice_number(&$p,$source) {
+    foreach (NOTICE_TYPES as $type=>$_) {
+        $mode=$p['notice_modes'][$type]??'email';
+        if (!in_array($mode,['sms','both'],true)) continue;
+        $p['sms_history'][]=['at'=>time(),'phone'=>$p['notice_phone']??'','enabled'=>false,'source'=>$source,'version'=>'notifications-v1-'.$type];
+        $p['notice_modes'][$type]=$mode==='both'?'email':'off';
+        if ($mode==='sms') $p['muted_notices'][]=$type;
+    }
+    unset($p['notice_phone'],$p['notice_modes']['reminders']);
 }
 
 function save_notice_preferences(&$state,$id) {
     require_valid(in_array($id,notice_profiles($state),true),'Choose your own minister profile.');
-    $channel=field('notice_channel');
-    $p=&$state['people'][$id];
+    $p=$state['people'][$id];
+    $modes=$_POST['notice_modes']??null;
+    if ($modes===null) {
+        // Forms opened before the upgrade used email checkboxes.
+        require_valid(empty($p['notice_modes']),'Refresh the page to change notification preferences.');
+        $selected=$_POST['notice_types']??[];
+        require_valid(is_array($selected) && !array_diff(array_keys($selected),array_keys(NOTICE_TYPES)));
+        $modes=['reminders'=>field('notice_channel')];
+        foreach (NOTICE_TYPES as $type=>$_) $modes[$type]=isset($selected[$type])?'email':'off';
+    }
+    $types=['reminders'=>'Assignment reminders']+NOTICE_TYPES;
+    require_valid(is_array($modes) && count($modes)===count($types));
+    $p['muted_notices']=[];
     $previous=$p['sms_opt_in']??'';
-    require_valid($channel==='sms' || empty($_POST['sms_consent']),'Select Text me for assignment reminders or leave text consent unchecked.');
-    require_valid(in_array($channel,['email','sms','off'],true),'Choose a reminder option.');
-    $selected=$_POST['notice_types']??[];
-    require_valid(is_array($selected) && !array_diff(array_keys($selected),array_keys(NOTICE_TYPES)));
-    if ($channel==='sms') {
-        require_valid(can_choose_sms($state,$p) || reminder_choice($p)==='sms','Text reminders are unavailable.');
-        if (reminder_choice($p)!=='sms') {
-            require_valid(($_POST['sms_consent']??'')==='1','Check the text consent box or select Email or Off.');
-            require_valid(field('sms_number',false)===$p['phone'],'The mobile number changed. Refresh and confirm your choice.');
+    $extra=false;
+    foreach ($types as $type=>$label) {
+        $mode=$modes[$type]??null;
+        require_valid(is_string($mode) && isset(NOTICE_CHANNELS[$mode]),'Choose a delivery option for each notification.');
+        $text=in_array($mode,['sms','both'],true);
+        $had=in_array(notice_choice($state['people'][$id],$type),['sms','both'],true);
+        if ($text && !$had) {
+            require_valid(can_choose_sms($state,$p,$type),'Text messaging is unavailable for this selection.');
+            require_valid(field('sms_number',false)===$p['phone'],'Your mobile number changed. Refresh and confirm again.');
+            $box=$type==='reminders'?'sms_consent':'notice_consent';
+            require_valid(($_POST[$box]??'')==='1','Confirm text consent for '.$label.' or choose Email or Off.');
         }
-        $p['sms_opt_in']=$p['phone'];
-    } else unset($p['sms_opt_in']);
-    record_sms_choice($p,$previous,'portal');
-    $muted=array_diff(array_keys(NOTICE_TYPES),array_keys($selected));
-    if ($channel==='off') $muted[]='reminders';
-    $p['muted_notices']=array_values($muted);
+        if ($mode==='off') $p['muted_notices'][]=$type;
+        if ($type==='reminders') {
+            if ($text) $p['sms_opt_in']=$p['phone'];
+            else unset($p['sms_opt_in']);
+            record_sms_choice($p,$previous,'portal');
+        } else {
+            $extra=$extra || $text;
+            if ($had!==$text) $p['sms_history'][]=['at'=>time(),'phone'=>$p['phone'],'enabled'=>$text,'source'=>'portal','version'=>'notifications-v1-'.$type];
+        }
+    }
+    if ($extra) $p['notice_phone']=$p['phone'];
+    else unset($p['notice_phone']);
+    $p['notice_modes']=$modes;
+    $state['people'][$id]=$p;
 }
 
 function notice_preferences($state,$preview) {
@@ -62,34 +115,32 @@ function notice_preferences($state,$preview) {
         $p=$state['people'][$id]??null;
         if (!$p) continue;
         echo '<section class="uk-card uk-card-default uk-card-body"><h3>Notification preferences</h3><p><strong>'.esc_html($p['name']).'</strong> · These choices apply across all ministries.</p>';
-        if (!$preview) portal_form('notice_preferences',$id);
-        $channel=reminder_choice($p);
-        $channels=['email'=>'Email','off'=>'Off'];
-        if (can_choose_sms($state,$p) || $channel==='sms') $channels['sms']='Text me at '.display_phone($p['phone']).' (email fallback)';
-        if ($preview) echo '<p>Assignment reminders · '.esc_html($channels[$channel]).'</p>';
-        else {
-            echo '<label>Assignment reminders';
-            dropdown('notice_channel',$channels,$channel);
-            echo '</label>';
+        if (!$preview) {
+            portal_form('notice_preferences',$id);
+            hidden('sms_number',$p['phone']??'');
         }
-        if (empty($state['reminders'])) echo '<p>Assignment reminders are off parish-wide.</p>';
-        elseif (isset($channels['sms'])) {
-            if ($channel!=='sms' && !$preview) {
-                hidden('sms_number',$p['phone']);
-                echo '<small>To enroll, select Text me above and check the box below.</small>';
+        $newConsent=false;
+        foreach (['reminders'=>'Assignment reminders']+NOTICE_TYPES as $type=>$label) {
+            $mode=notice_choice($p,$type);
+            $available=can_choose_sms($state,$p,$type);
+            $enrolled=in_array($mode,['sms','both'],true);
+            if ($type!=='reminders' && $available && !$enrolled) $newConsent=true;
+            if ($preview) echo '<p>'.esc_html($label).' · '.esc_html(NOTICE_CHANNELS[$mode]).'</p>';
+            else {
+                echo '<label>'.esc_html($label).'<select name="notice_modes['.$type.']">';
+                foreach (NOTICE_CHANNELS as $key=>$title) {
+                    $disabled=!$available && $key!==$mode && in_array($key,['sms','both'],true);
+                    echo '<option value="'.$key.'" '.selected($mode,$key,false).($disabled?' disabled':'').'>'.esc_html($title).'</option>';
+                }
+                echo '</select></label>';
             }
-            echo sms_disclosure($state,$preview?'example':($channel==='sms'?'active':'new'));
-            echo '<p>Use Email or Off to stop text reminders. Email is used for email-only reminders or if texting fails.</p>';
         }
-        else echo '<p>Text reminders require a mobile number and parish texting setup.</p>';
-        if (empty($p['email'])) echo '<p>No email address on file. Add one to receive email.</p>';
-        echo '<h4>Email notifications</h4>';
-        foreach (NOTICE_TYPES as $key=>$label) {
-            $on=wants_notice($p,$key);
-            if ($preview) echo '<p>'.esc_html($label).' · '.($on?'On':'Off').'</p>';
-            else echo '<label style="display:block;margin:12px 0"><input type="checkbox" name="notice_types['.$key.']" value="1" '.checked($on,true,false).'> '.esc_html($label).'</label>';
-        }
-        echo '<p>Opening and substitute choices include follow-ups and consolidated invitations. You can still volunteer in the portal. Sign-in, security, certification and other administrative notices are unaffected.</p>';
+        if (empty($p['email'])) echo '<p>Add an email address to receive email.</p>';
+        if (empty($state['reminders'])) echo '<p>Assignment reminders are off parish-wide.</p>';
+        echo '<p>Text options require a mobile number and parish texting setup. Email-only reminders skip Text-only recipients. Sign-in codes, security, certification and administrative notices are separate.</p>';
+        if (!empty($p['phone'])) echo '<p>Mobile number · '.esc_html(display_phone($p['phone'])).'</p>';
+        if (can_choose_sms($state,$p) && !in_array(reminder_choice($p),['sms','both'],true)) echo sms_disclosure($state,$preview?'example':'new');
+        if ($newConsent) echo sms_disclosure($state,$preview?'example':'new',true);
         if (!$preview) finish('Save notification preferences',true);
         echo '</section>';
     }
@@ -181,7 +232,7 @@ function retry_announcement($state,$id) {
     ['people'=>$people,'draft'=>$draft,'role'=>$role,'scope'=>$scope]=$data;
     foreach ($people as $person) {
         $p=$state['people'][$person]??[];
-        require_valid(!empty($p['active']) && wants_notice($p,'groups') && !strcasecmp($p['email'],$row->recipient) && (!$role || in_array($role,$p['roles'],true)),'Recipient changed. Compose a new message.');
+        require_valid(!empty($p['active']) && in_array(strtolower($row->recipient),notice_targets($state,$p,'groups'),true) && (!$role || in_array($role,$p['roles'],true)),'Recipient changed. Compose a new message.');
     }
     require_valid($wpdb->query($wpdb->prepare("UPDATE $table SET detail='Retry requested' WHERE id=%d AND detail!='Retry requested'",$id))===1,'Already retried.');
     delete_transient($key);

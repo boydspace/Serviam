@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 
 function coverage_status($record) {
     if (!empty($record['failed'])) echo '<p role="alert">Email failed for '.count($record['failed']).' addresses. Serviam will retry only those still eligible on the next hourly check. Please confirm coverage.</p>';
-    elseif (!empty($record['no_recipients'])) echo '<p role="alert">No eligible email addresses. Check ministry contacts. Serviam will check again hourly.</p>';
+    elseif (!empty($record['no_recipients'])) echo '<p role="alert">No eligible destinations. Check ministry contacts. Serviam will check again hourly.</p>';
     elseif (!empty($record['pending'])) echo '<p>Email pending</p>';
     elseif (!empty($record['followed'])) echo '<p>Follow-up accepted by WordPress</p>';
 }
@@ -41,9 +41,9 @@ function outreach_screen($state) {
         $values=message_values($state,['name'=>'Maria Rivera','first_name'=>'Maria','last_name'=>'Rivera'],$event,$role)+['portal'=>volunteer_url()];
         $data=['values'=>$values+example_values($state,'invite'),'subject'=>$entry[2],'body'=>$entry[3],'sms'=>false];
         echo '<section class="msg-edit" data-message="'.esc_attr(wp_json_encode($data)).'"><h2>'.esc_html($state['roles'][$role].' · '.event_title($state,$event)).'</h2>';
-        echo '<p>'.(int)$count.' open · '.count($recipients).' eligible email addresses. Sending opens these positions in the portal. Edits apply to this invitation only.</p>';
+        echo '<p>'.(int)$count.' open · '.count($recipients).' eligible destinations. Sending opens these positions in the portal. Edits apply to this email only. Text subscribers receive the separate invitation text.</p>';
         if ($recipients) echo '<details><summary>Review recipients</summary><p>'.esc_html(implode(', ',array_map(fn($id)=>$state['people'][$id]['name'],$recipients))).'</p></details>';
-        form('invite_ministry','Open sign-ups and email '.count($recipients).' eligible addresses now?');
+        form('invite_ministry','Open sign-ups and notify '.count($recipients).' eligible addresses now?');
         hidden('event',$key);
         hidden('role',$role);
         hidden('template','invite');

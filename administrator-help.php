@@ -44,7 +44,8 @@ function admin_guides($state) {
         'An open position has no assigned minister. A substitute request still belongs to the original minister until someone covers it.');
     $add('schedule','edit','Request or withdraw a substitute','','substitute coverage cancel request',
         'Open an upcoming published service. Choose Request a substitute beside the minister and confirm to notify eligible volunteers.',
-        'If the minister can serve after all, select Withdraw request and confirm. This stops follow-ups and keeps the minister scheduled. Once someone accepts, the new assignment stays in place.');
+        'If the minister can serve after all, select Withdraw request and confirm. This stops follow-ups and keeps the minister scheduled. Once someone accepts, the new assignment stays in place.',
+        'When a request is filled or withdrawn, Serviam emails the original request recipients once per shared address. Customize Substitute found and Substitute request withdrawn in Messages. Requests sent before recipient tracking began have no recipient list.');
     $add('schedule','edit','Record a confirmed replacement','','change minister substitute assignment',
         'At an upcoming published service, select Change minister beside the person who found a replacement. Choose the eligible minister who agreed to serve and confirm Save replacement.',
         'Only that position changes. Any substitute request closes. Both ministers receive assignment updates according to their notification preferences.');

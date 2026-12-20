@@ -188,7 +188,7 @@ function password_panel($required=false) {
     if (isset($_GET['password_error'])) echo '<p role="alert">Use matching passwords of 12–72 bytes. Choose a different password.</p>';
     echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
     hidden('action','serviam_auth');
-    renewal_auth_field();
+    portal_auth_fields();
     hidden('portal_token',portal_token());
     hidden('code_action','password');
     echo '<label>New password (12–72 characters)<input type="password" name="portal_password" autocomplete="new-password" minlength="12" maxlength="72" required></label>

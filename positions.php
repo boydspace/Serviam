@@ -21,7 +21,7 @@ function position_rows($state,$person,$busy,$onlyRole=0,$forEmail=false) {
             elseif ($slot['who'] && !empty($slot['request'])) $action='cover';
             else continue;
             $role=$slot['role'];
-            if ($forEmail && !wants_notice($p,$action)) continue;
+            if ($forEmail && !in_array(notice_choice($p,$action),['email','both'],true)) continue;
             if (!can_cover($state,$person,$key,$i,$busy)) continue;
             // Identify the opening, never authorize the click. Re-evaluate the
             // first remaining equivalent slot when one of several is filled.

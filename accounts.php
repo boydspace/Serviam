@@ -350,11 +350,16 @@ function portal_signin($state,$login,$password) {
     set_transient($limit,$tries+1,10*MINUTE_IN_SECONDS);
     return false;
 }
+function portal_auth_fields() {
+    renewal_auth_field();
+    if (($_GET['sv_page']??'')==='substitutes') hidden('sv_return','substitutes');
+}
+
 function login_panel($logout=false) {
     ob_start();
     echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
     hidden('action','serviam_auth');
-    renewal_auth_field();
+    portal_auth_fields();
     if ($logout) {
         hidden('logout',1);
         hidden('portal_token',portal_token());
@@ -369,7 +374,7 @@ function login_panel($logout=false) {
         if (communications_paused()) return ob_get_clean();
         echo '<details'.(isset($_GET['reset_password'])?' open':'').'><summary>Forgot your password?</summary><form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
         hidden('action','serviam_auth');
-    renewal_auth_field();
+        portal_auth_fields();
         hidden('code_action','send');
         hidden('reset_password',1);
         echo '<p>Verify your contact with a six-digit code, then choose a new password.</p>';
@@ -387,6 +392,7 @@ foreach (['admin_post_serviam_auth','admin_post_nopriv_serviam_auth'] as $hook) 
     if ($_SERVER['REQUEST_METHOD']!=='POST' || $origin!==$expected) wp_die('Please sign in from the parish website.');
     $url=remove_query_arg(['code_sent','signin_failed','roster_saved','password_error'],wp_get_referer()?:home_url('/'));
     if (!isset($_POST['logout']) && ($target=renewal_hint($_POST))) $url=renewal_link($target);
+    elseif (!isset($_POST['logout']) && ($_POST['sv_return']??'')==='substitutes') $url=substitutes_url();
     $challenge=session_cookie().'_challenge';
     $options=['path'=>'/','secure'=>is_ssl(),'httponly'=>true,'samesite'=>'Lax'];
     $mode=field('code_action',false);

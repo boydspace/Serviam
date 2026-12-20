@@ -14,6 +14,10 @@ function volunteer_url() {
     }
     return $urls[$site]=add_query_arg('serviam_portal','1',home_url('/'));
 }
+
+function substitutes_url() {
+    return add_query_arg('sv_page','substitutes',volunteer_url());
+}
 add_action('template_redirect',function(){
     $legacy=($_GET['serviam_portal']??'')==='1';
     if (!$legacy) {
@@ -73,12 +77,14 @@ add_action('template_redirect',function(){
 
 function coverage_recipients($state,$key,$i,$busy) {
     $slot=$state['events'][$key]['slots'][$i];
-    $exclude=strtolower($state['people'][$slot['who']]['email']??'');
+    $requester=$state['people'][$slot['who']]??[];
+    $exclude=[strtolower(trim($requester['email']??'')),$requester['phone']??''];
     $recipients=[];
     foreach ($state['people'] as $id=>$p) {
-        $email=strtolower(trim($p['email']));
-        if (!wants_notice($p,$slot['who']?'cover':'signup') || $email===$exclude || !is_email($email) || isset($recipients[$email]) || $id===$slot['who']) continue;
-        if (can_cover($state,$id,$key,$i,$busy)) $recipients[$email]=$id;
+        if ($id===$slot['who'] || !can_cover($state,$id,$key,$i,$busy)) continue;
+        foreach (notice_targets($state,$p,$slot['who']?'cover':'signup') as $address) {
+            if (!in_array($address,$exclude,true)) $recipients[$address]??=$id;
+        }
     }
     return $recipients;
 }
@@ -88,7 +94,7 @@ function coverage_open($event,$slot) {
         ($slot['who']?!empty($slot['request']):(!empty($slot['rotation_open']) || !empty($event['invites'][$slot['role']])));
 }
 
-function contact_ministry($state,$key,$i,$template,$draft=null,$retry=null,&$failed=[]) {
+function contact_ministry($state,$key,$i,$template,$draft=null,$retry=null,&$failed=[],&$accepted=[]) {
     $event=$state['events'][$key];
     $slot=$event['slots'][$i];
     if (!coverage_open($event,$slot)) return [0,0];
@@ -99,7 +105,7 @@ function contact_ministry($state,$key,$i,$template,$draft=null,$retry=null,&$fai
     if (str_contains(($draft??message_template($state,$template))['body'],POSITIONS_TOKEN)) {
         foreach ($state['people'] as $person=>$p) {
             $address=strtolower(trim($p['email']));
-            if (wants_notice($p,$slot['who']?'cover':'signup') && isset($recipients[$address]) && can_cover($state,$person,$key,$i,$busy)) $profiles[$address][]=$person;
+            if (isset($recipients[$address]) && in_array($address,notice_targets($state,$p,$slot['who']?'cover':'signup'),true) && can_cover($state,$person,$key,$i,$busy)) $profiles[$address][]=$person;
         }
     }
     $sent=0;
@@ -108,7 +114,10 @@ function contact_ministry($state,$key,$i,$template,$draft=null,$retry=null,&$fai
         if (in_array($template,['rotation_invite','rotation_followup'],true)) {
             $values['portal']=add_query_arg('opening',position_token($id,$key,$event,$slot['role'],'signup'),volunteer_url());
         }
-        if (deliver_message($state,$template,$address,$values,$draft,people:$profiles[$address]??[$id],busy:$busy,role:$slot['role'])) $sent++;
+        if (deliver_notice($state,$template,$address,$values,$draft,people:$profiles[$address]??[$id],busy:$busy,role:$slot['role'])) {
+            $sent++;
+            if ($template==='sub_request') $accepted[hash('sha256',$address)]=$id;
+        }
         else $failed[]=hash('sha256',$address);
     }
     return [$sent,count($recipients)];
@@ -187,13 +196,22 @@ function send_coverage($key,$path,$token) {
     $record['claim']=$claim;
     $record['next']=time()+HOUR_IN_SECONDS;
     try { persist($state,$raw); } catch (\InvalidArgumentException $ex) { return; }
-    $failed=[];
-    [$sent,$total]=contact_ministry($state,$key,$i,$template,$record['draft']??null,$record['failed']??null,$failed);
+    $failed=$accepted=[];
+    [$sent,$total]=contact_ministry($state,$key,$i,$template,$record['draft']??null,$record['failed']??null,$failed,$accepted);
     for ($attempt=0;$attempt<3;$attempt++) {
         [$latest,$old]=read_state();
         if (!isset($latest['events'][$key])) break;
+        // A volunteer may accept while the original batch is still sending.
+        // The closing action already handled recipients from earlier batches.
+        if ($accepted && empty($latest['events'][$key]['slots'][$i]['request'])) {
+            $previous=$event['slots'][$i];
+            $previous['outreach']=['recipients'=>$accepted];
+            notify_sub_closed($latest,$previous,$key,$i);
+            break;
+        }
         $entry=&coverage_entry($latest['events'][$key],$path);
         if (($entry['claim']??null)!==$claim) break;
+        if ($accepted) $entry['recipients']=$accepted+($entry['recipients']??[]);
         unset($entry['claim']);
         if ($failed) {
             $entry['failed']=$failed;
@@ -223,6 +241,27 @@ function notify_sub_request($state,$before,$key,$i) {
     $slot=$state['events'][$key]['slots'][$i]??[];
     if (empty($slot['request']) || !empty($before['events'][$key]['slots'][$i]['outreach']['token'])) return;
     send_coverage($key,['slots',$i,'outreach'],$slot['outreach']['token']);
+}
+
+// Call only after the assignment change has been committed. Do not recalculate
+// eligibility here: the volunteer who accepted is now busy at this service.
+function notify_sub_closed($state,$previous,$key,$i) {
+    $event=$state['events'][$key]??[];
+    $slot=$event['slots'][$i]??[];
+    if (empty($previous['request']) || empty($previous['outreach']['recipients']) ||
+        empty($event['live']) || empty($slot['who']) || !empty($slot['request']) ||
+        $slot['role']!==$previous['role'] || communications_paused()) return;
+    $template=$slot['who']===$previous['who']?'sub_withdrawn':'sub_filled';
+    foreach ($previous['outreach']['recipients'] as $hash=>$id) {
+        if (!is_int($id)) continue;
+        $person=$state['people'][$id]??[];
+        if (empty($person['active'])) continue;
+        foreach (notice_targets($state,$person,'cover') as $address) {
+            if (hash('sha256',$address)!==$hash) continue;
+            deliver_notice($state,$template,$address,message_values($state,$person,$event,$slot['role']),
+                people:[$id],role:$slot['role']);
+        }
+    }
 }
 
 // Store the reservation with the edit. Only a successful save may send an invitation.

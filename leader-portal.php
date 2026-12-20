@@ -25,7 +25,8 @@ function leader_services($state,$role) {
 function leader_recipients($state,$role) {
     $groups=[];
     foreach ($state['people'] as $id=>$p) {
-        if ($p['active'] && wants_notice($p,'groups') && in_array($role,$p['roles'],true) && is_email($p['email'])) $groups[strtolower($p['email'])][]=$id;
+        if ($p['active'] && in_array($role,$p['roles'],true))
+            foreach (notice_targets($state,$p,'groups') as $address) $groups[$address][]=$id;
     }
     return $groups;
 }
@@ -59,7 +60,7 @@ function leader_action(&$state,$raw,$op) {
         $sent=0;
         [$busy]=workload($state);
         foreach ($groups as $address=>$ids) {
-            if (deliver_message($state,'announcement',$address,[],$draft,people:$ids,busy:$busy,role:$role,scope:$role)) $sent++;
+            if (deliver_notice($state,'announcement',$address,[],$draft,people:$ids,busy:$busy,role:$role,scope:$role)) $sent++;
         }
         return $state['roles'][$role].' · '.$sent.' of '.count($groups).' emails accepted for delivery.';
     }
@@ -139,7 +140,7 @@ function leader_overview($state,$role,$schedule,$members,$email) {
         $stats['Active ministers']=count(array_filter($state['people'],fn($p)=>$p['active'] && in_array($role,$p['roles'],true)));
         $stats['My pending requests']=count(array_filter($state['member_requests']??[],fn($r)=>$r['role']===$role && $r['leader']===$leader));
     }
-    if ($email) $stats['Email addresses']=count(leader_recipients($state,$role));
+    if ($email) $stats['Message destinations']=count(leader_recipients($state,$role));
     return compact('stats','next','attention','drafts');
 }
 
@@ -219,16 +220,16 @@ function leader_workspace($state,$busy) {
 function leader_email_panel($state,$role) {
             $label=$state['roles'][$role];
             $count=count(leader_recipients($state,$role));
-            echo '<details><summary>Email ministers · '.$count.($count===1?' address':' addresses').'</summary>';
+            echo '<details><summary>'.(!empty($state['sms_notifications'])?'Message':'Email').' ministers · '.$count.($count===1?' address':' addresses').'</summary>';
             if ($count) {
                 portal_form('leader_email',0);
                 hidden('role',$role);
                 input('Subject','subject','','text',true);
                 echo '<label>Message<textarea name="body" rows="7" style="display:block;width:100%" required></textarea></label>
                     <p>Use [first_name], [upcoming_assignments] or [open_positions] to personalize each message. Lists show only this ministry.</p>
-                    <label><input type="checkbox" name="confirm_send" required> Send to all active ministers with email in '.esc_html($label).'</label>';
-                finish('Send ministry email');
-            } else echo '<p>No active ministers with email addresses.</p>';
+                    <label><input type="checkbox" name="confirm_send" required> Send to all active ministers with '.(!empty($state['sms_notifications'])?'email or text enabled':'email').' in '.esc_html($label).'</label>';
+                finish('Send ministry message');
+            } else echo '<p>No reachable subscribers.</p>';
             echo '</details>';
 }
 

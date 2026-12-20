@@ -208,9 +208,9 @@ function minister_form($state,$id) {
     echo '</div>';
     if ($id && isset(management_tabs($state,true)['people'])) minister_contact_history($v,restore_login_key($state,$id));
     echo '<p>Active ministers with a unique email receive a Serviam login and temporary password automatically. Verify the email and phone before saving. Shared contacts require review in Accounts.</p>';
-    echo '<label><input type="checkbox" name="sms_opt_in" '.checked(!empty($v['phone']) && ($v['sms_opt_in']??'')===$v['phone'],true,false).'> This minister opted in to text reminders instead of email at this number</label>';
+    echo '<label><input type="checkbox" name="sms_opt_in" '.checked(!empty($v['phone']) && ($v['sms_opt_in']??'')===$v['phone'],true,false).'> This minister opted in to assignment reminder texts at this number</label>';
     if (!empty($v['sms_history'])) {
-        echo '<details><summary>Text reminder consent history</summary>';
+        echo '<details><summary>Text consent history</summary>';
         foreach (array_reverse($v['sms_history']) as $entry) {
             echo '<p>'.esc_html(wp_date('M j, Y g:i a',$entry['at']).' · '.($entry['enabled']?'Opted in':'Stopped').' · '.display_phone($entry['phone']).' · '.str_replace('_',' ',$entry['source']).' · '.$entry['version']).'</p>';
         }

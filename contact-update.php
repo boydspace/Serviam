@@ -88,6 +88,7 @@ function apply_contact(&$state,$key,$id,$field,$value,$source) {
     if (!$email) {
         $previous=$p['sms_opt_in']??'';
         unset($p['sms_opt_in']);
+        clear_notice_number($p,'phone_change');
         record_sms_choice($p,$previous,'phone_change');
     }
     return $oldLogin;

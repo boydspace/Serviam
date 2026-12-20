@@ -66,7 +66,7 @@ function messages_screen($state) {
     $sms=$subject===null;
     $data=['values'=>example_values($state,$id),'subject'=>$subject,'body'=>$body,'sms'=>$sms];
     echo '<section class="msg-edit" data-message="'.esc_attr(wp_json_encode($data)).'"><h2>'.($compose?'Write group email':esc_html($title).' · '.($sms?'Text':'Email')).'</h2>';
-    if ($compose) echo '<p>One email per unique active address. Edits here apply only to this send.</p>';
+    if ($compose) echo '<p>Each minister’s group preferences determine delivery by email, text or both. Shared destinations receive one message. Long texts may incur additional charges. Edits here apply only to this send.</p>';
     elseif ($id==='announcement') echo '<p>Save a starting message for future group emails. Use Write group email to choose recipients and send.</p>';
     elseif (in_array('code',$fields,true)) echo '<p>Keep <code>[code]</code> in the body. Codes expire after 10 minutes. Tests use a fictional code.</p>';
     elseif ($id==='gap_filled') echo '<p>Keep [filled_list] in the body. Enable follow-ups under Open position alerts.</p>';
@@ -78,18 +78,19 @@ function messages_screen($state) {
     elseif ($category==='Reminders') {
         $days=(int)substr($id,strrpos($id,'_')+1);
         $rule=reminder_schedule($state)[$days];
-        echo '<p>For published assignments. '.($sms?(!empty($state['reminders']) && !empty($state['sms_reminders']) && empty($rule['email_only']) && sms_enabled()?'Only ministers who opted in receive texts.':'Text reminders are currently off for this day. Check Settings.'):'Email is also used if a text cannot be sent.').'</p>';
+        echo '<p>For published assignments. '.($sms?(!empty($state['reminders']) && !empty($state['sms_reminders']) && empty($rule['email_only']) && sms_enabled()?'Only ministers who opted in receive texts.':'Text reminders are currently off for this day. Check Settings.'):'Ministers can choose email, text, both or off.').'</p>';
     } elseif ($category==='Minister requests') echo '<p>Sent to the requesting ministry leader after the decision is saved. '.($id==='member_denied'?'Keep [denial_reason] in the body. It is blank when no reason is provided.':'[approval_detail] explains whether a new or existing profile was used.').'</p>';
     elseif ($category==='Portal changes') echo '<p>Sent when a published assignment changes through the minister portal.</p>';
+    elseif ($category==='Text notifications') echo '<p>Sent only to ministers who opt in to this category.</p>';
     else echo '<p>Sent when an administrator tests the Twilio connection in Settings.</p>';
-    form($compose?'email':'save_message',$compose?'Send this email to the selected group now?':'');
+    form($compose?'email':'save_message',$compose?'Send to the selected group using their email and text preferences?':'');
     hidden('template',$id);
     if ($compose) {
         echo '<label>Recipients';
         dropdown('role',[0=>'All ministries']+$state['roles']);
         echo '</label>';
     }
-    message_editor_fields($template,$fields,$sms,$compose?'Send group email':'Save template',!$compose);
+    message_editor_fields($template,$fields,$sms,$compose?(!empty($state['sms_notifications'])?'Send group message':'Send group email'):'Save template',!$compose);
     echo '</section></div>';
 }
 

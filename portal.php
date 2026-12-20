@@ -228,17 +228,21 @@ function remind() {
             if (!$p || !$p['active'] || !wants_notice($p,'reminders') || ($history[$lead]??0)===$slot['who']) continue;
             $text=empty($schedule[$lead]['email_only']) && !empty($state['sms_reminders']) && !empty($p['sms_opt_in']) && $p['sms_opt_in']===$p['phone']
                 && normalized_phone($p['phone']) && sms_enabled();
-            if (!$text && !$p['email']) continue;
-            $queue[]=[$p['email'],$text?$p['phone']:'',message_values($state,$p,$e,$slot['role'],$lead),$key,$i,$slot['who'],$lead];
+            $mode=reminder_choice($p);
+            $legacy=!isset($p['notice_modes']['reminders']);
+            $email=$mode==='sms' && !$legacy?'':$p['email'];
+            if (!$text && !$email) continue;
+            $queue[]=[$email,$text?$p['phone']:'',message_values($state,$p,$e,$slot['role'],$lead),$key,$i,$slot['who'],$lead,$mode==='both'];
             $history[$lead]=$slot['who'];
             $state['events'][$key]['slots'][$i]['reminded']=$history;
         }
     }
     try { persist($state,$raw); } catch (\InvalidArgumentException $ex) { return; }
-    foreach ($queue as [$address,$mobile,$values,$key,$i,$id,$lead]) {
+    foreach ($queue as [$address,$mobile,$values,$key,$i,$id,$lead,$both]) {
         $role=$state['events'][$key]['slots'][$i]['role'];
-        if ($mobile && deliver_message($state,"reminder_sms_$lead",$mobile,$values,people:[$id],role:$role)) continue;
-        if (!$address || !deliver_message($state,"reminder_email_$lead",$address,$values,people:[$id],role:$role)) {
+        $textSent=$mobile && deliver_message($state,"reminder_sms_$lead",$mobile,$values,people:[$id],role:$role);
+        $emailSent=$address && ($both || !$textSent) && deliver_message($state,"reminder_email_$lead",$address,$values,people:[$id],role:$role);
+        if (!$textSent && !$emailSent) {
             [$latest,$old]=read_state();
             if (($latest['events'][$key]['slots'][$i]['reminded'][$lead]??0)===$id) {
                 unset($latest['events'][$key]['slots'][$i]['reminded'][$lead]);

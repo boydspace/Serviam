@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.135.0
+ * Version: 1.136.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -208,6 +208,7 @@ function update_roster(&$state, $op, $from, $to) {
         $state['reminder_schedule']=posted_reminders();
         require_valid(!isset($_POST['sms_reminders']) || isset($_POST['reminders']),'Enable assignment reminders before allowing text reminders.');
         $state['reminders'] = isset($_POST['reminders']);
+        $state['sms_notifications']=isset($_POST['sms_notifications']);
         $state['sms_reminders']=$state['reminders'] && isset($_POST['sms_reminders']);
 
         return 'Settings saved.';
@@ -382,6 +383,9 @@ function update_roster(&$state, $op, $from, $to) {
             if (!empty($oldPerson['sms_opt_in']) && $oldPerson['sms_opt_in']!==$phone) {
                 require_valid(empty($person['sms_opt_in']),'Save the new number without text reminders first. Obtain separate permission for that number.');
             }
+            foreach (['notice_modes','notice_phone'] as $field) if (isset($oldPerson[$field])) $person[$field]=$oldPerson[$field];
+            if (($oldPerson['phone']??'')!==$phone) clear_notice_number($person,'administrator');
+            if (isset($person['notice_modes']) && ($person['sms_opt_in']??'')!==($oldPerson['sms_opt_in']??'')) unset($person['notice_modes']['reminders']);
             record_sms_choice($person,$oldPerson['sms_opt_in']??'','administrator');
             $state['people'][$id] = $person;
             share_unavailable($state,$id,true);
@@ -455,15 +459,15 @@ function update_roster(&$state, $op, $from, $to) {
         $draft=posted_message($state,'announcement');
         $recipients = [];
         foreach ($people as $personId=>$p) {
-            if ($p['active'] && wants_notice($p,'groups') && $p['email'] && (!$role || in_array($role,$p['roles']))) {
-                $recipients[strtolower($p['email'])][]=$personId;
+            if ($p['active'] && (!$role || in_array($role,$p['roles']))) {
+                foreach (notice_targets($state,$p,'groups') as $address) $recipients[$address][]=$personId;
             }
         }
-        require_valid($recipients, 'No active ministers with email addresses in this group.');
+        require_valid($recipients, 'No reachable subscribers in this group.');
         $sent = 0;
         $busy=str_contains($draft['body'],POSITIONS_TOKEN)?workload($state)[0]:null;
-        foreach ($recipients as $ids) {
-            if (deliver_message($state,'announcement',$people[$ids[0]]['email'],[],$draft,people:$ids,busy:$busy,role:$role)) $sent++;
+        foreach ($recipients as $address=>$ids) {
+            if (deliver_notice($state,'announcement',$address,[],$draft,people:$ids,busy:$busy,role:$role)) $sent++;
         }
         return $sent.' of '.count($recipients).' messages accepted by WordPress. Delivery is unconfirmed.';
     }
@@ -695,6 +699,11 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
             $activity=$op==='admin_request_sub'?'request':'withdraw';
             administrator_activity($before,$state,$activity);
             leader_activity($before,$state,$activity);
+        }
+        if (in_array($op,['admin_replace','admin_withdraw_sub'],true)) {
+            $key=field('event');
+            $index=(int)field('slot');
+            notify_sub_closed($state,$before['events'][$key]['slots'][$index],$key,$index);
         }
         if (in_array($op,['start_sub','admin_request_sub'],true)) notify_sub_request($state,$before,field('event'),absint(field('slot')));
         if ($op==='invite_ministry') $message=send_invitation($state,field('event'),absint(field('role')),$invitation);

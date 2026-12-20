@@ -87,7 +87,8 @@ function settings_screen($state) {
     form('settings');
     echo '<label><input type="checkbox" name="reminders" '.checked(!empty($state['reminders']),true,false).'> Enable assignment reminders (email by default)</label>';
     echo '<label><input type="checkbox" name="sms_reminders" '.checked(!empty($state['sms_reminders']),true,false).'> Allow text reminders for ministers who opt in</label>';
-    echo '<p>Email is the default. Select text reminders in a minister’s profile only with their permission. If texting is unavailable, Serviam uses email when possible. Turning off reminders stops both channels.</p>';
+    echo '<label><input type="checkbox" name="sms_notifications" '.checked(!empty($state['sms_notifications']),true,false).'> Allow opt-in texts for assignment changes, openings, substitute requests and group messages</label>';
+    echo '<p>Enable additional texts only when your messaging program covers these uses. Ministers must opt in separately in Account. Email is the default. Turning off assignment reminders leaves other notifications unchanged.</p>';
     reminder_fields($state);
     finish('Save reminder settings',true);
     echo '</section>';
