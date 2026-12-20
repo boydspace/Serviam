@@ -3,15 +3,19 @@
 .parish.editing header {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:16px 22px}
 .parish.editing header h1 {font-size:24px;margin:0;order:-1;line-height:1.2}
 .parish.editing nav a {padding:12px 15px}
-.parish.editing .editor-top {padding:18px 22px;display:grid;grid-template-columns:1fr auto;gap:14px 20px;margin-top:10px}
+.parish.editing .editor-top {padding:18px 22px;display:flex;flex-direction:column;gap:14px;margin-top:10px}
 .editor-top .line {gap:10px}
 .parish .editor-top h2 {font:26px/1.25 Georgia,serif;margin:0;overflow-wrap:anywhere}
 .editor-top .zone,.editor-top p {color:#475373;margin:0}
 .parish .coverage,.parish .editor-top .actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0}
-.parish .coverage {font-size:13px;grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px}
+.parish .coverage {font-size:13px;border-top:1px solid var(--line);padding-top:12px}
 .coverage span {margin-left:auto;color:#475373}
 .coverage progress {width:150px;height:10px;accent-color:var(--jade)}
-.editor-top .actions {grid-area:1/2;justify-content:flex-end}
+.editor-top>.line h2 {flex:1 1 24rem}
+.editor-top>.actions form {min-width:0;max-width:100%}
+.editor-top>.actions .button {white-space:normal;height:auto;max-width:100%;overflow-wrap:anywhere}
+.editor-top .actions label {margin:0}
+.editor-top>details {margin:0}
 .parish.editing .button {border-radius:7px;border-color:#bdc8da;color:#433da1;background:white}
 .parish.editing .button-primary {background:var(--jade);color:white;border-color:var(--jade)}
 .parish.editing .button:hover {background:#f0f1fc;color:var(--pine)}
@@ -79,8 +83,6 @@ button.duty-row[aria-pressed=true] {border-color:#433da1;background:#f7f8fc;box-
 .parish .editor-notes details {margin:0}
 .full-print {display:none}
 @media(max-width:1350px){
- .parish.editing .editor-top {display:flex;flex-direction:column}
- .editor-top .actions {justify-content:flex-start}
  .duty-row {grid-template-columns:1fr auto}
  .duty-label {grid-column:1/-1;font-size:12px}
 }
