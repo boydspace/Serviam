@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.134.0
+ * Version: 1.135.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -468,9 +468,28 @@ function update_roster(&$state, $op, $from, $to) {
         return $sent.' of '.count($recipients).' messages accepted by WordPress. Delivery is unconfirmed.';
     }
     require_valid($keys, 'No services in this range.');
-    if ($op==='admin_request_sub') {
+    if ($op==='admin_replace') {
+        $key=field('event');
+        require_valid(in_array($key,$keys,true) && ctype_digit(field('slot')) && ctype_digit(field('replacement')));
+        $index=(int)field('slot');
+        $event=$events[$key];
+        $entry=$event['slots'][$index]??[];
+        $replacement=(int)field('replacement');
+        require_valid($event['live'] && upcoming($event) && !empty($entry['who']) && $entry['who']===absint(field('person'))
+            && empty($entry['arrival']),'This assignment has changed or the service has started. Refresh the schedule.');
+        [$busy]=workload($state);
+        require_valid($replacement!==$entry['who'] && isset($people[$replacement]) && can_cover($state,$replacement,$key,$index,$busy),
+            'Choose an eligible replacement who is available for this service.');
+        place($state,$key,$index,$replacement);
+        return $people[$replacement]['name'].' replaced '.$people[$entry['who']]['name'].' for this service.';
+    }
+    if ($op==='admin_request_sub' || $op==='admin_withdraw_sub') {
         $key=field('event');
         require_valid(in_array($key,$keys,true) && ctype_digit(field('slot')));
+        if ($op==='admin_withdraw_sub') {
+            withdraw_substitute($state,$key,(int)field('slot'),absint(field('person')));
+            return 'Substitute request withdrawn. The original minister remains scheduled. Follow-up emails have stopped.';
+        }
         request_substitute($state,$key,(int)field('slot'),absint(field('person')));
         return 'Substitute requested. The original minister stays assigned until someone covers. Check Messages for email status.';
     }
@@ -655,6 +674,16 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
         if (in_array($op,['cancel','clear_service','delete_schedule'],true)) {
             $changes=schedule_changes(array_diff_key($before['events'],$state['events']),false,true);
         }
+        if ($op==='admin_replace') {
+            $key=field('event');
+            $index=(int)field('slot');
+            $event=$state['events'][$key];
+            $slot=$event['slots'][$index];
+            $changes=[['released',$before['events'][$key],$slot['role'],$before['events'][$key]['slots'][$index]['who']],
+                ['assigned',$event,$slot['role'],$slot['who']]];
+            administrator_activity($before,$state,'staff');
+            leader_activity($before,$state,'staff');
+        }
         if ($changes) $message.=email_schedule_changes($op==='publish'?$state:$before,$changes);
         if ($welcome) $message.=send_welcomes($state,$welcome);
         if ($op==='review_member') {
@@ -662,9 +691,10 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
             $message.=' '.notify_member_decision($state,$request,field('decision'));
         }
         if (in_array($op,['assign','publish','draft','cancel','fill','clear','apply_rules','create_plan'],true)) leader_activity($before,$state,$op);
-        if ($op==='admin_request_sub') {
-            administrator_activity($before,$state,'request');
-            leader_activity($before,$state,'request');
+        if ($op==='admin_request_sub' || $op==='admin_withdraw_sub') {
+            $activity=$op==='admin_request_sub'?'request':'withdraw';
+            administrator_activity($before,$state,$activity);
+            leader_activity($before,$state,$activity);
         }
         if (in_array($op,['start_sub','admin_request_sub'],true)) notify_sub_request($state,$before,field('event'),absint(field('slot')));
         if ($op==='invite_ministry') $message=send_invitation($state,field('event'),absint(field('role')),$invitation);

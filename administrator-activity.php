@@ -41,7 +41,7 @@ function activity_record($category,$operation,$detail='',$automatic=false,$state
 // Record only approved labels and summaries from scheduler records, never raw form values.
 function audit_change($before,$state,$op) {
     $category=match($op) {
-        'headcount'=>'schedule',
+        'headcount','admin_withdraw_sub','admin_replace'=>'schedule',
         'count_import','undo_count_import'=>'schedule',
         'restore_version','draft','publish','assign','staff','cancel','clear_service','clear','fill','annual_mode','generate','create_plan','delete_schedule','ungroup','apply_rules','save_rule','remove_rule','undo_arrival','admin_request_sub','leader_create','leader_publish'=>'schedule',
         'reverse_renewal','approve_renewal','deny_renewal','people','save_family','delete_family','save_family_dates','leader_add_member','leader_remove_member','leader_request_member','review_member','restore_contact','import'=>'people',
@@ -52,6 +52,8 @@ function audit_change($before,$state,$op) {
         default=>'setup'
     };
     $operation=match($op) {
+        'admin_withdraw_sub'=>'Withdrew substitute request',
+        'admin_replace'=>'Replaced scheduled minister',
         'headcount'=>'Updated service headcount',
         'count_import'=>'Imported historical attendance',
         'undo_count_import'=>'Undid attendance import',

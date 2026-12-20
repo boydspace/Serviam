@@ -29,7 +29,7 @@ function management_assets() {
         }
         if (isset($_GET['plan'])) {
             wp_enqueue_style('parish-editor',plugins_url('editor.css',__FILE__),['parish-roster'],filemtime(__DIR__.'/editor.css'));
-            wp_enqueue_script('parish-editor',plugins_url('editor.js',__FILE__),['parish-roster'],'1.120.0',true);
+            wp_enqueue_script('parish-editor',plugins_url('editor.js',__FILE__),['parish-roster'],filemtime(__DIR__.'/editor.js'),true);
         }
 }
 

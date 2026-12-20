@@ -312,6 +312,16 @@ function request_substitute(&$state,$key,$i,$id) {
     unset($entry['offer']);
 }
 
+function withdraw_substitute(&$state,$key,$i,$id) {
+    $event=$state['events'][$key]??[];
+    $slot=$event['slots'][$i]??[];
+    require_valid($id && !empty($event['live']) && upcoming($event) && ($slot['who']??0)===$id
+        && empty($slot['arrival']) && !empty($slot['request']),'This substitute request is no longer active.');
+    $entry=&$state['events'][$key]['slots'][$i];
+    unset($entry['outreach'],$entry['offer']);
+    $entry['request']=false;
+}
+
 function self_update(&$state) {
     $op = field('op');
     $id = absint(field($op==='staff'?'staff_id':'person'));
@@ -356,11 +366,7 @@ function self_update(&$state) {
     } elseif ($op==='request') {
         request_substitute($state,$key,$i,$id);
     } elseif ($op==='withdraw') {
-        require_valid($slot['who']===$id && empty($slot['arrival']));
-        require_valid(!empty($slot['request']),'This substitute request is no longer active.');
-        unset($state['events'][$key]['slots'][$i]['outreach']);
-        $state['events'][$key]['slots'][$i]['request']=false;
-        unset($state['events'][$key]['slots'][$i]['offer']);
+        withdraw_substitute($state,$key,$i,$id);
     } elseif ($op==='cover') {
         require_valid($slot['who'] && $slot['who']!==$id && coverage_open($event,$slot) && can_cover($state,$id,$key,$i,$busy),'This substitute request is no longer available to you.');
         place($state,$key,$i,$id);

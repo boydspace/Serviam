@@ -99,7 +99,7 @@ function parishBindEditor() {
     if (rows.length) select(rows.find(row=>saved && row.dataset.event===saved.get('event') && row.dataset.slot===saved.get('slot')) || rows[data.selected],false);
     else {
         sort.querySelector('[value=rank]').remove();
-        pane.querySelector('.chosen-role').textContent = 'Reopen the schedule to edit assignments.';
+        pane.querySelector('.chosen-role').textContent = board.querySelector('.sv-replace') ? 'Use Change minister beside an assignment to record a replacement.' : 'Reopen the schedule to edit assignments.';
         refresh();
     }
     }

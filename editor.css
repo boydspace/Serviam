@@ -66,6 +66,10 @@ button.duty-row[aria-pressed=true] {border-color:#433da1;background:#f7f8fc;box-
 .service-card>form {padding:8px 14px;text-align:right}
 .parish .service-card>form button.button {background:none;border-color:transparent;color:#795448;font-size:12px}
 .arrival {justify-content:flex-end;flex-wrap:wrap;color:#475373;font-size:12px}
+.parish .arrival .sv-replace {margin:0;max-width:100%;font-size:14px}
+.sv-replace summary {padding:10px;color:#433da1;cursor:pointer;font-weight:600}
+.sv-replace[open] {flex-basis:100%;background:#f0f1fc;border-radius:8px;padding:6px 14px 14px}
+.sv-replace select {width:100%;max-width:100%}
 .chosen-role {padding:12px 14px;background:#f0f1fc;border-left:3px solid #c39a52;border-radius:6px;margin-bottom:12px;overflow-wrap:anywhere}
 .people-pane input[type=search] {width:100%;padding:6px 12px;border:1px solid #bdc8da;border-radius:8px}
 .parish .picker-controls label {display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px}

@@ -42,6 +42,12 @@ function admin_guides($state) {
     $add('schedule','all','Find a service and check coverage','','calendar list date open substitute',
         'Open Schedule and check the date range. Find the service by date and time, then read the assignments for the ministry you need.',
         'An open position has no assigned minister. A substitute request still belongs to the original minister until someone covers it.');
+    $add('schedule','edit','Request or withdraw a substitute','','substitute coverage cancel request',
+        'Open an upcoming published service. Choose Request a substitute beside the minister and confirm to notify eligible volunteers.',
+        'If the minister can serve after all, select Withdraw request and confirm. This stops follow-ups and keeps the minister scheduled. Once someone accepts, the new assignment stays in place.');
+    $add('schedule','edit','Record a confirmed replacement','','change minister substitute assignment',
+        'At an upcoming published service, select Change minister beside the person who found a replacement. Choose the eligible minister who agreed to serve and confirm Save replacement.',
+        'Only that position changes. Any substitute request closes. Both ministers receive assignment updates according to their notification preferences.');
     $add('schedule','edit','Build a new schedule','wizard=1','wizard mass dates range draft',
         'Name the schedule and set its first and last days. Choose the ministries, then the recurring services.',
         'Review each annual service. For Holy Saturday, include the Vigil and turn off the regular Mass for that date if appropriate.',

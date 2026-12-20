@@ -190,15 +190,36 @@ function render_editor($state,$events,$from,$to,$requested=null) {
                 finish('Undo sign-in');
                 echo '</div>';
             }
-            if (!empty($slot['request'])) echo '<p>Substitute requested</p>';
-            elseif ($canRequest && $live && $who && empty($slot['arrival']) && upcoming($event)) {
+            $requestedSub=!empty($slot['request']);
+            if ($requestedSub) echo '<p>Substitute requested</p>';
+            if ($canRequest && $live && $who && empty($slot['arrival']) && upcoming($event)) {
                 echo '<div class="arrival">';
-                form('admin_request_sub','Request a substitute for '.$name.' ('.$label.') at '.$service.' on '.$focus.' at '.$time.'? Eligible ministers will be notified according to your email settings.');
+                $assignment=$name.' ('.$label.') at '.$service.' on '.$focus.' at '.$time;
+                if ($requestedSub) form('admin_withdraw_sub','Withdraw the substitute request for '.$assignment.'? The minister will stay scheduled and follow-up emails will stop.');
+                else form('admin_request_sub','Request a substitute for '.$assignment.'? Eligible ministers will be notified according to your email settings.');
                 hidden('event',$key);
                 hidden('slot',$i);
                 hidden('person',$who);
                 hidden('focus_date',$focus);
-                finish('Request a substitute');
+                finish($requestedSub?'Withdraw request':'Request a substitute');
+                echo '<details class="sv-replace"><summary>Change minister</summary>';
+                $choices=[];
+                foreach ($people as $candidate=>$summary) {
+                    if ($candidate!==$who && can_cover($state,$candidate,$key,$i,$busy)) $choices[$candidate]=$summary['name'];
+                }
+                if ($choices) {
+                    sort_minister_options($choices,$state['people']);
+                    form('admin_replace','Replace '.$assignment.'? This updates the published schedule immediately, closes any substitute request and notifies both ministers according to their preferences.');
+                    hidden('event',$key);
+                    hidden('slot',$i);
+                    hidden('person',$who);
+                    hidden('focus_date',$focus);
+                    echo '<label>Replacement for '.esc_html($name).'<select name="replacement" required><option value="">Choose a minister</option>';
+                    foreach ($choices as $candidate=>$display) echo '<option value="'.(int)$candidate.'">'.esc_html($display).'</option>';
+                    echo '</select></label>';
+                    finish('Save replacement',true);
+                } else echo '<p>No eligible replacements are available for this service.</p>';
+                echo '</details>';
                 echo '</div>';
             }
             echo '</div>';
