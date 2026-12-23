@@ -21,7 +21,7 @@ jobs:
       - name: Build plugin
         run: |
           mkdir catholic-scheduler
-          cp *.php *.css *.js README.md uikit-license.txt catholic-scheduler/
+          cp *.php *.css *.js README.md uikit-license.txt serviam-icon.png catholic-scheduler/
           zip -qr serviam.zip catholic-scheduler
           unzip -t serviam.zip
       - name: Prepare draft for review

@@ -55,12 +55,34 @@
 .parish [data-group]{margin:12px 0;padding:14px;background:#f7f8fc;border:1px solid #dce1ef;border-radius:10px}
 .parish [data-account-members] label[hidden] {display:none!important}
 .parish header {padding:26px;background:#203451;border-radius:12px 12px 0 0;color:#f3d396}
+.wrap.parish>header {display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding:16px 24px}
+.wrap.parish>header h1 {order:-1;margin:0;font-size:26px}
+.wrap.parish>header small {overflow-wrap:anywhere;letter-spacing:1px}
 .parish header small {letter-spacing:2px;font-weight:600}
 .parish header h1 {color:white;font:32px Georgia,serif;margin-top:5px;padding:0}
 .parish nav,.parish .line,.parish .actions,.parish .actions form,.parish .position,.parish .position form {display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .parish nav {background:white;padding:0 16px;gap:0;border-bottom:1px solid #dce1ef}
 .parish nav a {padding:15px;color:#475373;text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
 .parish nav a:hover,.parish nav a.current {border-color:#b48332;color:#433da1}
+.parish nav.sv-admin-tabs.sv-admin-menu {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(22%,1fr));align-items:start;
+ gap:12px;padding:14px;margin:0 0 18px;background:#fff;border:1px solid #dce1ef;border-radius:0 0 12px 12px
+}
+.parish nav.sv-admin-menu>div {min-width:0;display:grid;gap:2px}
+.parish nav.sv-admin-menu strong {padding:4px 10px 7px;color:#59647f;font:700 12px/1.4 system-ui;letter-spacing:.08em;text-transform:uppercase}
+.parish nav.sv-admin-tabs.sv-admin-menu a {
+ display:flex;align-items:center;padding:7px 10px;border:0;border-radius:7px;
+ font:600 14px/1.4 system-ui;color:#243858;overflow-wrap:anywhere;text-decoration:none
+}
+.parish nav.sv-admin-tabs.sv-admin-menu a:hover {background:#eff0ff;color:#342d8b}
+.parish nav.sv-admin-tabs.sv-admin-menu a[aria-current] {background:#433da1;color:white}
+.parish nav.sv-admin-menu a:focus-visible {outline:3px solid #b47717;outline-offset:1px}
+@media(max-width:1080px){
+ .parish nav.sv-admin-tabs.sv-admin-menu {grid-template-columns:repeat(2,minmax(0,1fr));padding:8px;gap:10px 4px}
+ .parish nav.sv-admin-tabs.sv-admin-menu a {min-height:44px;padding:6px;box-sizing:border-box}
+ .parish nav.sv-admin-menu strong {padding-inline:6px;letter-spacing:.03em;font-size:11px;overflow-wrap:anywhere}
+}
+@media(max-width:360px){.parish nav.sv-admin-tabs.sv-admin-menu {grid-template-columns:1fr}}
 .parish section,.parish .feedback {background:white;border:1px solid #dce1ef;border-radius:10px;padding:22px;margin:16px 0}
 .parish .feedback {background:#f0f1fc}
 .parish .columns {display:grid;grid-template-columns:minmax(310px,2fr) 3fr;gap:16px;align-items:start}

@@ -8,6 +8,14 @@ const SLUG='catholic-scheduler';
 const MAIN='catholic-scheduler/catholic-scheduler.php';
 const RELEASE_CACHE='serviam_github_latest_v1';
 
+function icon_url() {
+    return plugins_url('serviam-icon.png',__FILE__);
+}
+
+function plugin_icons() {
+    return ['1x'=>icon_url(),'2x'=>icon_url()];
+}
+
 // Run before WordPress checks plugins on the Updates screen.
 add_action('load-update-core.php',function(){
     if (($_GET['force-check']??'')!=='1' || !current_user_can('update_plugins')) return;
@@ -66,8 +74,8 @@ add_filter('update_plugins_github.com',function($previous,$plugin,$file){
     $release=latest();
     // WordPress needs a no_update entry to offer the opt-in even between releases.
     if (!$release || !version_compare($release['version'],$plugin['Version'],'>'))
-        return ['slug'=>SLUG,'version'=>$plugin['Version'],'url'=>HOME,'package'=>''];
-    return ['slug'=>SLUG,'version'=>$release['version'],'url'=>$release['url'],'package'=>$release['package']];
+        return ['slug'=>SLUG,'version'=>$plugin['Version'],'url'=>HOME,'package'=>'','icons'=>plugin_icons()];
+    return ['slug'=>SLUG,'version'=>$release['version'],'url'=>$release['url'],'package'=>$release['package'],'icons'=>plugin_icons()];
 },10,3);
 
 add_filter('plugins_api',function($result,$action,$args){
@@ -75,8 +83,8 @@ add_filter('plugins_api',function($result,$action,$args){
     $release=latest();
     if (!$release) return new \WP_Error('serviam_release','No verified Serviam release is available.');
     return (object)['name'=>'Serviam','slug'=>SLUG,'version'=>$release['version'],
-        'homepage'=>HOME,'download_link'=>$release['package'],'sections'=>[
-            'description'=>'Catholic ministry and volunteer scheduling.',
+        'homepage'=>HOME,'download_link'=>$release['package'],'icons'=>plugin_icons(),'sections'=>[
+            'description'=>'<img src="'.esc_url(icon_url()).'" width="128" height="128" alt="Serviam"><p>Catholic ministry and volunteer scheduling.</p>',
             'changelog'=>nl2br(esc_html($release['notes']))]];
 },10,3);
 

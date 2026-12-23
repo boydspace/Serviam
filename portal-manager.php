@@ -55,15 +55,7 @@ function portal_manager($state,$raw) {
         $readonly=!isset($editable[$tab]);
         $editor=!$readonly && $tab==='schedule' && isset($_GET['plan']) && !isset($_GET['wizard']);
         echo '<div class="parish'.($editor?' editing':'').'">';
-        echo '<nav class="sv-admin-tabs" aria-label="Parish administration">';
-        foreach (['dashboard'=>'Dashboard']+directory_tabs($tabs)+['admin_help'=>'Admin help'] as $id=>$label) {
-            $suffix=!current_user_can('manage_options') && ministry_section_access($state,$id)!==null?' · By ministry':(isset($editable[$id])?'':' · View only');
-            if ($id==='dashboard' || $id==='admin_help') $suffix='';
-            $active=$tab==='accounts' && isset($tabs['people'])?'people':$tab;
-            echo '<a href="'.esc_url(url($id)).'"'.($active===$id?' aria-current="page"':'').'>'.esc_html($label).$suffix.'</a>';
-        }
-        echo '</nav>';
-        directory_navigation($tab,$tabs);
+        admin_navigation($state,$tab,$tabs,$editable);
         if (!empty($_GET['notice'])) echo '<p class="feedback">'.esc_html(sanitize_text_field(wp_unslash($_GET['notice']))).'</p>';
         if ($tab==='dashboard' || $tab==='admin_help') {
             management_screen($state,$tab,$from,$to);
