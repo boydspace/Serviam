@@ -5,51 +5,41 @@ defined('ABSPATH') || exit;
 function messages_screen($state) {
     $catalog=message_catalog($state);
     $id=sanitize_key($_GET['template']??'');
-    $outreach=$id==='outreach';
-    $administrator=$id==='administrator';
     $compose=$id==='compose';
     if ($compose) $id='announcement';
     if (!isset($catalog[$id])) $id=array_key_first($catalog);
     $url=url('messages');
-    echo '<section class="msg-head"><div><h2>Messages</h2><p><a href="'.esc_url($url).'">Email &amp; text templates</a> · <a href="'.esc_url(url('settings')).'">Reminder timing &amp; Twilio</a></p></div><div class="line"><a class="button" href="'.esc_url(add_query_arg('template','compose',$url)).'">Write group email</a><a class="button button-primary" href="'.esc_url(add_query_arg('template','outreach',$url)).'">Sign-ups &amp; substitutes</a></div></section>';
-    echo '<p><a class="button" href="'.esc_url(add_query_arg('template','administrator',$url)).'">Administrator notifications</a> <a class="button" href="'.esc_url(add_query_arg('template','leaders',$url)).'">Ministry leader notifications</a></p>';
-    if (management_allowed($state,'bulletin')) {
-        echo '<p><a class="button button-primary" href="'.esc_url(bulletin_url()).'">Parish announcements</a></p>';
-        if (($_GET['template']??'')==='bulletins') {
-            bulletin_screen($state);
-            return;
-        }
-    }
-    if (management_allowed($state,'availability_campaign')) {
-        echo '<p><a class="button button-primary" href="'.esc_url(availability_campaign_url()).'">Availability campaigns</a></p>';
-        if (($_GET['template']??'')==='availability_campaigns') {
-            ac_screen($state);
-            return;
-        }
-    }
+    $links=[
+        'templates'=>['Email & text templates',$url],
+        'compose'=>['Write group email',add_query_arg('template','compose',$url)],
+        'outreach'=>['Sign-ups & substitutes',add_query_arg('template','outreach',$url)],
+        'administrator'=>['Administrator notifications',add_query_arg('template','administrator',$url)],
+        'leaders'=>['Ministry leader notifications',add_query_arg('template','leaders',$url)],
+    ];
+    if (management_allowed($state,'bulletin')) $links['bulletins']=['Parish announcements',bulletin_url()];
+    if (management_allowed($state,'availability_campaign')) $links['availability_campaigns']=['Availability campaigns',availability_campaign_url()];
     if (current_user_can('manage_options')) {
-        echo '<p><a class="button button-primary" href="'.esc_url(campaign_url()).'">Welcome email campaigns</a></p>';
-        if (($_GET['template']??'')==='welcome_campaign') {
-            campaign_screen($state);
-            return;
-        }
-        echo '<p><a class="button" href="'.esc_url(add_query_arg('template','delivery',url('messages'))).'">Delivery log</a> <a href="'.esc_url(url('settings').'#communications').'">Communication settings</a></p>';
-        if (($_GET['template']??'')==='delivery') {
-            delivery_screen($state);
-            return;
-        }
+        $links['welcome_campaign']=['Welcome email campaigns',campaign_url()];
+        $links['delivery']=['Delivery log',add_query_arg('template','delivery',$url)];
     }
-    if (($_GET['template']??'')==='leaders') {
-        leader_mail_screen($state);
-        return;
+    $page=sanitize_key($_GET['template']??'');
+    if (!isset($links[$page])) $page='templates';
+    secondary_navigation('Messages',$links,$page);
+    $shortcuts=[];
+    if (isset(management_tabs($state,true)['settings'])) $shortcuts['Reminder timing']=url('settings').'#reminders';
+    if (current_user_can('manage_options')) {
+        $shortcuts['Twilio']=url('settings').'#twilio';
+        $shortcuts['Communication settings']=url('settings').'#communications';
     }
-    if ($administrator) {
-        administrator_mail_screen();
-        return;
-    }
-    if ($outreach) {
-        outreach_screen($state);
-        return;
+    page_shortcuts('Related settings',$shortcuts);
+    switch ($page) {
+        case 'bulletins': bulletin_screen($state); return;
+        case 'availability_campaigns': ac_screen($state); return;
+        case 'welcome_campaign': campaign_screen($state); return;
+        case 'delivery': delivery_screen($state); return;
+        case 'leaders': leader_mail_screen($state); return;
+        case 'administrator': administrator_mail_screen(); return;
+        case 'outreach': outreach_screen($state); return;
     }
     echo '<div class="msg-layout"><section class="msg-menu" aria-label="Message templates">';
     $group='';

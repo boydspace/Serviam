@@ -382,13 +382,15 @@ function administrator_dashboard($state) {
             if (!$found) echo '<p>None in the next 14 days.</p>';
         }
     }
-    echo '<h3>Quick links</h3><div class="line">';
-    foreach ($tabs as $key=>$label) echo '<a class="button" href="'.esc_url(url($key)).'">'.esc_html($label).'</a>';
+    $shortcuts=[];
+    foreach ($tabs as $key=>$label) $shortcuts[$label]=url($key);
     if ($wp) {
-        history_links();
-        echo '<a class="button" href="'.esc_url(add_query_arg('diagnostics',1,url('settings'))).'">Diagnostics</a></div><p>Serviam email and texts · <a href="'.esc_url(url('settings').'#communications').'">'.(communications_paused()?'Paused':'Sending enabled').'</a></p>';
-
-    } else echo '</div>';
+        $shortcuts['Backup & Migration']=add_query_arg('history','backups',url('settings'));
+        $shortcuts['Administrator activity']=add_query_arg('history','activity',url('settings'));
+        $shortcuts['Diagnostics']=add_query_arg('diagnostics',1,url('settings'));
+    }
+    page_shortcuts('Quick links',$shortcuts);
+    if ($wp) echo '<p>Serviam email and texts · <a href="'.esc_url(url('settings').'#communications').'">'.(communications_paused()?'Paused':'Sending enabled').'</a></p>';
     echo '</section>';
 }
 

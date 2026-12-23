@@ -244,7 +244,29 @@
 .minister-heading {justify-content:space-between;background:#203451}
 .parish .minister-heading h2 {font:24px Georgia,serif;margin:0;color:white}
 .minister-heading button {background:transparent;border:none;color:white;cursor:pointer;font-size:26px}
-.parish .sv-directory{margin:16px 0;gap:8px;flex-wrap:wrap}
+.parish nav.sv-subnav {
+ display:block;margin:16px 0;padding:14px 16px;background:#fff;
+ border:1px solid #dce1ef;border-radius:12px
+}
+.parish nav.sv-subnav strong {display:block;margin:0 0 10px;color:#203451;font:650 17px/1.4 system-ui}
+.parish .sv-subnav>div,.parish .sv-shortcuts {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.parish nav.sv-subnav a {
+ display:flex;align-items:center;box-sizing:border-box;min-height:40px;padding:8px 12px;
+ border:0;border-radius:7px;background:#f2f4fc;color:#34416a;
+ font:600 14px/1.4 system-ui;text-decoration:none;overflow-wrap:anywhere
+}
+.parish nav.sv-subnav a:hover {background:#e5e6fc;color:#342d8b}
+.parish nav.sv-subnav a[aria-current] {background:#433da1;color:#fff}
+.parish .sv-shortcuts {gap:6px 16px;margin:12px 0 20px;font:14px/1.6 system-ui}
+.parish .sv-shortcuts strong {color:#475373}
+.parish .sv-shortcuts a {color:#433da1;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){
+ .parish nav.sv-subnav {padding:12px}
+ .parish .sv-subnav>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,154px),1fr));align-items:stretch}
+ .parish nav.sv-subnav a {min-height:44px;padding:8px}
+ .parish .sv-shortcuts a {padding:8px 0}
+}
+@media print{.parish .sv-shortcuts{display:none}}
 .parish .sv-sharing fieldset{min-width:0;margin:12px 0;padding:12px;border:1px solid #dce1ef;border-radius:8px}
 .parish .sv-sharing label{display:block;margin:6px 0;overflow-wrap:anywhere}
 .family-picker {background:#f7f8fc;border-radius:10px;padding:14px 16px;margin:14px 0}

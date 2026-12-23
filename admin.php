@@ -20,12 +20,12 @@ function management_assets() {
             wp_enqueue_media();
             wp_enqueue_script('serviam-branding',plugins_url('branding.js',__FILE__),['media-editor'],'1.30.0',true);
         }
-        wp_enqueue_style('parish-roster',plugins_url('roster.css',__FILE__),[],'1.144.0');
+        wp_enqueue_style('parish-roster',plugins_url('roster.css',__FILE__),[],'1.146.0');
         wp_enqueue_script('serviam-phone',plugins_url('phone.js',__FILE__),[],'1.35.0',true);
         wp_enqueue_script('parish-roster',plugins_url('roster.js',__FILE__),[],filemtime(__DIR__.'/roster.js'),true);
         if (in_array($_GET['tab']??'',['messages','email'],true)) {
             wp_enqueue_style('serviam-messages',plugins_url('messages.css',__FILE__),['parish-roster'],'1.55.1');
-            wp_enqueue_script('serviam-messages',plugins_url('messages.js',__FILE__),['parish-roster'],'1.55.1',true);
+            wp_enqueue_script('serviam-messages',plugins_url('messages.js',__FILE__),['parish-roster'],'1.146.0',true);
         }
         if (in_array($_GET['tab']??'',['people','families'],true)) {
             availability_assets();
@@ -92,6 +92,21 @@ function checks($title,$name,$options,$selected) {
     foreach ($options as $id=>$text) echo '<label><input type="checkbox" name="'.$name.'[]" value="'.(int)$id.'" '.checked(in_array($id,$selected),true,false).'>'.esc_html($text).'</label>';
     echo '</fieldset>';
 }
+function secondary_navigation($title,$links,$active) {
+    echo '<nav class="sv-subnav" aria-label="'.esc_attr($title).'"><strong>'.esc_html($title).'</strong><div>';
+    foreach ($links as $key=>[$label,$href]) {
+        echo '<a href="'.esc_url($href).'"'.($active===$key?' aria-current="page"':'').'>'.esc_html($label).'</a>';
+    }
+    echo '</div></nav>';
+}
+
+function page_shortcuts($title,$links) {
+    if (!$links) return;
+    echo '<div class="sv-shortcuts"><strong>'.esc_html($title).'</strong>';
+    foreach ($links as $label=>$href) echo '<a href="'.esc_url($href).'">'.esc_html($label).'</a>';
+    echo '</div>';
+}
+
 function admin_navigation($state,$tab,$tabs,$editable,$dates=[]) {
     $labels=['dashboard'=>'Dashboard']+directory_tabs($tabs)+['admin_help'=>'Admin help'];
     $active=$tab==='accounts' && isset($tabs['people'])?'people':$tab;
@@ -162,13 +177,12 @@ function management_screen($state,$tab,$from,$to) {
     }
     if ($tab === 'accounts') account_screen($state);
     elseif ($tab === 'settings') {
+        settings_navigation();
         if (current_user_can('manage_options') && in_array($_GET['history']??'',['activity','backups'],true)) {
-            echo '<div class="line"><a href="'.esc_url(url('settings')).'">← Settings</a>';
-            history_links();
-            echo '</div>';
             if ($_GET['history']==='activity') activity_screen();
             else {
-                echo '<h2>Backup &amp; Migration</h2><div class="line"><a class="button" href="#transfer">Export or import all data</a><a class="button" href="#automatic-backups">Automatic backups</a><a class="button" href="'.esc_url(url('dashboard').'#sv-backups').'">Backup history</a></div>';
+                echo '<h2>Backup &amp; Migration</h2>';
+                page_shortcuts('Backup tools',['Export or import all data'=>'#transfer','Automatic backups'=>'#automatic-backups','Backup history'=>url('dashboard').'#sv-backups']);
                 backup_screen();
                 automatic_backup_screen();
             }

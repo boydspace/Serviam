@@ -136,11 +136,10 @@ function directory_tabs($tabs) {
 
 function directory_navigation($tab,$tabs) {
     if (!isset($tabs['people'],$tabs['accounts']) || !in_array($tab,['people','accounts'],true)) return;
-    echo '<div class="line sv-directory">';
-    foreach (['people'=>'Minister directory','accounts'=>'Portal accounts'] as $key=>$label) {
-        echo '<a class="button'.($tab===$key?' button-primary" aria-current="page':'').'" href="'.esc_url(url($key)).'">'.$label.'</a>';
-    }
-    echo '</div>';
+    secondary_navigation('Ministers & accounts',[
+        'people'=>['Minister directory',url('people')],
+        'accounts'=>['Portal accounts',url('accounts')],
+    ],$tab);
 }
 
 function minister_login_links($state) {

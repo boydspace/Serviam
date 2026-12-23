@@ -92,7 +92,7 @@
         body.value=data.body;
         preview();
     };
-    document.querySelectorAll('.msg-menu a,.msg-head a,.parish nav a').forEach(link=>link.addEventListener('click',event=>{
+    document.querySelectorAll('.msg-menu a,.parish .sv-shortcuts a,.parish nav a').forEach(link=>link.addEventListener('click',event=>{
         if (draft()!==saved && !confirm('Leave without saving your edits?')) event.preventDefault();
     }));
     const test=root.querySelector('[data-test]');

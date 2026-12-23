@@ -54,11 +54,18 @@ function test_twilio($state=[]) {
     return 'Twilio accepted the test text. Check the receiving phone to confirm delivery.';
 }
 
-function history_links() {
+function settings_navigation() {
     if (!current_user_can('manage_options')) return;
-    foreach (['backups'=>'Backup &amp; Migration','activity'=>'Administrator activity'] as $page=>$title) {
-        echo '<a class="button" href="'.esc_url(add_query_arg('history',$page,url('settings'))).'">'.$title.'</a>';
-    }
+    $base=url('settings');
+    $active=in_array($_GET['history']??'',['backups','activity'],true)?$_GET['history']:
+        (isset($_GET['legacy'])?'legacy':(($_GET['diagnostics']??'')==='1'?'diagnostics':'general'));
+    secondary_navigation('Settings',[
+        'general'=>['General settings',$base],
+        'backups'=>['Backup & Migration',add_query_arg('history','backups',$base)],
+        'activity'=>['Administrator activity',add_query_arg('history','activity',$base)],
+        'diagnostics'=>['Diagnostics',add_query_arg('diagnostics',1,$base)],
+        'legacy'=>['Import RTF schedule',add_query_arg('legacy',1,$base)],
+    ],$active);
 }
 
 function settings_screen($state) {
@@ -66,10 +73,9 @@ function settings_screen($state) {
         diagnostics_screen($state);
         return;
     }
-    echo '<div class="line"><a class="button" href="#preferences">Service defaults</a><a class="button" href="#registration">Registration</a><a class="button" href="#reminders">Reminders</a>';
-    if (current_user_can('manage_options')) echo '<a class="button" href="'.esc_url(add_query_arg('diagnostics',1,url('settings'))).'">Diagnostics</a><a class="button" href="#branding">Branding</a><a class="button" href="#twilio">Twilio</a>';
-    history_links();
-    echo '<a class="button" href="#setup">Tablet &amp; setup</a></div>';
+    $links=['Registration'=>'#registration','Service defaults'=>'#preferences','Reminders'=>'#reminders'];
+    if (current_user_can('manage_options')) $links+=['Branding'=>'#branding','Twilio'=>'#twilio'];
+    page_shortcuts('On this page',$links+['Tablet & setup'=>'#setup']);
     communication_control();
     registration_settings($state);
     echo '<section id="preferences"><h2>Service defaults</h2>';

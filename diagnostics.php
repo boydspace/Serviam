@@ -107,7 +107,7 @@ function diagnostics_screen($state) {
     if (!current_user_can('manage_options')) return;
     $checks=diagnostic_checks($state);
     $count=count(array_filter(array_merge(...array_values($checks)),fn($row)=>$row[1]==='Review'));
-    echo '<section class="sv-health"><a href="'.esc_url(url('settings')).'">← Settings</a><h2>Diagnostics</h2><p><strong>'.($count?"$count to review":'No flagged checks').'</strong> · '.esc_html(diagnostic_time(time())).'</p><p>These checks do not send messages or run scheduled tasks. They cannot guarantee compatibility with every plugin or confirm inbox delivery.</p>';
+    echo '<section class="sv-health"><h2>Diagnostics</h2><p><strong>'.($count?"$count to review":'No flagged checks').'</strong> · '.esc_html(diagnostic_time(time())).'</p><p>These checks do not send messages or run scheduled tasks. They cannot guarantee compatibility with every plugin or confirm inbox delivery.</p>';
     echo '<div class="line"><a class="button" href="'.esc_url(add_query_arg('diagnostics',1,url('settings'))).'">Refresh checks</a><a class="button" href="'.esc_url(add_query_arg('template','login_email',url('messages'))).'">Prepare test email</a><a class="button" href="'.esc_url(add_query_arg('template','outreach',url('messages'))).'">Review coverage</a></div></section>';
     foreach ($checks as $group=>$rows) {
         echo '<section class="sv-health"><h2>'.esc_html($group).'</h2>';
