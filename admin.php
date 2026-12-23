@@ -11,25 +11,48 @@ add_action('admin_menu', function(){
         <path d="M24 12V34M15 20H33" stroke-width="4"/></svg>';
     $hook = add_menu_page('Serviam','Serviam','manage_options','parish-roster',__NAMESPACE__.'\render','data:image/svg+xml;base64,'.base64_encode($mark),26);
     add_action("load-$hook", __NAMESPACE__.'\management_assets');
+    foreach (admin_sections(TABS) as $key=>$label) {
+        add_submenu_page('parish-roster',$label,esc_html($label),'manage_options',sidebar_slug($key));
+    }
 });
 
+function sidebar_slug($key) {
+    if ($key==='dashboard') return 'parish-roster';
+    return 'admin.php?page=parish-roster&tab='.($key==='backups'?'settings&history=backups':$key);
+}
+
+add_filter('submenu_file',function($file,$parent){
+    if ($parent!=='parish-roster') return $file;
+    $tab=sanitize_key($_GET['tab']??(isset($_GET['plan']) || isset($_GET['wizard'])?'schedule':'dashboard'));
+    $tab=['email'=>'messages','tools'=>'settings','accounts'=>'people'][$tab]??$tab;
+    if ($tab==='settings' && ($_GET['history']??'')==='backups') $tab='backups';
+    return sidebar_slug(isset(admin_sections(TABS)[$tab])?$tab:'schedule');
+},10,2);
+
+function admin_sections($tabs) {
+    $labels=['dashboard'=>'Dashboard']+directory_tabs($tabs)+['admin_help'=>'Admin help'];
+    if (current_user_can('manage_options') && isset($tabs['settings'])) $labels['backups']='Backup & Migration';
+    return $labels;
+}
+
 function management_assets() {
+        wp_enqueue_script('serviam-navigation',plugins_url('portal-navigation.js',__FILE__),[],filemtime(__DIR__.'/portal-navigation.js'),true);
         backup_dashboard_assets();
-        wp_enqueue_script('serviam-notifications',plugins_url('notifications.js',__FILE__),[],'1.84.0',true);
-        if (current_user_can('manage_options') && in_array($_GET['tab']??'',['settings','tools'],true)) {
+        wp_enqueue_script('serviam-notifications',plugins_url('notifications.js',__FILE__),[],'1.147.0',true);
+        if (current_user_can('manage_options')) {
             wp_enqueue_media();
-            wp_enqueue_script('serviam-branding',plugins_url('branding.js',__FILE__),['media-editor'],'1.30.0',true);
+            wp_enqueue_script('serviam-branding',plugins_url('branding.js',__FILE__),['media-editor'],'1.147.0',true);
         }
-        wp_enqueue_style('parish-roster',plugins_url('roster.css',__FILE__),[],'1.146.0');
+        wp_enqueue_style('parish-roster',plugins_url('roster.css',__FILE__),[],'1.147.0');
         wp_enqueue_script('serviam-phone',plugins_url('phone.js',__FILE__),[],'1.35.0',true);
         wp_enqueue_script('parish-roster',plugins_url('roster.js',__FILE__),[],filemtime(__DIR__.'/roster.js'),true);
         if (in_array($_GET['tab']??'',['messages','email'],true)) {
             wp_enqueue_style('serviam-messages',plugins_url('messages.css',__FILE__),['parish-roster'],'1.55.1');
-            wp_enqueue_script('serviam-messages',plugins_url('messages.js',__FILE__),['parish-roster'],'1.146.0',true);
+            wp_enqueue_script('serviam-messages',plugins_url('messages.js',__FILE__),['parish-roster'],'1.147.0',true);
         }
         if (in_array($_GET['tab']??'',['people','families'],true)) {
             availability_assets();
-            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.141.0',true);
+            wp_enqueue_script('serviam-ministers',plugins_url('ministers.js',__FILE__),['parish-roster','serviam-availability'],'1.147.0',true);
         }
         if (isset($_GET['plan'])) {
             wp_enqueue_style('parish-editor',plugins_url('editor.css',__FILE__),['parish-roster'],filemtime(__DIR__.'/editor.css'));
@@ -108,10 +131,9 @@ function page_shortcuts($title,$links) {
 }
 
 function admin_navigation($state,$tab,$tabs,$editable,$dates=[]) {
-    $labels=['dashboard'=>'Dashboard']+directory_tabs($tabs)+['admin_help'=>'Admin help'];
+    $labels=admin_sections($tabs);
     $active=$tab==='accounts' && isset($tabs['people'])?'people':$tab;
     if (current_user_can('manage_options') && isset($tabs['settings'])) {
-        $labels['backups']='Backup & Migration';
         if ($tab==='settings' && ($_GET['history']??'')==='backups') $active='backups';
     }
     $groups=[
@@ -157,7 +179,7 @@ function render() {
     }
     $parish_context = compact('tab','from','to') + ['action'=>'parish_roster','_wpnonce'=>wp_create_nonce('parish_roster'),'revision'=>hash('sha256',$raw)];
     $editor=$tab==='schedule' && isset($_GET['plan']) && !isset($_GET['wizard']);
-    echo '<div class="wrap parish'.($editor?' editing':'').'"><header><small>Catholic Ministry &amp; Volunteer Scheduling'.(empty($state['parish_name'])?'':' &nbsp; / &nbsp; '.esc_html($state['parish_name'])).'</small><h1>Serviam</h1></header>';
+    echo '<div data-sv-portal="wp-admin" class="wrap parish'.($editor?' editing':'').'"><header><small>Catholic Ministry &amp; Volunteer Scheduling'.(empty($state['parish_name'])?'':' &nbsp; / &nbsp; '.esc_html($state['parish_name'])).'</small><h1>Serviam</h1></header>';
     admin_navigation($state,$tab,TABS,TABS,compact('from','to'));
     if (!empty($_GET['notice'])) echo '<p class="feedback">'.esc_html(sanitize_text_field(wp_unslash($_GET['notice']))).'</p>';
     if (isset($dateError)) echo '<p role="alert" class="vacant">'.esc_html($dateError).'</p>';

@@ -34,7 +34,8 @@ function portal_assets() {
     availability_assets();
     wp_enqueue_style('serviam-portal',plugins_url('portal.css',__FILE__),[],'1.120.0');
     backup_dashboard_assets();
-    wp_enqueue_script('serviam-navigation',plugins_url('portal-navigation.js',__FILE__),[],'1.119.0',true);
+    wp_enqueue_script('serviam-navigation',plugins_url('portal-navigation.js',__FILE__),[],filemtime(__DIR__.'/portal-navigation.js'),true);
+    if (current_user_can('manage_options') && !manager_page()) wp_enqueue_media();
     wp_enqueue_script('serviam-feed',plugins_url('calendar-feed.js',__FILE__),[],'1.49.0',true);
     wp_enqueue_script('serviam-family-switch',plugins_url('family-switch.js',__FILE__),[],'1.66.0',true);
     wp_enqueue_script('serviam-leader-members',plugins_url('leader-members.js',__FILE__),[],'1.66.0',true);

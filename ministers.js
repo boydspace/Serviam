@@ -1,4 +1,5 @@
 (() => {
+    function init() {
     const root = document.querySelector('#minister-directory');
     if (!root) return;
     const box = root.querySelector('dialog');
@@ -326,4 +327,7 @@
     box.addEventListener('cancel',event=>{event.preventDefault(); close();});
     box.addEventListener('submit',event=>{event.preventDefault(); save();});
     load();
+    }
+    document.addEventListener('serviam:admin',init);
+    init();
 })();

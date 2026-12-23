@@ -1,4 +1,5 @@
 (() => {
+    function init() {
     const root=document.querySelector('[data-message]');
     if (!root) return;
     const data=JSON.parse(root.dataset.message);
@@ -9,6 +10,7 @@
     let target=body;
     const draft=()=>JSON.stringify([subject?.value,body.value]);
     const saved=draft();
+    root.serviamDirty=()=>draft()!==saved;
     function preview(){
         sample.querySelector('strong').textContent=subject?fill(subject.value):'';
         const text=fill(body.value);
@@ -111,4 +113,7 @@
         } catch {await parishDialog('Unable to confirm delivery','Check the destination before trying again.');}
         finally {test.disabled=false;}
     };
+    }
+    document.addEventListener('serviam:admin',init);
+    init();
 })();

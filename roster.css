@@ -361,3 +361,4 @@
 .parish .sv-guide-grid li{margin:0 0 10px;line-height:1.5}
 .parish .sv-guide-grid a{display:inline-block;margin-bottom:14px}
 .parish .sv-guide-grid summary:focus-visible{outline:2px solid #4741ab;outline-offset:2px}
+.parish[aria-busy=true] .sv-admin-menu,.sv-manager[aria-busy=true] .sv-admin-menu {cursor:progress;opacity:.65}

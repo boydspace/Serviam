@@ -37,85 +37,6 @@ window.serviamAdminHelp = function(root) {
         filter();
     });
 };
-window.serviamAdminHelp(document);
-
-document.querySelectorAll('.sv-account').forEach(root => {
-    const form = root.querySelector('form');
-    const username=form.elements.namedItem('login');
-    const email=form.elements.namedItem('code_email');
-    if (form.querySelector('[data-personal-login]') && username?.value.includes('@')) {
-        username.readOnly=true;
-        email.addEventListener('input',()=>{username.value=email.value;});
-    }
-    const tabs = root.querySelectorAll('[data-page]');
-    const show = name => {
-        tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.page === name)));
-        root.querySelectorAll('[data-panel]').forEach(panel => panel.hidden = panel.dataset.panel !== name);
-    };
-    tabs.forEach(tab => tab.addEventListener('click', () => show(tab.dataset.page)));
-    form.addEventListener('invalid', event => {
-        const panel = event.target.closest('[data-panel]');
-        if (panel) show(panel.dataset.panel);
-    }, true);
-    root.querySelector('.sa-nav').hidden = false;
-    show('signin');
-    const profiles = [...form.querySelectorAll('input[name="people[]"]')];
-    const find = root.querySelector('input[type=search]');
-    const filter = () => {
-        const query = find.value.trim().toLowerCase();
-        let matches = 0;
-        profiles.forEach(input => {
-            const row = input.closest('label');
-            row.hidden = !row.textContent.toLowerCase().includes(query);
-            if (!row.hidden) matches++;
-        });
-        root.querySelector('[data-empty]').hidden = !!matches;
-    };
-    find.addEventListener('input',filter);
-    const refresh = () => {
-        const selected = profiles.filter(input => input.checked);
-        const linked = root.querySelector('[data-linked]');
-        linked.replaceChildren();
-        for (const input of selected) {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.textContent = input.closest('label').textContent.trim() + ' ×';
-            button.title = 'Unlink this profile';
-            button.onclick = () => { input.checked = false; refresh(); };
-            linked.append(button);
-        }
-        tabs[1].querySelector('small').textContent = selected.length;
-        const enabled = form.elements.enabled.checked;
-        root.querySelector('[data-status]').textContent = enabled ? 'Enabled' : 'Disabled';
-        const levels = [...form.querySelectorAll('.sv-permissions select')];
-        const scoped = levels.filter(input => input.value === 'ministry');
-        const table = root.querySelector('[data-scope-table]');
-        if (table) table.hidden = !scoped.length;
-        root.querySelectorAll('[data-scope]').forEach(cell => {
-            cell.hidden = !scoped.some(input => input.name === 'access_level[' + cell.dataset.scope + ']');
-            const input = cell.querySelector('select');
-            if (input) {
-                input.disabled = cell.hidden;
-                input.setAttribute('aria-label',cell.querySelector('span').textContent);
-            }
-        });
-        levels.forEach(input => {
-            input.setAttribute('aria-label',input.closest('label').firstChild.textContent);
-            input.closest('label').classList.toggle('sa-granted',input.value !== 'none');
-        });
-        tabs[2].querySelector('small').textContent = levels.filter(input => input.value !== 'none').length || '';
-        let hasLeader = false;
-        root.querySelectorAll('[data-leader]').forEach(group => {
-            group.disabled = group.hidden = selected.length !== 1 || selected[0].value !== group.dataset.leader;
-            if (!group.hidden) hasLeader = true;
-        });
-        root.querySelector('[data-leaders]').hidden = !hasLeader;
-        root.querySelector('[data-coordinators]').hidden = scoped.some(input => input.name === 'access_level[schedule]');
-    };
-    form.addEventListener('change',refresh);
-    refresh();
-});
-
 document.addEventListener('click',async event=>{
     const button=event.target.closest('[data-cert-email]');
     if (!button || button.disabled) return;
@@ -199,12 +120,6 @@ document.addEventListener('click',event=>{
     if (event.target.closest('[data-library]')) document.getElementById('sv-library').showModal();
     if (event.target.closest('[data-close-role]')) event.target.closest('dialog').close();
 });
-const initialRole=document.querySelector('#sv-role')?.dataset.initial;
-if (Number(initialRole)) {
-    const edit=document.querySelector('[data-edit-role="'+initialRole+'"]');
-    if (edit) openMinistryEditor(edit);
-}
-
 document.addEventListener('change', event => {
     const input = event.target;
     if (!input.matches('[data-count-line]')) return;
@@ -267,9 +182,6 @@ function parishDialog(title, message, confirmLabel, report=null, body=null, alte
         box.showModal();
     });
 }
-const wizardError = document.querySelector('.parish .vacant[role=alert]');
-if (wizardError) parishDialog('Check your schedule',wizardError.textContent);
-
 document.addEventListener('click',event=>{
     const button=event.target.closest('[data-welcome-list] [data-pick]');
     if (!button) return;
@@ -477,12 +389,6 @@ document.addEventListener('submit', async event => {
         if (event.submitter) event.submitter.disabled=false;
     }
 });
-document.querySelector('.parish input[name=filter]')?.addEventListener('input', event => {
-    const query = event.target.value.toLowerCase().trim();
-    document.querySelectorAll('.parish article').forEach(row => {
-        row.hidden = !row.textContent.toLowerCase().includes(query);
-    });
-});
 document.addEventListener('click',event=>{if (event.target.closest('#parish-print')) window.print();});
 function syncRotationStarts(form) {
     const fields = form.elements;
@@ -499,6 +405,102 @@ function syncRotationStarts(form) {
 document.addEventListener('change',event=>{
     const form = event.target.form;
     if (form?.elements.op?.value === 'clear_service') syncRotationStarts(form);
+});
+
+function initServiamAdmin() {
+window.serviamAdminHelp(document);
+
+document.querySelectorAll('.sv-account').forEach(root => {
+    const form = root.querySelector('form');
+    const username=form.elements.namedItem('login');
+    const email=form.elements.namedItem('code_email');
+    if (form.querySelector('[data-personal-login]') && username?.value.includes('@')) {
+        username.readOnly=true;
+        email.addEventListener('input',()=>{username.value=email.value;});
+    }
+    const tabs = root.querySelectorAll('[data-page]');
+    const show = name => {
+        tabs.forEach(tab => tab.setAttribute('aria-pressed', String(tab.dataset.page === name)));
+        root.querySelectorAll('[data-panel]').forEach(panel => panel.hidden = panel.dataset.panel !== name);
+    };
+    tabs.forEach(tab => tab.addEventListener('click', () => show(tab.dataset.page)));
+    form.addEventListener('invalid', event => {
+        const panel = event.target.closest('[data-panel]');
+        if (panel) show(panel.dataset.panel);
+    }, true);
+    root.querySelector('.sa-nav').hidden = false;
+    show('signin');
+    const profiles = [...form.querySelectorAll('input[name="people[]"]')];
+    const find = root.querySelector('input[type=search]');
+    const filter = () => {
+        const query = find.value.trim().toLowerCase();
+        let matches = 0;
+        profiles.forEach(input => {
+            const row = input.closest('label');
+            row.hidden = !row.textContent.toLowerCase().includes(query);
+            if (!row.hidden) matches++;
+        });
+        root.querySelector('[data-empty]').hidden = !!matches;
+    };
+    find.addEventListener('input',filter);
+    const refresh = () => {
+        const selected = profiles.filter(input => input.checked);
+        const linked = root.querySelector('[data-linked]');
+        linked.replaceChildren();
+        for (const input of selected) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = input.closest('label').textContent.trim() + ' ×';
+            button.title = 'Unlink this profile';
+            button.onclick = () => { input.checked = false; refresh(); };
+            linked.append(button);
+        }
+        tabs[1].querySelector('small').textContent = selected.length;
+        const enabled = form.elements.enabled.checked;
+        root.querySelector('[data-status]').textContent = enabled ? 'Enabled' : 'Disabled';
+        const levels = [...form.querySelectorAll('.sv-permissions select')];
+        const scoped = levels.filter(input => input.value === 'ministry');
+        const table = root.querySelector('[data-scope-table]');
+        if (table) table.hidden = !scoped.length;
+        root.querySelectorAll('[data-scope]').forEach(cell => {
+            cell.hidden = !scoped.some(input => input.name === 'access_level[' + cell.dataset.scope + ']');
+            const input = cell.querySelector('select');
+            if (input) {
+                input.disabled = cell.hidden;
+                input.setAttribute('aria-label',cell.querySelector('span').textContent);
+            }
+        });
+        levels.forEach(input => {
+            input.setAttribute('aria-label',input.closest('label').firstChild.textContent);
+            input.closest('label').classList.toggle('sa-granted',input.value !== 'none');
+        });
+        tabs[2].querySelector('small').textContent = levels.filter(input => input.value !== 'none').length || '';
+        let hasLeader = false;
+        root.querySelectorAll('[data-leader]').forEach(group => {
+            group.disabled = group.hidden = selected.length !== 1 || selected[0].value !== group.dataset.leader;
+            if (!group.hidden) hasLeader = true;
+        });
+        root.querySelector('[data-leaders]').hidden = !hasLeader;
+        root.querySelector('[data-coordinators]').hidden = scoped.some(input => input.name === 'access_level[schedule]');
+    };
+    form.addEventListener('change',refresh);
+    refresh();
+});
+
+const initialRole=document.querySelector('#sv-role')?.dataset.initial;
+if (Number(initialRole)) {
+    const edit=document.querySelector('[data-edit-role="'+initialRole+'"]');
+    if (edit) openMinistryEditor(edit);
+}
+
+const wizardError = document.querySelector('.parish .vacant[role=alert]');
+if (wizardError) parishDialog('Check your schedule',wizardError.textContent);
+
+document.querySelector('.parish input[name=filter]')?.addEventListener('input', event => {
+    const query = event.target.value.toLowerCase().trim();
+    document.querySelectorAll('.parish article').forEach(row => {
+        row.hidden = !row.textContent.toLowerCase().includes(query);
+    });
 });
 document.querySelectorAll('input[value="clear_service"]').forEach(input=>syncRotationStarts(input.form));
 document.querySelector('[data-rtf-file]')?.addEventListener('change',event=>{
@@ -669,3 +671,6 @@ document.querySelectorAll('.annual-day').forEach(day => {
     day.addEventListener('change', refresh);
     refresh();
 });
+}
+document.addEventListener('serviam:admin',initServiamAdmin);
+initServiamAdmin();

@@ -15,7 +15,9 @@
         pages.querySelector('[data-shift="-1"]').disabled=index===0;
         pages.querySelector('[data-shift="1"]').disabled=(index+1)*6>=count;
     }
-    document.querySelectorAll('.sv-notifications').forEach(root=>show(root));
+    const init=()=>document.querySelectorAll('.sv-notifications').forEach(root=>show(root));
+    document.addEventListener('serviam:admin',init);
+    init();
     document.addEventListener('change',e=>{
         if (e.target.matches('[data-notice-filter],[data-notice-urgent]')) show(e.target.closest('.sv-notifications'));
     });

@@ -1,4 +1,5 @@
 (() => {
+    function init() {
     const button=document.getElementById('serviam-logo');
     if (!button) return;
     const logo=button.form.elements.parish_logo;
@@ -16,4 +17,7 @@
         logo.value='0';
         status.textContent='Serviam emblem selected';
     };
+    }
+    document.addEventListener('serviam:admin',init);
+    init();
 })();

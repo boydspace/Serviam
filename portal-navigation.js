@@ -1,6 +1,20 @@
 (() => {
     const selector = '[data-sv-portal]';
-    const partial = '[data-sv-portal="all"] .sv-help a,.sv-tabs a,.sv-tools a,.sv-pills a,.sv-home a,.sv-roster a,.sv-parish-filters a,.sv-admin a';
+    const sidebar='#toplevel_page_parish-roster';
+    const partial = '[data-sv-portal="all"] .sv-help a,.sv-tabs a,.sv-tools a,.sv-pills a,.sv-home a,.sv-roster a,.sv-parish-filters a,.sv-admin a,.sv-admin-menu a,.sv-subnav a,.sv-shortcuts a,.msg-menu a,'+sidebar+' a';
+    function syncSidebar(root) {
+        const current=root.querySelector('.sv-admin-menu [aria-current]');
+        if (!current) return;
+        const section=url=>url.searchParams.get('history')==='backups'?'backups':url.searchParams.get('tab')||'dashboard';
+        const tab=section(new URL(current.href));
+        document.querySelectorAll(sidebar+' .wp-submenu a').forEach(link=>{
+            const active=section(new URL(link.href))===tab;
+            link.classList.toggle('current',active);
+            link.closest('li').classList.toggle('current',active);
+            if (active) link.setAttribute('aria-current','page');
+            else link.removeAttribute('aria-current');
+        });
+    }
     function helpSearch(root) {
         root.querySelectorAll('.sv-help').forEach(help=>{
             const tools=help.querySelector('.sv-help-tools');
@@ -51,13 +65,15 @@
 
     // Load only Serviam's own administration assets when entering management.
     async function loadManagement(page) {
-        for (const handle of ['parish-roster','serviam-messages','parish-editor']) {
+        for (const handle of ['parish-roster','serviam-availability','serviam-messages','parish-editor']) {
             const sheet = page.getElementById(handle+'-css');
             if (sheet && !document.getElementById(sheet.id)) document.head.append(sheet.cloneNode(true));
         }
-        for (const handle of ['parish-roster','serviam-ministers','serviam-messages','parish-editor','serviam-branding']) {
+        for (const handle of ['parish-roster','serviam-availability','serviam-notifications','serviam-ministers','serviam-messages','parish-editor','serviam-branding']) {
             const source = page.getElementById(handle+'-js');
-            if (!source?.src || document.getElementById(source.id)) continue;
+            if (!source?.src) continue;
+            if (assets.has(handle)) { await assets.get(handle); continue; }
+            if (document.getElementById(source.id)) continue;
             if (!assets.has(handle)) {
                 const src = new URL(source.src, location.href);
                 if (src.origin !== location.origin) throw new Error('External asset');
@@ -78,7 +94,7 @@
         active?.abort();
         const controller = active = new AbortController();
         const part = root.dataset.svPortal;
-        const oldNav = signup?.row || root.querySelector('.sv-tabs') || root;
+        const oldNav = signup?.row || root.querySelector('.sv-admin-menu') || root.querySelector('.sv-tabs') || root;
         const top = oldNav.getBoundingClientRect().top;
         root.setAttribute('aria-busy','true');
         try {
@@ -86,20 +102,24 @@
             if (!response.ok) throw new Error('Portal unavailable');
             const page = new DOMParser().parseFromString(await response.text(),'text/html');
             const next = [...page.querySelectorAll(selector)].find(el=>el.dataset.svPortal===part);
-            if (!next) throw new Error('No portal');
+            if (!next || response.redirected) throw new Error('No portal');
             if (controller.signal.aborted) return;
             if (!back) {
                 history.replaceState({...history.state,serviamPart:part},'',location.href);
-                history.pushState({serviamPart:part},'',response.url);
+                history.pushState({serviamPart:part},'',response.url+url.hash);
             }
             root.replaceWith(next);
             helpSearch(next);
             window.serviamAvailability?.(next);
             window.serviamFamilySwitch?.(next);
             window.serviamLeaderMembers?.(next);
-            if (next.classList.contains('sv-manager')) {
+            if (part==='wp-admin' || next.classList.contains('sv-manager')) {
+                if (part==='wp-admin') {
+                    document.title=page.title;
+                    syncSidebar(next);
+                }
+                document.dispatchEvent(new CustomEvent('serviam:admin'));
                 await loadManagement(page);
-                window.serviamAdminHelp?.(next);
             }
             if (controller.signal.aborted) return;
             if (signup) {
@@ -113,9 +133,15 @@
                 message.focus({preventScroll:true});
                 return;
             }
-            const nav = next.querySelector('.sv-tabs') || next;
+            const target=url.hash && document.getElementById(url.hash.slice(1));
+            if (target && next.contains(target)) {
+                target.scrollIntoView();
+                return;
+            }
+            const nav = next.querySelector('.sv-admin-menu') || next.querySelector('.sv-tabs') || next;
             window.scrollBy(0,nav.getBoundingClientRect().top - (top < 0 ? 48 : top));
-            const heading = next.querySelector('h2') || next;
+            const heading = next.querySelector('.sv-subnav [aria-current],.sv-admin-menu [aria-current]') || next.querySelector('h2') || next;
+            if (heading.matches('a')) { heading.focus({preventScroll:true}); return; }
             heading.tabIndex=-1;
             heading.focus({preventScroll:true});
         } catch (error) {
@@ -128,10 +154,15 @@
     document.addEventListener('click',event=>{
         if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const link=event.target.closest(partial);
-        const root=link?.closest(selector);
+        const root=link?.closest(selector) || (link?.closest(sidebar) && document.querySelector('[data-sv-portal="wp-admin"]'));
         if (!root || link.target || link.hasAttribute('download')) return;
         const url=new URL(link.href);
-        if (url.origin!==location.origin || url.hash || url.pathname!==location.pathname) return;
+        if (url.origin!==location.origin || url.pathname!==location.pathname || (url.hash && url.search===location.search)) return;
+        if (root.dataset.svPortal==='wp-admin' && url.searchParams.get('page')!=='parish-roster') return;
+        if (link.closest(sidebar) && document.querySelector('[data-message]')?.serviamDirty?.() && !confirm('Leave without saving your edits?')) {
+            event.preventDefault();
+            return;
+        }
         event.preventDefault();
         navigate(root,url);
     });
