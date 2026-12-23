@@ -16,11 +16,13 @@ function administrator_mail_screen() {
     echo '<label>Deliver to';
     dropdown('administrator',$choices,$config['administrator']??0);
     echo '</label>';
+    echo '<label><input type="checkbox" name="substitutes" value="1" '.checked($config['substitutes']??true,true,false).'> Email me about substitute requests, withdrawals, replacements and swaps</label>';
+    echo '<p>Substitute alerts include tablet replacements and corrections. If no administrator is selected, they go to the WordPress administration email.</p>';
     foreach (['copies'=>'Email me a copy of every outgoing Serviam email and text',
               'activity'=>'Email me when someone changes their schedule, availability or service preferences in the portal'] as $key=>$label) {
         echo '<label><input type="checkbox" name="'.$key.'" value="1" '.checked(!empty($config[$key]),true,false).'> '.esc_html($label).'</label>';
     }
-    echo '<p>Copies include personalized content and one email per recipient, including tests. Sign-in notices omit the code. Activity includes sign-ups, substitute requests, withdrawals, coverage, swaps and coordinator edits. Selecting both may produce multiple emails for one change.</p>';
+    echo '<p>General activity includes sign-ups and coordinator edits. Substitute alerts are controlled separately. Copies include one email per recipient and may generate additional emails. Sign-in notices omit the code.</p>';
     finish('Save administrator notifications',true);
     echo '</section>';
 }
@@ -33,6 +35,7 @@ function administrator_address($config) {
 
 function save_administrator_mail() {
     $config=['administrator'=>absint(field('administrator',false)),'copies'=>!empty($_POST['copies']),'activity'=>!empty($_POST['activity'])];
+    $config['substitutes']=!empty($_POST['substitutes']);
     if ($config['copies'] || $config['activity']) require_valid(administrator_address($config),'Choose a current administrator with a valid email address.');
     update_option(ADMIN_MAIL_OPTION,$config,false);
     return 'Administrator notifications saved.';
@@ -70,11 +73,49 @@ function administrator_copy($id,$to,$subject,$body,$html) {
     send_email('administrator_copy',$address,sanitize_text_field($title),$body,$html?['Content-Type: text/html; charset=UTF-8']:[]);
 }
 
+function substitute_activity($before,$state,$op,$config) {
+    $titles=['request'=>'Substitute requested','withdraw'=>'Substitute request withdrawn',
+        'cover'=>'Substitute accepted','exchange'=>'Swap offered','staff'=>'Replacement assigned',
+        'arrival'=>'Replacement checked in','undo_arrival'=>'Replacement check-in reversed'];
+    if (!isset($titles[$op])) return false;
+    $title=$titles[$op];
+    $lines=[];
+    foreach ($state['events'] as $key=>$event) {
+        if (!$event['live'] || ($before['events'][$key]??null)===$event) continue;
+        foreach ($event['slots'] as $i=>$slot) {
+            $old=$before['events'][$key]['slots'][$i]??null;
+            if (!$old || $old===$slot || !$old['who']) continue;
+            $name=$state['people'][$old['who']]['name']??'Unknown minister';
+            if ($old['who']!==$slot['who']) {
+                if (!$slot['who'] && empty($old['request'])) continue;
+                if (!$slot['who']) $title='Substitute request closed · position open';
+                elseif ($op==='exchange') $title='Swap completed';
+                elseif ($op==='arrival' && !empty($old['arrival'])) $title='Replacement check-in corrected';
+                $name.=' → '.($state['people'][$slot['who']]['name']??'Open position');
+            } elseif ($op==='exchange' && !empty($slot['offer'])) {
+                [$other,$index]=$slot['offer'];
+                $target=$state['events'][$other]??null;
+                if ($target) $name.=' offered to swap with '.($state['people'][$target['slots'][$index]['who']]['name']??'another minister').' · '.event_title($state,$target);
+            } elseif (empty($old['request'])!==empty($slot['request'])) {
+                $title=!empty($slot['request'])?'Substitute requested':'Substitute request withdrawn';
+            } else continue;
+            $lines[]=event_title($state,$event).' · '.$state['roles'][$slot['role']]."\n".$name;
+        }
+    }
+    if (!$lines) return false;
+    // Handle the event here even when muted so general activity cannot send a duplicate.
+    if ($config['substitutes']??true) {
+        $address=administrator_address($config) ?: is_email(get_option('admin_email'));
+        if ($address) send_email('substitute_activity',$address,'[Serviam] '.$title,$title."\n\n".implode("\n\n",$lines));
+    }
+    return true;
+}
+
 function administrator_activity($before,$state,$op) {
     $config=get_option(ADMIN_MAIL_OPTION,[]);
+    if (substitute_activity($before,$state,$op,$config)) return;
     if (empty($config['activity']) || !($address=administrator_address($config))) return;
-    $titles=['preferences'=>'Availability or preferences updated','signup'=>'Volunteer signed up','staff'=>'Assignment updated','create_plan'=>'Leader created draft','publish'=>'Leader published schedule',
-        'request'=>'Substitute requested','withdraw'=>'Substitute request withdrawn','cover'=>'Substitute found','exchange'=>'Swap offered'];
+    $titles=['preferences'=>'Availability or preferences updated','signup'=>'Volunteer signed up','staff'=>'Assignment updated','create_plan'=>'Leader created draft','publish'=>'Leader published schedule'];
     if (!isset($titles[$op])) return;
     $title=$titles[$op];
     $lines=[];
@@ -97,7 +138,6 @@ function administrator_activity($before,$state,$op) {
             $name=$state['people'][$old['who']]['name']??'Open';
             if ($old['who']!==$slot['who']) {
                 $name.=' → '.($state['people'][$slot['who']]['name']??'Open');
-                if ($op==='exchange') $title='Swap completed';
             }
             $lines[]=event_title($state,$event).' · '.$state['roles'][$slot['role']].' · '.$name;
         }

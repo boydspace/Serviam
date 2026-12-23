@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.141.0
+ * Version: 1.142.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -685,6 +685,7 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
         if (in_array($op,['cancel','clear_service','delete_schedule'],true)) {
             $changes=schedule_changes(array_diff_key($before['events'],$state['events']),false,true);
         }
+        if ($op==='undo_arrival') administrator_activity($before,$state,'undo_arrival');
         if ($op==='admin_replace') {
             $key=field('event');
             $index=(int)field('slot');

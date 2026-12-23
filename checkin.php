@@ -72,6 +72,7 @@ function record_arrival($key,$i,$person,$replacement=0,$revision='') {
     require_valid(checkin_access(),'This account cannot check in ministers.');
     [$state,$raw]=read_state();
     $event=checkin_events($state)[$key]??null;
+    $before=$state;
     require_valid(($person || $replacement) && isset($event['slots'][$i]) && $event['slots'][$i]['who']===$person,
         'The schedule changed. Refresh before signing in.');
     $slot=&$state['events'][$key]['slots'][$i];
@@ -81,6 +82,7 @@ function record_arrival($key,$i,$person,$replacement=0,$revision='') {
         if (!$replacement) {
             undo_checkin($state,$key,$i);
             persist($state,$raw);
+            administrator_activity($before,$state,'undo_arrival');
             return;
         }
     } elseif (!empty($slot['arrival'])) {
@@ -99,6 +101,7 @@ function record_arrival($key,$i,$person,$replacement=0,$revision='') {
     $slot['arrival']??=time();
     unset($slot['request'],$slot['offer'],$slot['outreach']);
     persist($state,$raw);
+    administrator_activity($before,$state,'arrival');
     notify_sub_closed($state,$event['slots'][$i],$key,$i);
 }
 
