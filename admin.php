@@ -5,8 +5,11 @@ defined('ABSPATH') || exit;
 const TABS = ['schedule'=>'Schedule','rules'=>'Pre-assignments','attendance'=>'Attendance and workload','people'=>'Ministers','families'=>'Families','accounts'=>'Accounts','services'=>'Services','roles'=>'Ministries','messages'=>'Messages','settings'=>'Settings'];
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 add_action('admin_menu', function(){
-    $hook = add_menu_page('Serviam','Serviam','manage_options','parish-roster',__NAMESPACE__.'\render',Updates\icon_url(),26);
-    wp_add_inline_style('admin-menu','#adminmenu #toplevel_page_parish-roster .wp-menu-image img{width:22px;height:22px;padding:6px 0 0;opacity:1}');
+    // Keep the transparent fill out of WordPress svg-painter's double-quoted fill replacement.
+    $mark = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill=\'none\' stroke="white" stroke-width="3.2" stroke-linejoin="round">
+        <path d="M7 44V21Q7 9 24 3Q41 9 41 21V44Z M7 34Q18 34 24 41Q30 34 41 34"/>
+        <path d="M24 12V34M15 20H33" stroke-width="4"/></svg>';
+    $hook = add_menu_page('Serviam','Serviam','manage_options','parish-roster',__NAMESPACE__.'\render','data:image/svg+xml;base64,'.base64_encode($mark),26);
     add_action("load-$hook", __NAMESPACE__.'\management_assets');
 });
 

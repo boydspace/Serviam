@@ -16,6 +16,14 @@ function plugin_icons() {
     return ['1x'=>icon_url(),'2x'=>icon_url()];
 }
 
+add_action('admin_enqueue_scripts',function($screen){
+    if ($screen!=='plugins.php') return;
+    $selector='.wp-list-table.plugins tr[data-plugin="'.MAIN.'"] .plugin-title > strong';
+    wp_add_inline_style('list-tables',$selector.'{display:flex;align-items:center;gap:10px}'.
+        $selector.'::before{content:"";flex:0 0 48px;height:48px;border-radius:8px;background:url("'.esc_url_raw(icon_url()).'") center/contain no-repeat}'.
+        '@media(max-width:782px){'.$selector.'::before{flex-basis:36px;height:36px}}');
+});
+
 // Run before WordPress checks plugins on the Updates screen.
 add_action('load-update-core.php',function(){
     if (($_GET['force-check']??'')!=='1' || !current_user_can('update_plugins')) return;
