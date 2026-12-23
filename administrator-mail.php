@@ -10,14 +10,23 @@ function administrator_mail_screen() {
     foreach (get_users(['role'=>'administrator','orderby'=>'display_name']) as $user) {
         if (user_can($user,'manage_options')) $choices[$user->ID]=$user->display_name.' · '.$user->user_email;
     }
-    echo '<section><h2>Administrator notifications</h2><p>Choose a WordPress administrator to receive private notifications by email. These settings stay on this site.</p>';
-    echo '<p>Confirmed email and mobile changes always go to the selected administrator, or the WordPress administration email if no valid administrator is selected. These notices include the previous and new contact details.</p>';
+    $custom=!empty($config['custom_email']);
+    $can_route=current_user_can('manage_options');
+    if ($can_route || $custom) $choices['custom']='Custom email address';
+    echo '<section><h2>Administrator notifications</h2><p>Choose one recipient for private notifications. These settings stay on this site.</p>';
+    echo '<p>Use a trusted inbox. Everyone with access can see private notices, including previous and new contact details when a minister changes their email or mobile number.</p>';
     form('admin_mail');
     echo '<label>Deliver to';
-    dropdown('administrator',$choices,$config['administrator']??0);
+    dropdown('administrator',$choices,$custom?'custom':($config['administrator']??0));
     echo '</label>';
+    if ($can_route) {
+        echo '<label>Custom email address<input type="email" name="custom_email" value="'.esc_attr($config['custom_email']??'').'"></label>';
+        echo '<p>Choose Custom email address above and enter one address, including a shared mailbox or distribution list. No WordPress account is needed. Selecting an administrator clears the custom address.</p>';
+    } elseif ($custom) {
+        echo '<p>Only a WordPress administrator can change the custom recipient.</p>';
+    }
     echo '<label><input type="checkbox" name="substitutes" value="1" '.checked($config['substitutes']??true,true,false).'> Email me about substitute requests, withdrawals, replacements and swaps</label>';
-    echo '<p>Substitute alerts include tablet replacements and corrections. If no administrator is selected, they go to the WordPress administration email.</p>';
+    echo '<p>Substitute alerts include tablet replacements and corrections. Without a valid recipient, substitute and contact change alerts go to the WordPress administration email.</p>';
     foreach (['copies'=>'Email me a copy of every outgoing Serviam email and text',
               'activity'=>'Email me when someone changes their schedule, availability or service preferences in the portal'] as $key=>$label) {
         echo '<label><input type="checkbox" name="'.$key.'" value="1" '.checked(!empty($config[$key]),true,false).'> '.esc_html($label).'</label>';
@@ -28,6 +37,7 @@ function administrator_mail_screen() {
 }
 
 function administrator_address($config) {
+    if (!empty($config['custom_email'])) return is_email($config['custom_email'])?:'';
     $user=get_userdata((int)($config['administrator']??0));
     if (!$user || !in_array('administrator',$user->roles,true) || !user_can($user,'manage_options')) return '';
     return is_email($user->user_email)?:'';
@@ -36,7 +46,22 @@ function administrator_address($config) {
 function save_administrator_mail() {
     $config=['administrator'=>absint(field('administrator',false)),'copies'=>!empty($_POST['copies']),'activity'=>!empty($_POST['activity'])];
     $config['substitutes']=!empty($_POST['substitutes']);
-    if ($config['copies'] || $config['activity']) require_valid(administrator_address($config),'Choose a current administrator with a valid email address.');
+    $previous=get_option(ADMIN_MAIL_OPTION,[]);
+    if (field('administrator',false)==='custom') {
+        $config['administrator']=0;
+        if (current_user_can('manage_options')) {
+            $email=$_POST['custom_email']??'';
+            $config['custom_email']=is_string($email)?trim(wp_unslash($email)):'';
+        } else {
+            $config['custom_email']=$previous['custom_email']??'';
+        }
+        require_valid(administrator_address($config),'Enter one valid custom email address.');
+    } elseif (!empty($previous['custom_email'])) {
+        require_valid(current_user_can('manage_options'),'Only a WordPress administrator can change the custom recipient.');
+    } else {
+        require_valid(empty($_POST['custom_email']),'Choose Custom email address under Deliver to before saving.');
+    }
+    if ($config['copies'] || $config['activity']) require_valid(administrator_address($config),'Choose an administrator or a valid custom email address.');
     update_option(ADMIN_MAIL_OPTION,$config,false);
     return 'Administrator notifications saved.';
 }

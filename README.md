@@ -495,7 +495,9 @@ Each Volunteer now link opens the selected position in the portal. Sign in to th
 
 In Messages, click in the subject or body and open **Insert placeholder**. Browse categories or search for a label or field name. Enter inserts the first match and Escape returns to the editor. Only fields supported by that message appear.
 
-In **Messages → Administrator notifications**, choose one WordPress administrator. Both options start off. Copies send one separate email per accepted outgoing message, including texts and tests. Sign-in notices omit codes. Large campaigns can generate many copies containing personal information. Portal activity notices cover volunteer sign-ups, swaps, substitute requests and withdrawals, coverage, coordinator draft edits and changes to availability or preferences. Enabling both can generate multiple emails per change. The administrator choice stays on this site and is excluded from scheduler transfers.
+In **Messages → Administrator notifications**, choose one recipient under **Deliver to**. WordPress administrators can select **Custom email address**, enter one trusted mailbox or distribution list and save. No account is needed for that address. Everyone on the list can receive private notices, including previous and new minister contact details. Selecting a WordPress administrator and saving clears the custom address. The recipient setting stays on this site and is excluded from scheduler transfers.
+
+Substitute alerts start on and cover requests, withdrawals, replacements, swaps and tablet corrections. If no valid recipient is selected, substitute and contact change alerts go to the WordPress administration email. General activity and outgoing message copies start off. Activity notices include volunteer sign-ups, coordinator edits and changes to availability or preferences. Copies send one separate email per accepted outgoing message, including texts and tests. Sign-in notices omit codes. Large campaigns can generate many copies containing personal information.
 
 ## Ministry leader notifications
 
