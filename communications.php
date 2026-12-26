@@ -297,13 +297,13 @@ function log_delivery($channel,$recipient,$kind,$status,$detail='') {
 }
 
 // Never capture message bodies, subjects, credentials or provider exception text in the log.
-function send_email($kind,$to,$subject,$body,$headers=[],$retry=null) {
+function send_email($kind,$to,$subject,$body,$headers=[],$retry=null,$design=null) {
     if (transmission_paused()) {
         log_delivery('Email',$to,$kind,'Paused');
         return false;
     }
     try {
-        $result=wp_mail($to,$subject,$body,$headers);
+        $result=email_dispatch($to,$subject,$body,$headers,$design);
         $sent=!is_wp_error($result) && (bool)$result;
     }
     catch (\Throwable $error) { $sent=false; }

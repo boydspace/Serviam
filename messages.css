@@ -34,3 +34,26 @@
 .msg-browser [data-insert]:not([hidden]) {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;border-bottom:1px solid #f0f1fc}
 .msg-browser code {white-space:normal;color:#433da1}
 @media(max-width:700px){.msg-browser{grid-template-columns:1fr}.msg-categories{display:flex;overflow:auto}.msg-categories button{width:auto;flex-shrink:0}}
+.parish .sv-design .sv-design-grid{display:grid;grid-template-columns:minmax(260px,34%) minmax(0,1fr);gap:24px;align-items:start}
+.parish .sv-design-tools,.parish .sv-design-preview{min-width:0}
+.parish .sv-design-tools details{border-top:1px solid #dce1ef;padding:14px 0;margin:0}
+.parish .sv-design-tools summary{color:#37318c;font-weight:650;cursor:pointer}
+.parish .sv-design-tools h3{font-size:15px;margin:18px 0 10px}
+.parish .sv-design-tools p,.parish .sv-design-preview small{font:14px/1.5 system-ui;color:#52607d}
+.parish .sv-design .sv-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.parish .sv-presets button{background:white;color:#203451;font:600 12px/1.4 system-ui;padding:6px;border:1px solid #cdd2eb;border-radius:8px;cursor:pointer;white-space:normal}
+.parish .sv-presets button:hover{border-color:#433da1;background:#f1f2ff}
+.parish .sv-presets span{display:block;height:24px;border:1px solid #dce1ef;border-radius:4px;margin-bottom:5px}
+.parish .sv-design .sv-art:not([hidden]),.parish .sv-design .sv-swatch{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:10px 0}
+.parish .sv-design .sv-art [hidden],.parish .sv-design .sv-art[hidden]{display:none}
+.parish .sv-art img{width:36px;height:36px;object-fit:cover}
+.parish .sv-design .sv-swatch input[type=color]{width:64px;height:34px;padding:2px;margin:0 0 0 auto;cursor:pointer}
+.parish .sv-design input[type=range]{accent-color:#433da1;cursor:pointer;padding:0}
+.parish .sv-design output{float:right;font-weight:400}
+.parish .sv-design-preview{position:sticky;top:44px;background:#f6f7fc;border:1px solid #dce1ef;border-radius:12px;padding:0 14px 14px}
+.parish .sv-design-preview .button[aria-pressed=true]{background:#433da1;color:white}
+.parish .sv-design-preview [role=status]{font-weight:600;margin:6px 0;overflow-wrap:anywhere}
+.parish .sv-design-preview .sv-subject{padding:12px;background:white;border-bottom:1px solid #dce1ef;font-weight:600;overflow-wrap:anywhere}
+.parish .sv-design-preview iframe{display:block;border:0;width:100%;height:clamp(360px,59vh,820px);margin:auto;background:white}
+.parish .sv-design-preview iframe.sv-mobile{max-width:375px}
+@media(max-width:940px){.parish .sv-design .sv-design-grid{grid-template-columns:minmax(0,1fr)}.parish .sv-design-preview{position:static}.parish .sv-design .line{flex-wrap:wrap}}

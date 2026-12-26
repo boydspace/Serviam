@@ -491,6 +491,12 @@ Serviam checks each recipient's active ministries, service preferences, blocked 
 
 Each Volunteer now link opens the selected position in the portal. Sign in to the linked Serviam account and confirm. Links do not grant access or change assignments on their own. When all openings have been filled or withdrawn, the portal explains that the position is unavailable. Emails using this token are sent as HTML with the entered text escaped. Other emails stay plain text.
 
+## Email Template Designer
+
+WordPress administrators can open **Messages → Email Template Designer** to customize the appearance of Serviam emails. Choose a starter design, adjust the logo, banner, colors and typography, then preview different messages at desktop and mobile widths. The preview uses sample information. Sending a test uses the current unsaved design and goes only to the signed-in administrator. Safe Mode and communication pauses still apply.
+
+The design is off by default. You can save it while it is off. Before enabling it, check whether another plugin already wraps outgoing messages to avoid applying two layouts. To return to the original formatting, switch the design off and save. The design is stored separately from parish data and is not included in Serviam roster backups.
+
 ## Placeholder menu and administrator notifications
 
 In Messages, click in the subject or body and open **Insert placeholder**. Browse categories or search for a label or field name. Enter inserts the first match and Escape returns to the editor. Only fields supported by that message appear.

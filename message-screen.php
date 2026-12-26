@@ -19,6 +19,7 @@ function messages_screen($state) {
     if (management_allowed($state,'bulletin')) $links['bulletins']=['Parish announcements',bulletin_url()];
     if (management_allowed($state,'availability_campaign')) $links['availability_campaigns']=['Availability campaigns',availability_campaign_url()];
     if (current_user_can('manage_options')) {
+        $links['designer']=['Email Template Designer',add_query_arg('template','designer',$url)];
         $links['welcome_campaign']=['Welcome email campaigns',campaign_url()];
         $links['delivery']=['Delivery log',add_query_arg('template','delivery',$url)];
     }
@@ -33,6 +34,7 @@ function messages_screen($state) {
     }
     page_shortcuts('Related settings',$shortcuts);
     switch ($page) {
+        case 'designer': email_designer_screen($state); return;
         case 'bulletins': bulletin_screen($state); return;
         case 'availability_campaigns': ac_screen($state); return;
         case 'welcome_campaign': campaign_screen($state); return;
