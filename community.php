@@ -401,7 +401,8 @@ foreach (['admin_post_parish_self','admin_post_nopriv_parish_self'] as $hook) ad
         if (field('op')==='notice_preferences') {
             save_notice_preferences($state,absint(field('person')));
             persist($state,$raw);
-            set_transient(session_key().'_preferences_saved',1,90);
+            $confirmation=sms_enrollment_confirmation($before,$state,absint(field('person')));
+            set_transient(session_key().'_preferences_saved','Notification preferences saved.'.$confirmation,90);
             wp_safe_redirect(wp_get_referer()?:add_query_arg('sv_page','login',volunteer_url()));
             exit;
         }

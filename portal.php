@@ -80,9 +80,9 @@ function portal_content($part) {
             echo '<p role="status">'.esc_html($notice).'</p>';
         }
         portal_renewals($state,$admin);
-        if (!$admin && get_transient(session_key().'_preferences_saved')) {
+        if (!$admin && ($saved=get_transient(session_key().'_preferences_saved'))) {
             delete_transient(session_key().'_preferences_saved');
-            echo '<p role="status">Notification preferences saved.</p>';
+            echo '<p role="status">'.esc_html(is_string($saved)?$saved:'Notification preferences saved.').'</p>';
         }
         echo '<div id="sv-notification-preferences" style="scroll-margin-top:5rem">';
         notice_preferences($state,$admin);

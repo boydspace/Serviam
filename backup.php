@@ -292,6 +292,9 @@ function validate_backup($state) {
             $check(is_array($consent) && is_int($consent['at']??null) && is_bool($consent['enabled']??null)
                 && is_string($consent['phone']??null) && is_string($consent['version']??null)
                 && in_array($consent['source']??null,['portal','administrator','phone_change'],true));
+            if (isset($consent['method'])) $check(in_array($consent['method'],['verbal','written'],true)
+                && is_string($consent['staff']??null) && is_string($consent['actor']??null)
+                && is_string($consent['disclosure']??null));
         }
         foreach ($p['muted_notices']??[] as $type) $check(is_string($type) && ($type==='reminders' || isset(NOTICE_TYPES[$type])));
     }

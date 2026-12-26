@@ -242,10 +242,14 @@ function minister_form($state,$id) {
     if ($id && isset(management_tabs($state,true)['people'])) minister_contact_history($v,restore_login_key($state,$id));
     echo '<p>New active ministers with a unique email receive a login and temporary password. Email changes also update personal sign-in details. Manage shared logins in Families.</p>';
     echo '<label><input type="checkbox" name="sms_opt_in" '.checked(!empty($v['phone']) && ($v['sms_opt_in']??'')===$v['phone'],true,false).'> This minister opted in to assignment reminder texts at this number</label>';
+    echo '<details'.(empty($v['sms_opt_in'])?' open':'').'><summary>Record new SMS consent</summary><p>For a new opt-in only, read the script below and obtain explicit consent at the number entered above. Existing consent is preserved on ordinary edits.</p>';
+    echo '<p>'.esc_html(sms_staff_script($state)).'</p><p>After yes: Thank you. We will record your permission and send a confirmation text.</p><label>Consent method <select name="sms_consent_method"><option value="">Choose method</option><option value="verbal">Verbal (in person or by phone)</option><option value="written">Written permission on file</option></select></label>';
+    input('Staff member who obtained consent','sms_consent_staff','','text');
+    echo '<label><input type="checkbox" name="sms_consent_attested" value="1"> The minister explicitly agreed to assignment reminder texts at this mobile number; I have recorded or retained their permission.</label></details>';
     if (!empty($v['sms_history'])) {
         echo '<details><summary>Text consent history</summary>';
         foreach (array_reverse($v['sms_history']) as $entry) {
-            echo '<p>'.esc_html(wp_date('M j, Y g:i a',$entry['at']).' · '.($entry['enabled']?'Opted in':'Stopped').' · '.display_phone($entry['phone']).' · '.str_replace('_',' ',$entry['source']).' · '.$entry['version']).'</p>';
+            echo '<p>'.esc_html(wp_date('M j, Y g:i a',$entry['at']).' · '.($entry['enabled']?'Opted in':'Stopped').' · '.display_phone($entry['phone']).' · '.str_replace('_',' ',$entry['source']).' · '.$entry['version'].(isset($entry['method'])?' · '.$entry['method'].' · Staff: '.$entry['staff'].' · Recorded by: '.$entry['actor']:'')).'</p>';
         }
         echo '</details>';
     }
@@ -358,11 +362,15 @@ foreach (['wp_ajax_serviam_ministers','wp_ajax_nopriv_serviam_ministers'] as $ho
             $before=$state;
             if ($op==='people' && $id && isset($_POST['family_edges'])) save_minister_edges($state,$id);
             update_roster($state,$op,$from,$from);
-            if ($op==='people') $name=$state['people'][$id?:$state['next']-1]['name'];
+            if ($op==='people') {
+                $consentId=$id?:array_key_first(array_diff_key($state['people'],$before['people']));
+                $name=$state['people'][$consentId]['name'];
+            }
             $resend=0;
             $welcome=$op==='people'?prepare_profile_logins($state,$before,$id,$resend):[];
             persist($state,$raw);
             $message=$name.($op==='remove'?' removed.':($id?' updated.':' added.'));
+            if ($op==='people') $message.=sms_enrollment_confirmation($before,$state,$consentId);
             if ($resend) $message.=send_updated_welcome($state,$resend);
             $revision=hash('sha256',serialize($state));
             if ($welcome) $message.=send_welcomes($state,$welcome);

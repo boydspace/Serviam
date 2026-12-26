@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.149.0
+ * Version: 1.150.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -387,7 +387,8 @@ function update_roster(&$state, $op, $from, $to) {
             foreach (['notice_modes','notice_phone'] as $field) if (isset($oldPerson[$field])) $person[$field]=$oldPerson[$field];
             if (($oldPerson['phone']??'')!==$phone) clear_notice_number($person,'administrator');
             if (isset($person['notice_modes']) && ($person['sms_opt_in']??'')!==($oldPerson['sms_opt_in']??'')) unset($person['notice_modes']['reminders']);
-            record_sms_choice($person,$oldPerson['sms_opt_in']??'','administrator');
+            $details=!empty($person['sms_opt_in']) && ($oldPerson['sms_opt_in']??'')!==$person['sms_opt_in']?sms_admin_details($state):[];
+            record_sms_choice($person,$oldPerson['sms_opt_in']??'','administrator',$details);
             $state['people'][$id] = $person;
             share_unavailable($state,$id,true);
         }
@@ -668,7 +669,10 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
         $resend=0;
         $welcome=in_array($op,['review_member','import','provision_accounts'],true)
             ?sync_minister_accounts($state,$before,$op==='provision_accounts'):[];
-        if ($op==='people') $welcome=prepare_profile_logins($state,$before,absint(field('id',false)),$resend);
+        if ($op==='people') {
+            $consentId=absint(field('id',false))?:array_key_first(array_diff_key($state['people'],$before['people']));
+            $welcome=prepare_profile_logins($state,$before,absint(field('id',false)),$resend);
+        }
         if ($op==='account' && field('email_action',false)==='welcome') {
             $key=absint(field('id'));
             require_valid(($before['accounts'][$key]['code_email']??'')!==($state['accounts'][$key]['code_email']??''),'Sign-in email unchanged.');
@@ -678,6 +682,7 @@ foreach (['admin_post_parish_roster','admin_post_nopriv_parish_roster'] as $hook
         if ($op==='publish') save_with_rotation_notices($state,$raw,$drafts);
         elseif ($op==='restore') $message.=persist_restore($state,$raw,$before,$destinationKey);
         elseif (!in_array($op,['auto_config','auto_run','gap_settings','resend_gap','ack_reminder'],true)) persist($state,$raw);
+        if ($op==='people') $message.=sms_enrollment_confirmation($before,$state,$consentId);
         if ($op==='bulletin' && field('bulletin_action')==='email') $message=bulletin_email($state,absint(field('bulletin')));
         if (isset($renewalMessage)) renewal_decided($before,$op);
         if ($op==='publish' && $review['exceptions']) activity_record('schedule','Accepted publication exceptions','Plan '.$plan.' · '.implode(', ',array_keys($review['exceptions'])));
