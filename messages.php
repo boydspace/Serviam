@@ -50,7 +50,30 @@ function message_catalog($state) {
     $items['sub_withdrawn']=['Sign-ups & substitutes','Substitute request withdrawn','Substitute no longer needed · [ministry] · [date]',"Hello [first_name],\n\nThe original minister can serve after all. The substitute request for [ministry] at [event] has been withdrawn.\n\nThank you for being willing to help!\n[parish]",$service];
     $code='Your Serviam sign-in code is [code]. It expires in 10 minutes. Do not share it.';
     $items['login_email']=['Sign-in codes','Minister sign-in','Serviam sign-in code',$code,['code']];
-    $items['welcome']=['Sign-in codes','New minister welcome','Welcome to [parish]',"Hello [first_name],\n\nSign in to Serviam with this email address and your temporary password:\n[temporary_password]\n\nChoose your own password within 48 hours. You can also request a sign-in code anytime.\n\n[portal]\n\nPlease keep this password private.",['first_name','name','temporary_password','portal']];
+    $welcome=<<<'WELCOME'
+Hello [first_name],
+
+Thank you for sharing your time and gifts with our parish! We use Serviam, our online ministry scheduling portal, to help you see when you’re serving and let us know when you’re available.
+
+Your account is ready. To get started, open Serviam on your phone, tablet, or computer.
+
+[portal]
+
+Sign in with the email address that received this message and the temporary password below.
+
+[temporary_password]
+
+This password expires in 48 hours. Please keep it private and choose your own password when you sign in. If it expires, you can request a sign-in code by email on the same page.
+
+Once you’re signed in, start with My schedule to see your upcoming assignments. Then open Availability to mark any dates you can’t serve.
+
+If you can’t make an assignment you already have, request a substitute from My schedule. You can also open Volunteer to sign up for an open position or Substitutes to cover for another minister.
+
+We’re grateful for your service!
+
+[parish]
+WELCOME;
+    $items['welcome']=['Sign-in codes','New minister welcome','[parish] · Welcome to Serviam, your ministry scheduling portal',$welcome,['first_name','name','temporary_password','portal']];
     $verify='Your Serviam contact change code is [code]. It expires in 10 minutes. Do not share this code.';
     $items['backup_recovery']=['Administrator notifications','Backup recovery','[parish] · Serviam recovery','The previously reported issue has been resolved.',[]];
     $items['backup_warning']=['Administrator notifications','Backup failure','[parish] · Serviam backup warning','Please review your Serviam backup settings. The backup password is needed to restore a saved copy.',[]];
