@@ -51,7 +51,7 @@ function notice_targets($state,$p,$type) {
 
 function can_choose_sms($state,$p,$type='reminders') {
     $allowed=$type==='reminders'?(!empty($state['reminders']) && !empty($state['sms_reminders'])):!empty($state['sms_notifications']);
-    return $allowed && !empty($p['phone']) && normalized_phone($p['phone'])===$p['phone'] && sms_enabled();
+    return $allowed && !empty($p['phone']) && normalized_phone($p['phone'])===$p['phone'] && sms_enabled() && !twilio_number_blocked($p['phone']);
 }
 
 function clear_notice_number(&$p,$source) {
@@ -137,7 +137,7 @@ function notice_preferences($state,$preview) {
         }
         if (empty($p['email'])) echo '<p>Add an email address to receive email.</p>';
         if (empty($state['reminders'])) echo '<p>Assignment reminders are off parish-wide.</p>';
-        echo '<p>Text options require a mobile number and parish texting setup. Email-only reminders skip Text-only recipients. Sign-in codes, security, certification and administrative notices are separate.</p>';
+        echo '<p>Text options require a mobile number, parish texting setup and no active Twilio opt-out. After STOP, text START to the parish texting number before giving fresh consent here. Email-only reminders skip Text-only recipients. Sign-in codes, security, certification and administrative notices are separate.</p>';
         if (!empty($p['phone'])) echo '<p>Mobile number · '.esc_html(display_phone($p['phone'])).'</p>';
         if (can_choose_sms($state,$p) && !in_array(reminder_choice($p),['sms','both'],true)) echo sms_disclosure($state,$preview?'example':'new');
         if ($newConsent) echo sms_disclosure($state,$preview?'example':'new',true);
@@ -365,19 +365,19 @@ function delivery_screen($state) {
     $base=add_query_arg('template','delivery',url('messages'));
     $filters=[];
     $sql=' WHERE stamp >= '.(time()-30*DAY_IN_SECONDS);
-    echo '<section><h2>Delivery log</h2><p>Last 30 days, newest first. Accepted means WordPress or Twilio accepted the message. It does not confirm receipt. Times use the WordPress timezone.</p>';
+    echo '<section><h2>Delivery log</h2><p>Last 30 days, newest first. Accepted means WordPress or Twilio accepted the message. It does not confirm receipt. Text status updates are shown when Twilio callbacks arrive. Times use the WordPress timezone.</p>';
     echo '<p>Failed group emails can be retried for 24 hours using an encrypted draft. For credentials, request a fresh code or resend a welcome from Portal accounts.</p>';
     echo '<form method="get" class="line">';
     parse_str((string)wp_parse_url($base,PHP_URL_QUERY),$params);
     foreach ($params as $key=>$value) hidden($key,$value);
-    foreach (['channel'=>['Email','Text'],'status'=>['Accepted','Failed','Paused']] as $key=>$options) {
+    foreach (['channel'=>['Email','Text'],'status'=>['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failures','Failed','Undelivered','Canceled','Paused']] as $key=>$options) {
         $value=sanitize_text_field(wp_unslash($_GET[$key]??''));
         echo '<label>'.ucfirst($key);
         dropdown($key,[''=>'All']+array_combine($options,$options),$value);
         echo '</label>';
         if (in_array($value,$options,true)) {
             $filters[$key]=$value;
-            $sql.=$wpdb->prepare(" AND $key=%s",$value);
+            $sql.=$key==='status' && $value==='Failures'?" AND status IN ('Failed','Undelivered','Canceled')":$wpdb->prepare(" AND $key=%s",$value);
         }
     }
     $term=sanitize_text_field(wp_unslash($_GET['recipient']??''));
@@ -398,20 +398,20 @@ function delivery_screen($state) {
     echo '<button class="button">Filter</button><a href="'.esc_url($base).'">Clear</a></form>';
     $page=max(1,min(100000,absint($_GET['log_page']??1)));
     $rows=$wpdb->get_results("SELECT * FROM $table $sql ORDER BY id DESC LIMIT 26 OFFSET ".(($page-1)*25));
-    $counts=['Accepted'=>0,'Failed'=>0,'Paused'=>0];
+    $counts=array_fill_keys(['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failed','Undelivered','Canceled','Paused'],0);
     foreach ($wpdb->get_results("SELECT status,COUNT(*) AS total FROM $table $sql GROUP BY status") as $group) $counts[$group->status]=(int)$group->total;
     if ($wpdb->last_error || !is_array($rows)) {
         echo '<p role="alert">Could not read the delivery log. Check database permissions.</p></section>';
         return;
     }
-    echo '<p><strong>'.array_sum($counts).' matching messages</strong> · '.$counts['Accepted'].' accepted · '.$counts['Failed'].' failed · '.$counts['Paused'].' paused</p>';
+    echo '<p><strong>'.array_sum($counts).' matching messages</strong> · '.$counts['Accepted'].' accepted · '.$counts['Delivered'].' delivered · '.($counts['Failed']+$counts['Undelivered']+$counts['Canceled']).' failed / undelivered / canceled · '.$counts['Paused'].' paused</p>';
     $catalog=message_catalog($state);
     echo '<div style="overflow:auto"><table class="widefat striped"><thead><tr><th>When</th><th>Recipient</th><th>Message</th><th>Status</th><th>Details</th></tr></thead><tbody>';
     foreach (array_slice($rows,0,25) as $row) {
         $label=$catalog[$row->kind][1]??ucfirst(str_replace('_',' ',$row->kind));
         if (str_starts_with($row->kind,'reminder_')) $label='Reminder · '.$label;
         echo '<tr><td>'.esc_html(diagnostic_time($row->stamp)).'</td><td>'.esc_html($row->recipient).'</td><td>'.esc_html($row->channel.' · '.$label).'</td><td><strong>'.esc_html($row->status).'</strong></td><td>'.esc_html($row->detail);
-        if ($row->kind==='announcement' && $row->status==='Failed' && !communications_paused() && get_transient('serviam_retry_'.$row->id)) {
+        if ($row->channel==='Email' && $row->kind==='announcement' && $row->status==='Failed' && !communications_paused() && get_transient('serviam_retry_'.$row->id)) {
             form('retry_delivery','Retry this group email for '.$row->recipient.' only?');
             hidden('delivery_id',$row->id);
             finish('Retry email');

@@ -73,7 +73,7 @@ add_shortcode('serviam_sms_info',static function() {
         .'<p>Text notifications are optional. You can use email instead. Signing in by text does not enroll you in reminders.</p>'
         .'<h3>Enrollment through the parish office</h3><p>Parish staff create minister accounts; the public cannot register for Serviam online. Staff may record your voluntary, explicit verbal or written permission for assignment reminder texts at your mobile number. Written permission is retained by the parish. Consent is not required to serve.</p>'
         .'<p><strong>Verbal consent script:</strong> '.esc_html(sms_staff_script($state)).'</p>'
-        .'<p>After you affirmatively consent, staff say: Thank you. We will record your permission and send a confirmation text. Staff then save the consent record and Serviam attempts to send that text. Ask the parish office to withdraw consent or reply STOP.</p>'
+        .'<p>After you affirmatively consent, staff say: Thank you. We will record your permission and send a confirmation text. Staff then save the consent record and Serviam attempts to send that text. Ask the parish office to withdraw consent or reply STOP. To resume after STOP, reply START to the Serviam number and give fresh consent; START alone does not enroll you.</p>'
         .'<h3>Existing minister accounts</h3>'
         .($enabled?'':'<p>New text reminder enrollment is currently unavailable.</p>')
         .'<ol><li><a href="'.esc_url($url).'">Sign in to the minister portal</a> and open <strong>Account</strong>.</li>'

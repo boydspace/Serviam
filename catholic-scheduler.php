@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.150.0
+ * Version: 1.151.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -34,6 +34,7 @@ require_once __DIR__.'/attendance.php';
 require_once __DIR__.'/headcounts.php';
 require_once __DIR__.'/sacristy.php';
 require_once __DIR__.'/sms-info.php';
+require_once __DIR__.'/twilio-webhooks.php';
 require_once __DIR__.'/emergency.php';
 require_once __DIR__.'/headcount-import.php';
 require_once __DIR__.'/community.php';
@@ -387,7 +388,9 @@ function update_roster(&$state, $op, $from, $to) {
             foreach (['notice_modes','notice_phone'] as $field) if (isset($oldPerson[$field])) $person[$field]=$oldPerson[$field];
             if (($oldPerson['phone']??'')!==$phone) clear_notice_number($person,'administrator');
             if (isset($person['notice_modes']) && ($person['sms_opt_in']??'')!==($oldPerson['sms_opt_in']??'')) unset($person['notice_modes']['reminders']);
-            $details=!empty($person['sms_opt_in']) && ($oldPerson['sms_opt_in']??'')!==$person['sms_opt_in']?sms_admin_details($state):[];
+            $newSms=!empty($person['sms_opt_in']) && ($oldPerson['sms_opt_in']??'')!==$person['sms_opt_in'];
+            if ($newSms) require_valid(!twilio_number_blocked($phone),'This number has opted out at Twilio. The minister must text START to the Serviam number before giving fresh consent.');
+            $details=$newSms?sms_admin_details($state):[];
             record_sms_choice($person,$oldPerson['sms_opt_in']??'','administrator',$details);
             $state['people'][$id] = $person;
             share_unavailable($state,$id,true);

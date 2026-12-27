@@ -53,11 +53,11 @@ function admin_notifications($state) {
     }
     if ($wp) {
         $since=$today->modify('-6 days')->setTime(0,0);
-        $link=add_query_arg(['template'=>'delivery','status'=>'Failed','log_start'=>$since->format('Y-m-d')],url('messages'));
+        $link=add_query_arg(['template'=>'delivery','status'=>'Failures','log_start'=>$since->format('Y-m-d')],url('messages'));
         $failed=0;
         if (get_option('serviam_delivery_schema')) {
             $table=delivery_table();
-            $failed=$table?$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE status='Failed' AND stamp >= %d",$since->getTimestamp())):null;
+            $failed=$table?$wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE status IN ('Failed','Undelivered','Canceled') AND stamp >= %d",$since->getTimestamp())):null;
         }
         if ($failed===null) $add('Messages',0,'Delivery log unavailable',1,'Check database access before relying on delivery counts.',$link,'View log');
         else $add('Messages',1,'Failed emails & texts',(int)$failed,'Failed attempts in the last 7 days, including attempts later retried.',$link,'View failures');

@@ -133,6 +133,7 @@ function persist_restore(&$restored,$raw,$current,$destinationKey) {
         $cloud=' Upload verified by '.$provider.'.';
     }
     unset($bytes);
+    twilio_restore_safeguard($restored);
     persist($restored,$raw,false);
     delete_option(CERT_LAST_MAIL);
     delete_option(TEXT_INVITE_HISTORY);

@@ -34,16 +34,27 @@ function send_text($to,$message,&$error=null,$kind='text') {
         log_delivery('Text',$to,$kind,'Paused');
         return false;
     }
-    try { $sent=twilio_delivery($to,$message,$error); }
+    if (twilio_number_blocked($to)) {
+        $error='This number is opted out at Twilio or the opt-out safeguard is unavailable.';
+        log_delivery('Text',$to,$kind,'Failed',$error);
+        return false;
+    }
+    $providerSid='';
+    $providerStatus='accepted';
+    try { $sent=twilio_delivery($to,$message,$error,$providerSid,$providerStatus); }
     catch (\Throwable $ex) { $sent=false; $error='Twilio request failed.'; }
-    log_delivery('Text',$to,$kind,$sent?'Accepted':'Failed',$sent?'':$error);
+    $row=log_delivery('Text',$to,$kind,$sent?'Accepted':'Failed',$sent?'':$error);
+    if ($sent && $row && twilio_message_sid($providerSid) && !twilio_save_receipt($providerSid,$providerStatus,'',$row))
+        update_option('serviam_log_error',time(),false);
     return $sent;
 }
-function twilio_delivery($to,$message,&$error) {
+function twilio_delivery($to,$message,&$error,&$providerSid=null,&$providerStatus=null) {
     $error='Twilio is unavailable. Check Settings.';
     if (!sms_enabled()) return false;
     $sid=twilio_config('ACCOUNT_SID');
     $body=['To'=>$to,'Body'=>$message];
+    $callback=twilio_webhook_url('status');
+    if (stripos($callback,'https://')===0) $body['StatusCallback']=$callback;
     $from=normalized_phone(twilio_config('FROM'));
     if ($from) $body['From']=$from;
     else $body['MessagingServiceSid']=twilio_config('MESSAGING_SERVICE_SID');
@@ -56,8 +67,15 @@ function twilio_delivery($to,$message,&$error) {
         return false;
     }
     $status=wp_remote_retrieve_response_code($result);
-    if ($status===201) return true;
-    $code=absint(json_decode(wp_remote_retrieve_body($result),true)['code']??0);
+    $response=json_decode(wp_remote_retrieve_body($result),true);
+    if ($status===201) {
+        $providerSid=$response['sid']??'';
+        $providerStatus=isset(TWILIO_DELIVERY_STATES[$response['status']??''])?$response['status']:'accepted';
+        return true;
+    }
+    $code=absint($response['code']??0);
+    // Provider-side STOP may predate installation of the incoming webhook.
+    if ($code===21610 && ($phone=normalized_phone($to))) twilio_process_keyword($phone,'STOP');
     $error=($status===401?'Check your Twilio Account SID and Auth Token.':'Twilio did not accept this text. Check the sender, destination and Twilio logs.').($code?' Error '.$code.'.':'');
     return false;
 }

@@ -119,6 +119,15 @@ function settings_screen($state) {
             finish('Disconnect Twilio');
         }
     }
+    echo '<h3>Twilio webhooks</h3><p>In your Serviam Messaging Service, enable Advanced Opt-Out, choose Send a webhook for incoming messages, and use HTTP POST. Do not reuse another plugin\'s webhook.</p>';
+    foreach (['inbound'=>'Incoming message webhook','status'=>'Delivery status callback'] as $kind=>$label) {
+        $webhook=twilio_webhook_url($kind);
+        echo '<label>'.esc_html($label).'<input type="url" readonly value="'.esc_attr($webhook).'" onclick="this.select()"></label>';
+        $last=get_option('serviam_twilio_last_'.$kind);
+        echo '<p>Last authenticated callback: '.($last?esc_html(wp_date('M j, Y g:i a',(int)$last)):'Not received yet.').'</p>';
+        if (stripos($webhook,'https://')!==0) echo '<p role="alert">A public HTTPS URL is required for authenticated Twilio callbacks.</p>';
+    }
+    echo '<p>Twilio replies to STOP, START and HELP. STOP also withdraws all SMS consent for this number in Serviam. START lifts the local block only; a minister must then give fresh SMS consent. Other messages are not stored. Verify callbacks with a test number after configuring them.</p>';
     echo '</section><section><h2>Send a test text</h2><p>Uses saved settings. This sends one real text to the number below. Twilio charges may apply.</p>';
     form('test_twilio','Send one test text to this number now?');
     input('Your mobile number','test_phone','','tel',true);
