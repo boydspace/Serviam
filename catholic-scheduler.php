@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Serviam
  * Description: Catholic Ministry & Volunteer Scheduling. Manage ministers, service times, assignments and attendance for your parish.
- * Version: 1.151.0
+ * Version: 1.152.0
  * Author: Fr. Andy Boyd
  * Author URI: https://fatherboyd.com
  * Update URI: https://github.com/boydspace/Serviam
@@ -71,6 +71,7 @@ require_once __DIR__.'/digest-reminders.php';
 require_once __DIR__.'/gap-alerts.php';
 require_once __DIR__.'/availability-campaigns.php';
 require_once __DIR__.'/acknowledgments.php';
+require_once __DIR__.'/text-replies.php';
 require_once __DIR__.'/message-screen.php';
 require_once __DIR__.'/branding.php';
 require_once __DIR__.'/checkin.php';
@@ -186,6 +187,7 @@ function update_roster(&$state, $op, $from, $to) {
     if (in_array($op,['start_sub','coverage_settings','invite_ministry','close_signup'],true)) return change_outreach($state,$op);
     if (in_array($op,['save_message','test_message'],true)) return change_message($state,$op);
     if ($op==='save_twilio') return save_twilio();
+    if ($op==='save_replies') return save_replies();
     if ($op==='test_twilio') return test_twilio($state);
     if ($op==='clear_twilio') {
         require_valid(!external_twilio() && delete_option(TWILIO_OPTION),'Could not remove the saved Twilio settings.');

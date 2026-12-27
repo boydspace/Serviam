@@ -4,6 +4,11 @@ defined('ABSPATH') || exit;
 
 // Compare only the assignments this person reviewed. A past date dropping
 // off the calendar, or changes to other ministers, should not require another review.
+function ack_item($state,$event,$role) {
+    $service=$state['services'][$event['service']]['name']??'Service';
+    $ministry=$state['roles'][$role]??'Ministry';
+    return $event['date'].' '.$event['start'].' '.$role.' '.hash('sha256',serialize([$event['service'],$service,$event['end'],$role,$ministry]));
+}
 function ack_groups($state,$profiles=null,$scope=null,$only=null) {
     $groups=[];
     $now=current_time('Y-m-d H:i');
@@ -18,8 +23,7 @@ function ack_groups($state,$profiles=null,$scope=null,$only=null) {
             if ($scope!==null && !isset($scope[$role])) continue;
             $service=$state['services'][$event['service']]['name']??'Service';
             $ministry=$state['roles'][$role]??'Ministry';
-            $signature=hash('sha256',serialize([$event['service'],$service,$event['end'],$role,$ministry]));
-            $groups[$plan][$id]['items'][]=$start.' '.$role.' '.$signature;
+            $groups[$plan][$id]['items'][]=ack_item($state,$event,$role);
             $groups[$plan][$id]['lines'][]=$start.'|'.day($event['date'])->format('D, M j, Y').' · '.clock_time($event['start']).' – '.clock_time($event['end']).' · '.$service.' · '.$ministry;
         }
     }
@@ -35,6 +39,7 @@ function ack_groups($state,$profiles=null,$scope=null,$only=null) {
         }
         $group['at']=$prior===$group['items']?$record['at']:0;
         $group['changed']=!$group['at'] && (bool)$prior;
+        $group['partial']=!$group['at'] && !empty($record['partial']) && !array_diff($prior,$group['items']) ? count($prior) : 0;
         $group['version']=hash('sha256',serialize([$plan,$id,$group['items']]));
         $groups[$plan][$id]=$group;
     }
@@ -64,6 +69,7 @@ function ack_portal($state,$profiles,$preview,$home=false) {
             continue;
         }
         $status=$group['at']?'Acknowledged · '.wp_date('M j, Y g:i a',$group['at']):($group['changed']?'Assignments changed · Review again':'Review needed');
+        if ($group['partial']) $status=$group['partial'].' of '.count($group['items']).' confirmed';
         echo '<details class="uk-card uk-card-default uk-card-body uk-margin" id="ack-'.(int)$plan.'-'.(int)$id.'"><summary><strong>'.$title.'</strong> · '.esc_html($status).'</summary>';
         echo '<p>All upcoming assignments in this schedule, across all months</p><ul>';
         foreach ($group['lines'] as $line) echo '<li>'.esc_html(substr($line,17)).'</li>';
@@ -94,6 +100,7 @@ function ack_report($state,$scope=null,$only=null) {
         foreach ($pending+$confirmed as $id=>$group) {
             $p=$state['people'][$id];
             $status=$group['at']?'Acknowledged · '.wp_date('M j, Y g:i a',$group['at']):($group['changed']?'Changed · Review again':'Pending');
+            if ($group['partial']) $status=$group['partial'].' of '.count($group['items']).' confirmed';
             echo '<tr><td>'.esc_html($p['name']).'</td><td>'.count($group['items']).'</td><td>'.esc_html($status).'</td><td>';
             if (!$group['at'] && $canEmail) {
                 if (!is_email($p['email']??'')) echo 'Missing email';

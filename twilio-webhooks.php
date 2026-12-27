@@ -164,6 +164,9 @@ function twilio_inbound_webhook($request) {
     if ($phone && in_array($type,['STOP','START','HELP'],true) && !twilio_process_keyword($phone,$type,$p['MessageSid']))
         return new \WP_Error('serviam_twilio_retry','Consent update unavailable.',['status'=>503]);
     update_option('serviam_twilio_last_inbound',time(),false);
+    if ($type==='' && $phone && $phone===($p['From']??'') && preg_match('/^\s*(SCHEDULE|OPEN|YES|SUB|KEEP|CONFIRM)\b/i',$p['Body']??'') && replies_enabled()) {
+        return scheduling_response($p);
+    }
     return new \WP_REST_Response('<Response/>',200);
 }
 
@@ -217,9 +220,9 @@ add_action('rest_api_init',function(){
 });
 add_filter('rest_pre_serve_request',function($served,$result,$request){
     if ($served || $request->get_route()!=='/serviam/v1/twilio/inbound' || $result->get_status()!==200
-        || $result->get_data()!=='<Response/>') return $served;
+        || !is_string($result->get_data()) || !preg_match('~^<Response(?:/>|><Message>[^<]*</Message></Response>)$~D',$result->get_data())) return $served;
     header('Content-Type: application/xml; charset=UTF-8');
-    echo '<?xml version="1.0" encoding="UTF-8"?><Response/>';
+    echo '<?xml version="1.0" encoding="UTF-8"?>'.$result->get_data();
     return true;
 },10,3);
 add_action('parish_reminder_tick',function(){

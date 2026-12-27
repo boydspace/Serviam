@@ -141,6 +141,11 @@ function notice_preferences($state,$preview) {
         if (!empty($p['phone'])) echo '<p>Mobile number · '.esc_html(display_phone($p['phone'])).'</p>';
         if (can_choose_sms($state,$p) && !in_array(reminder_choice($p),['sms','both'],true)) echo sms_disclosure($state,$preview?'example':'new');
         if ($newConsent) echo sms_disclosure($state,$preview?'example':'new',true);
+        if (replies_enabled()) {
+            echo '<h4>Scheduling by text</h4>';
+            if (reply_person($state,$p['phone']??'')!==$id) echo '<p>Use the portal for scheduling. Text commands need a unique mobile number matching a personal sign-in.</p>';
+            else echo '<p>Choose texts for reminders or changes to manage assignments, openings to volunteer, or substitute requests to cover. Only your own profile is available by text.</p>'.reply_instructions();
+        }
         if (!$preview) finish('Save notification preferences',true);
         echo '</section>';
     }
@@ -370,7 +375,7 @@ function delivery_screen($state) {
     echo '<form method="get" class="line">';
     parse_str((string)wp_parse_url($base,PHP_URL_QUERY),$params);
     foreach ($params as $key=>$value) hidden($key,$value);
-    foreach (['channel'=>['Email','Text'],'status'=>['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failures','Failed','Undelivered','Canceled','Paused']] as $key=>$options) {
+    foreach (['channel'=>['Email','Text','Inbound'],'status'=>['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failures','Failed','Undelivered','Canceled','Paused','Received']] as $key=>$options) {
         $value=sanitize_text_field(wp_unslash($_GET[$key]??''));
         echo '<label>'.ucfirst($key);
         dropdown($key,[''=>'All']+array_combine($options,$options),$value);
@@ -385,7 +390,7 @@ function delivery_screen($state) {
         $filters['recipient']=$term;
         $sql.=$wpdb->prepare(' AND recipient LIKE %s','%'.$wpdb->esc_like($term).'%');
     }
-    input('Recipient','recipient',$term);
+    input('Recipient or sender','recipient',$term);
     foreach (['log_start'=>'From','log_end'=>'Through'] as $key=>$label) {
         $date=sanitize_text_field(wp_unslash($_GET[$key]??''));
         $day=\DateTimeImmutable::createFromFormat('!Y-m-d',$date,wp_timezone());
@@ -398,7 +403,7 @@ function delivery_screen($state) {
     echo '<button class="button">Filter</button><a href="'.esc_url($base).'">Clear</a></form>';
     $page=max(1,min(100000,absint($_GET['log_page']??1)));
     $rows=$wpdb->get_results("SELECT * FROM $table $sql ORDER BY id DESC LIMIT 26 OFFSET ".(($page-1)*25));
-    $counts=array_fill_keys(['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failed','Undelivered','Canceled','Paused'],0);
+    $counts=array_fill_keys(['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failed','Undelivered','Canceled','Paused','Received'],0);
     foreach ($wpdb->get_results("SELECT status,COUNT(*) AS total FROM $table $sql GROUP BY status") as $group) $counts[$group->status]=(int)$group->total;
     if ($wpdb->last_error || !is_array($rows)) {
         echo '<p role="alert">Could not read the delivery log. Check database permissions.</p></section>';

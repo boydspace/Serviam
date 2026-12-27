@@ -128,7 +128,9 @@ function settings_screen($state) {
         if (stripos($webhook,'https://')!==0) echo '<p role="alert">A public HTTPS URL is required for authenticated Twilio callbacks.</p>';
     }
     echo '<p>Twilio replies to STOP, START and HELP. STOP also withdraws all SMS consent for this number in Serviam. START lifts the local block only; a minister must then give fresh SMS consent. Other messages are not stored. Verify callbacks with a test number after configuring them.</p>';
-    echo '</section><section><h2>Send a test text</h2><p>Uses saved settings. This sends one real text to the number below. Twilio charges may apply.</p>';
+    echo '</section>';
+    reply_settings();
+    echo '<section><h2>Send a test text</h2><p>Uses saved settings. This sends one real text to the number below. Twilio charges may apply.</p>';
     form('test_twilio','Send one test text to this number now?');
     input('Your mobile number','test_phone','','tel',true);
     finish('Send test text',true);

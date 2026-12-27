@@ -9,6 +9,10 @@ function minister_guides($family=false) {
     $add=function($group,$title,$page,$keywords,...$steps)use(&$items){
         $items[$group][]=compact('title','page','keywords','steps');
     };
+    if (replies_enabled()) $add('Scheduling by text','How do I respond by text?','account','SMS substitute confirm signup volunteer open',
+        'Use the personal mobile number on your account. In Notification preferences, choose Text or Email and text for reminders or changes, volunteer openings or substitute requests. Use the portal for shared numbers and other family members.',
+        'Text SCHEDULE to your parish texting number for your next assignments. Reply CONFIRM followed by the number shown to acknowledge one assignment, or SUB and the number to ask for a substitute. You remain responsible until someone accepts. Use KEEP with the new number to withdraw the request.',
+        'Text OPEN for positions you can cover. Reply YES with the number beside the position you want. Wait for confirmation before assuming you are scheduled. Codes expire after 24 hours. Request a new list if needed.');
     $add('Signing in','How do I sign in for the first time?','login','welcome invitation temporary password login',
         'Open the parish minister portal. Under Sign in with a password, enter the email address that received your welcome message and the temporary password.',
         'Select Sign in. Choose a personal password when prompted and select Save password. A temporary password lasts 48 hours. Use the newest invitation.',

@@ -242,7 +242,7 @@ function remind() {
     try { persist($state,$raw); } catch (\InvalidArgumentException $ex) { return; }
     foreach ($queue as [$address,$mobile,$values,$key,$i,$id,$lead,$both]) {
         $role=$state['events'][$key]['slots'][$i]['role'];
-        $textSent=$mobile && deliver_message($state,"reminder_sms_$lead",$mobile,$values,people:[$id],role:$role);
+        $textSent=$mobile && deliver_message($state,"reminder_sms_$lead",$mobile,$values+['_reply_slot'=>[$key,$i]],people:[$id],role:$role);
         $emailSent=$address && ($both || !$textSent) && deliver_message($state,"reminder_email_$lead",$address,$values,people:[$id],role:$role);
         if (!$textSent && !$emailSent) {
             [$latest,$old]=read_state();

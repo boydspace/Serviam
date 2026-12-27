@@ -86,6 +86,7 @@ function volunteer_digest($state,$draft,$role,$from,$to,$open,$subs,$due=null,$d
             $item['body']=(($state['parish_name']??'')?:'Serviam').':';
             if (isset($item['actions']['signup'])) $item['body'].=' Volunteer openings: '.add_query_arg('sv_page','openings',volunteer_url());
             if (isset($item['actions']['cover'])) $item['body'].=' Substitute requests: '.substitutes_url();
+            if (replies_enabled() && reply_person($state,$email)) $item['body'].=' Text OPEN for choices.';
             $item['body'].=' Reply STOP to opt out.';
             continue;
         }

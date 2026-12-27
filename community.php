@@ -322,6 +322,42 @@ function withdraw_substitute(&$state,$key,$i,$id) {
     $entry['request']=false;
 }
 
+function change_position(&$state,$op,$id,$key,$i,$busy) {
+    $event=$state['events'][$key];
+    $slot=$event['slots'][$i];
+    require_valid($event['live'] && upcoming($event) && !empty($state['people'][$id]['active']));
+    if ($op==='signup') {
+        require_valid(signup_open($state,$event,$slot) && can_cover($state,$id,$key,$i,$busy),'This position is no longer available to you. Refresh your schedule.');
+        place($state,$key,$i,$id);
+    } elseif ($op==='request') {
+        request_substitute($state,$key,$i,$id);
+    } elseif ($op==='withdraw') {
+        withdraw_substitute($state,$key,$i,$id);
+    } elseif ($op==='cover') {
+        require_valid($slot['who'] && $slot['who']!==$id && coverage_open($event,$slot) && can_cover($state,$id,$key,$i,$busy),'This substitute request is no longer available to you.');
+        place($state,$key,$i,$id);
+    } else require_valid(false);
+}
+
+function position_notifications($before,$state,$op,$key,$i) {
+    administrator_activity($before,$state,$op);
+    leader_activity($before,$state,$op);
+    if ($op==='request') notify_sub_request($state,$before,$key,$i);
+    foreach ($state['events'] as $key=>$e) {
+        if (!$e['live'] || $e===$before['events'][$key]) continue;
+        foreach ($e['slots'] as $i=>$slot) {
+            notify_sub_closed($state,$before['events'][$key]['slots'][$i],$key,$i);
+            $old = $before['events'][$key]['slots'][$i]['who'];
+            if ($old===$slot['who']) continue;
+            foreach ([$old,$slot['who']] as $who) {
+                if (!$who) continue;
+                foreach (notice_targets($state,$state['people'][$who],'changes') as $email) deliver_notice($state,$who===$old?'released':'assigned',$email,
+                    message_values($state,$state['people'][$who],$e,$slot['role']),people:[$who],role:$slot['role']);
+            }
+        }
+    }
+}
+
 function self_update(&$state) {
     $op = field('op');
     $id = absint(field($op==='staff'?'staff_id':'person'));
@@ -360,17 +396,9 @@ function self_update(&$state) {
         return;
     }
     require_valid($event['live']);
-    if ($op==='signup') {
-        require_valid(signup_open($state,$event,$slot) && can_cover($state,$id,$key,$i,$busy),'This position is no longer available to you. Refresh your schedule.');
-        place($state,$key,$i,$id);
-    } elseif ($op==='request') {
-        request_substitute($state,$key,$i,$id);
-    } elseif ($op==='withdraw') {
-        withdraw_substitute($state,$key,$i,$id);
-    } elseif ($op==='cover') {
-        require_valid($slot['who'] && $slot['who']!==$id && coverage_open($event,$slot) && can_cover($state,$id,$key,$i,$busy),'This substitute request is no longer available to you.');
-        place($state,$key,$i,$id);
-    } elseif ($op==='exchange') {
+    if ($op!=='exchange') {
+        change_position($state,$op,$id,$key,$i,$busy);
+    } else {
         $other = field('other');
         $j = absint(field('other_slot'));
         require_valid($slot['who']===$id && exchange_ok($state,$busy,$key,$i,$other,$j));
@@ -381,7 +409,7 @@ function self_update(&$state) {
         }
         place($state,$key,$i,$target['who']);
         place($state,$other,$j,$id);
-    } else require_valid(false);
+    }
 }
 foreach (['admin_post_parish_self','admin_post_nopriv_parish_self'] as $hook) add_action($hook,function(){
 
@@ -447,22 +475,7 @@ foreach (['admin_post_parish_self','admin_post_nopriv_parish_self'] as $hook) ad
             save_with_rotation_notices($state,$raw,[field('event')]);
         } else persist($state,$raw);
         if (field('op')==='staff') audit_change($before,$state,'staff');
-        administrator_activity($before,$state,field('op'));
-        leader_activity($before,$state,field('op'));
-        if (field('op')==='request') notify_sub_request($state,$before,field('event'),absint(field('slot')));
-        foreach ($state['events'] as $key=>$e) {
-            if (!$e['live'] || $e===$before['events'][$key]) continue;
-            foreach ($e['slots'] as $i=>$slot) {
-                notify_sub_closed($state,$before['events'][$key]['slots'][$i],$key,$i);
-                $old = $before['events'][$key]['slots'][$i]['who'];
-                if ($old===$slot['who']) continue;
-                foreach ([$old,$slot['who']] as $who) {
-                    if (!$who) continue;
-                    foreach (notice_targets($state,$state['people'][$who],'changes') as $email) deliver_notice($state,$who===$old?'released':'assigned',$email,
-                        message_values($state,$state['people'][$who],$e,$slot['role']),people:[$who],role:$slot['role']);
-                }
-            }
-        }
+        position_notifications($before,$state,field('op'),field('event',false),absint(field('slot',false)));
         if ($direct) {
             $name=$state['people'][absint(field('person'))]['name'];
             wp_send_json_success(match(field('op')) {

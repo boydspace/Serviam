@@ -114,6 +114,7 @@ function contact_ministry($state,$key,$i,$template,$draft=null,$retry=null,&$fai
         if (in_array($template,['rotation_invite','rotation_followup'],true)) {
             $values['portal']=add_query_arg('opening',position_token($id,$key,$event,$slot['role'],'signup'),volunteer_url());
         }
+        if (str_starts_with($address,'+')) $values['_reply_slot']=[$key,$i];
         if (deliver_notice($state,$template,$address,$values,$draft,people:$profiles[$address]??[$id],busy:$busy,role:$slot['role'])) {
             $sent++;
             if ($template==='sub_request') $accepted[hash('sha256',$address)]=$id;

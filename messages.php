@@ -213,6 +213,8 @@ function deliver_notice($state,$id,$to,$values=[],$draft=null,$people=[],$busy=n
 }
 
 function deliver_message($state,$id,$to,$values=[],$draft=null,&$error=null,$people=[],$busy=null,$role=0,$scope=0) {
+    $replySlot=$values['_reply_slot']??null;
+    unset($values['_reply_slot']);
     $template=$draft?normalize_template($draft):message_template($state,$id);
     if ($people) $values=recipient_values($state,$people,$template['subject']."\n".$template['body'],$scope)+$values;
     $positions=str_contains($template['body'],POSITIONS_TOKEN)?position_list_html($state,$people,$busy,$scope):null;
@@ -224,6 +226,7 @@ function deliver_message($state,$id,$to,$values=[],$draft=null,&$error=null,$peo
         $body=renewal_email_html($body,$values['renewal_link'],'Resubmit corrected certificate');
         $html=true;
     }
+    if ($subject===null && $replySlot) $body.=reply_hint($state,$to,...$replySlot);
     $sent=$subject===null?send_text($to,$body,$error,$kind):send_email($kind,$to,$subject,$body,$html?['Content-Type: text/html; charset=UTF-8']:[],$retry);
     if (!$sent && communications_paused()) $error='Serviam email and texts are paused.';
     if ($sent) administrator_copy($id,$to,$subject,$body,$html);

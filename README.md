@@ -71,7 +71,7 @@ Saving a notice never sends email. For a live notice, review the saved message, 
 
 ## Twilio webhooks
 
-In **Settings → Twilio**, copy the generated incoming message webhook and delivery status callback URLs. Configure your dedicated Messaging Service to send HTTP POST callbacks, and enable Advanced Opt-Out so Twilio sends recognized STOP, START and HELP events. Use the exact HTTPS URLs without redirects. The incoming endpoint returns empty TwiML because Twilio handles the keyword replies. STOP blocks sends locally and withdraws reminder and category-specific text consent for every minister sharing the number. START removes the block but requires fresh consent before ministry notifications resume. HELP and unrelated replies do not change consent; unrelated message content is not stored. The separate opt-out safeguard survives schedule backup restoration; numbers with prior STOP/START history require fresh consent after restoring an older roster. Settings show the last authenticated inbound and status callbacks. The delivery log tracks Twilio message SIDs and provider status updates; a late callback cannot regress a terminal status. Verify a test text and STOP/START with a consenting test number before enabling bulk messages.
+In **Settings → Twilio**, copy the generated incoming message webhook and delivery status callback URLs. Configure your dedicated Messaging Service to send HTTP POST callbacks, and enable Advanced Opt-Out so Twilio sends recognized STOP, START and HELP events. Use the exact HTTPS URLs without redirects. For these keywords the incoming endpoint returns empty TwiML because Twilio handles the keyword replies. STOP blocks sends locally and withdraws reminder and category-specific text consent for every minister sharing the number. START removes the block but requires fresh consent before ministry notifications resume. HELP and unrelated replies do not change consent; unrelated message content is not stored. The separate opt-out safeguard survives schedule backup restoration; numbers with prior STOP/START history require fresh consent after restoring an older roster. Settings show the last authenticated inbound and status callbacks. The delivery log tracks Twilio message SIDs and provider status updates; a late callback cannot regress a terminal status. Verify a test text and STOP/START with a consenting test number before enabling bulk messages.
 
 ## Minister notification preferences
 
@@ -421,6 +421,16 @@ The roster is stored in a non-autoloaded WordPress database option named parish_
 ### Choosing relatives for the same Mass
 
 Open Families → Manage members → Schedule family members together. Everyone includes future members automatically. Choose members lets you select two or more people. For example, select both parents and leave the children unchecked. Assign the children their own service preferences in Ministers. Unchecked members may still serve at the same Mass. A family has one group. Auto-fill applies this preference to open draft positions.
+
+### Two-way scheduling by text
+
+In **Settings → Twilio**, configure a dedicated SMS number or Messaging Service. Check that the approved messaging program covers the scheduling messages. Set Twilio's incoming message webhook to HTTP POST using the exact public HTTPS address shown under **Two-way text messaging**. Keep the default Twilio Auth Token signature and exclude this endpoint from caching and login challenges. A reverse proxy must report HTTPS to WordPress. Do not overwrite an Adoration Scheduler webhook. Enable scheduling by text and save. The switch is site-specific and starts off.
+
+Each active minister needs a unique profile phone matching an active personal account's sign-in mobile. Family delegation does not extend to texts. In Account → Notification preferences, choose Text or Email and text for the relevant categories. Reminders or changes allow assignment management. Volunteer openings and substitute requests each control which opportunities are listed.
+
+Text **SCHEDULE** for assignments or **OPEN** for eligible positions. Lists show three at a time. Follow the paging instruction for more. Use **CONFIRM** for one assignment, **SUB** to seek coverage, **KEEP** to withdraw a pending request, or **YES** to accept an opening or substitute request. Include the six-digit position code, never a sign-in code. Position codes are scoped to one mobile number and expire after 24 hours. Check the portal if a reply fails or does not arrive.
+
+Safe Mode and the communication pause suspend scheduling replies. Twilio manages carrier opt-out and help keywords. Messages → Delivery log → Inbound shows the sender and command category without recording incoming text content. Received indicates receipt, not assignment success. Duplicate message identifiers are suppressed for 90 days. Test with consenting accounts before rollout.
 
 ### Sign-in codes and Twilio
 

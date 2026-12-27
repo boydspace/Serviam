@@ -80,6 +80,7 @@ add_shortcode('serviam_sms_info',static function() {
         .'<li>Confirm your mobile number. Under <strong>Notification preferences</strong>, find your name.</li>'
         .'<li>Choose Text or Email and text for each category you want. Check the optional consent box for assignment reminders and the separate box for other selected notifications as applicable.</li>'
         .'<li>Choose <strong>Save notification preferences</strong>. To stop texts, select Email or Off and save.</li></ol>'
+        .(replies_enabled()?'<h3>Optional scheduling by text</h3>'.reply_instructions():'')
         .'<fieldset disabled style="min-width:0;padding:1em;border:1px solid #b7bfda"><legend>Enrollment example only</legend>'
         .'<label>Assignment reminders <select disabled><option>Email</option><option>Off</option><option>Text</option><option>Email and text</option></select></label>'
         .sms_disclosure($state,'example').sms_disclosure($state,'example',true).'</fieldset></section>';
