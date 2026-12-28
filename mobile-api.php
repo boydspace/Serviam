@@ -142,7 +142,11 @@ function mobile_dispatch($request,$path) {
         if ($path==='me') {
             $list=[];
             foreach ($profiles as $pid=>$name) $list[]=['id'=>$pid,'name'=>$name];
-            return ['profiles'=>$list,'timezone'=>wp_timezone_string()];
+            $announcements=[];
+            foreach (bulletin_list($state,true) as $item) {
+                $announcements[]=array_intersect_key($item,array_flip(['title','body','pinned','start']));
+            }
+            return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements];
         }
         require_once __DIR__.'/mobile-schedule.php';
         if ($path==='schedule') return mobile_schedule($request,$state,$profiles);

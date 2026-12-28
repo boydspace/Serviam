@@ -18,7 +18,7 @@ Use JSON with Content-Type application/json for POST. Send private calls with `A
 | --- | --- |
 | GET parish | Public name, site, API base, logo URL, time zone, protocol version and features |
 | POST login | Public. Send login (username, email or mobile), password, device (label), platform (ios or android). Returns token, device UUID and expires (Unix seconds). |
-| GET me | Active profiles with id and name, including permitted family members |
+| GET me | Active profiles with id and name, including permitted family members. Since 1.154.1, announcements contains live parish notices in portal order (title, body, pinned, start). |
 | GET schedule | Query month=YYYY-MM, profile (numeric ID from me), view=mine, family, parish or openings. Defaults to current parish month, first active profile and mine. |
 | POST position | Send profile (integer), event (string), slot (integer), stamp and action using the selected schedule row. |
 | GET devices | Device labels, IDs, platforms, creation and expiry times, current and registered flags |
