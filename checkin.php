@@ -8,10 +8,6 @@ function kiosk_url($key='', $demo=false) {
     return add_query_arg($args,home_url('/checkin/'));
 }
 
-function kiosk_path($uri) {
-    return untrailingslashit((string)wp_parse_url($uri,PHP_URL_PATH))===untrailingslashit(wp_parse_url(home_url('/checkin/'),PHP_URL_PATH));
-}
-
 function checkin_events($state) {
     $today=current_time('Y-m-d');
     return array_filter($state['events'],fn($event)=>$event['live'] && $event['date']===$today);

@@ -2,8 +2,8 @@
 namespace ParishRoster;
 defined('ABSPATH') || exit;
 
-function manager_page() {
-    return ($_GET['sv_page']??'')==='manage' && (bool)management_tabs();
+function manager_page($state=null) {
+    return ($_GET['sv_page']??'')==='manage' && (bool)management_tabs($state);
 }
 
 function manager_url($tab=null) {

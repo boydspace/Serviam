@@ -165,11 +165,12 @@ function send_certification_reminders() {
     $lock='sv_certs_'.md5(DB_NAME.$wpdb->prefix);
     if (!$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,0)',$lock))) return;
     try {
-        [$state]=read_state();
         $today=current_time('Y-m-d');
         $history=get_option(CERT_SENT,[]);
         $sent=array_filter($history,fn($until)=>$until>=$today);
         if ($sent!==$history) update_option(CERT_SENT,$sent,false);
+        if (!tick_may_run('certifications')) return;
+        [$state]=read_state();
         if (empty($state['cert_reminders']['enabled'])) return;
         foreach (certification_notices($state,$today) as $hash=>[$address,$template,$values,$until,$personId,$roles]) {
             if (isset($sent[$hash])) continue;

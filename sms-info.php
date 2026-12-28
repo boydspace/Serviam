@@ -66,6 +66,7 @@ function sms_enrollment_confirmation($before,$state,$id) {
 }
 
 add_shortcode('serviam_sms_info',static function() {
+    load_serviam();
     [$state]=read_state();
     $enabled=!empty($state['sms_notifications']) && sms_enabled() || !empty($state['reminders']) && !empty($state['sms_reminders']) && sms_enabled();
     $url=add_query_arg('sv_page','login',volunteer_url());

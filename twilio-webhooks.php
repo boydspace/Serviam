@@ -212,10 +212,10 @@ function twilio_status_webhook($request) {
 }
 add_action('rest_api_init',function(){
     register_rest_route('serviam/v1','/twilio/inbound',['methods'=>'POST',
-        'permission_callback'=>fn($request)=>twilio_webhook_authorize($request,'inbound'),
+        'permission_callback'=>function($request){ load_serviam(); return twilio_webhook_authorize($request,'inbound'); },
         'callback'=>__NAMESPACE__.'\\twilio_inbound_webhook']);
     register_rest_route('serviam/v1','/twilio/status',['methods'=>'POST',
-        'permission_callback'=>fn($request)=>twilio_webhook_authorize($request,'status'),
+        'permission_callback'=>function($request){ load_serviam(); return twilio_webhook_authorize($request,'status'); },
         'callback'=>__NAMESPACE__.'\\twilio_status_webhook']);
 });
 add_filter('rest_pre_serve_request',function($served,$result,$request){

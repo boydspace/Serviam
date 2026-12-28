@@ -23,7 +23,16 @@ function has_theme_uikit($registry) {
     return false;
 }
 
+function portal_markup($content) {
+    if (!str_contains($content,'[serviam_') && !str_contains($content,'[my_ministry_schedule')) return false;
+    foreach (PORTAL_PARTS as $tag=>$_) {
+        if (str_contains($content,'['.$tag) && has_shortcode($content,$tag)) return true;
+    }
+    return false;
+}
+
 function portal_assets() {
+    load_serviam();
     if (!defined('DONOTCACHEPAGE')) define('DONOTCACHEPAGE',true);
     if (!headers_sent()) nocache_headers();
     // YOOtheme includes UIkit outside the WordPress queues, including for child themes.
@@ -31,16 +40,22 @@ function portal_assets() {
         if (!has_theme_uikit(wp_styles())) wp_enqueue_style('serviam-uikit',plugins_url('uikit.min.css',__FILE__),[],'3.25.33');
         if (!has_theme_uikit(wp_scripts())) wp_enqueue_script('serviam-uikit',plugins_url('uikit.min.js',__FILE__),[],'3.25.33',true);
     }
-    availability_assets();
+
     wp_enqueue_style('serviam-portal',plugins_url('portal.css',__FILE__),[],'1.120.0');
-    backup_dashboard_assets();
+
     wp_enqueue_script('serviam-navigation',plugins_url('portal-navigation.js',__FILE__),[],filemtime(__DIR__.'/portal-navigation.js'),true);
-    if (current_user_can('manage_options') && !manager_page()) wp_enqueue_media();
+    wp_enqueue_script('serviam-phone',plugins_url('phone.js',__FILE__),[],'1.35.0',true);
+    if (empty($_COOKIE[session_cookie()]) && !current_user_can('manage_options')) return;
+    availability_assets();
+    $manage=manager_page();
+    if (current_user_can('manage_options') && !$manage) {
+        wp_enqueue_media();
+        backup_dashboard_assets();
+    }
     wp_enqueue_script('serviam-feed',plugins_url('calendar-feed.js',__FILE__),[],'1.49.0',true);
     wp_enqueue_script('serviam-family-switch',plugins_url('family-switch.js',__FILE__),[],'1.66.0',true);
     wp_enqueue_script('serviam-leader-members',plugins_url('leader-members.js',__FILE__),[],'1.66.0',true);
-    wp_enqueue_script('serviam-phone',plugins_url('phone.js',__FILE__),[],'1.35.0',true);
-    if (manager_page()) management_assets();
+    if ($manage) management_assets();
 }
 add_action('wp_enqueue_scripts',function(){
     if (!empty($GLOBALS['serviam_needs_portal'])) {
@@ -49,10 +64,7 @@ add_action('wp_enqueue_scripts',function(){
     }
     $post=get_post();
     if (!$post) return;
-    foreach (PORTAL_PARTS as $tag=>$_) if (has_shortcode($post->post_content,$tag)) {
-        portal_assets();
-        break;
-    }
+    if (portal_markup($post->post_content)) portal_assets();
 },PHP_INT_MAX);
 
 function account_preview($state) {
@@ -118,6 +130,7 @@ function administrator_preview($state) {
 }
 
 foreach (PORTAL_PARTS as $tag=>$part) add_shortcode($tag,function()use($part){
+    load_serviam();
     // The built-in portal renders its content before wp_head runs the theme's enqueue hooks.
     if (did_action('wp_enqueue_scripts') || PHP_SAPI==='cli') portal_assets();
     else $GLOBALS['serviam_needs_portal']=true;

@@ -90,6 +90,7 @@ function ac_values($c,$p) {
 }
 
 function ac_dispatch($only='') {
+    if (!$only && !tick_may_run('availability')) return;
     global $wpdb;
     if (transmission_paused()) return;
     $lock='sv_avail_'.md5(DB_NAME.$wpdb->prefix);

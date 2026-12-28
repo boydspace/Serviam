@@ -14,7 +14,7 @@ function portal_content($part) {
     if ($part==='help') return '<h2>Minister Help Center</h2>'.minister_help([],true);
     $all=$part==='all';
     [$state,$raw]=read_state();
-    $accountId=password_session($state);
+    $accountId=empty($_COOKIE[session_cookie()])?0:password_session($state);
     if ($accountId && isset($state['accounts'][$accountId]['temporary_until'])
         && !empty(get_transient(session_key())['reset_only']) && !current_user_can('manage_options')) {
         if (!empty($GLOBALS['serviam_login_rendered']) && !$all) return '';
@@ -23,23 +23,18 @@ function portal_content($part) {
             '<p>Your account still has a temporary password. Choose a new password to continue to your schedule.</p>'.
             password_panel(true).login_panel(true).'</section>';
     }
-    if ($all && manager_page()) return portal_manager($state,$raw);
+    if ($all && manager_page($state)) return portal_manager($state,$raw);
     $signed=portal_account($state);
     $personal=linked_profile($state);
     $admin=current_user_can('manage_options') && (!$signed || isset($_GET['serviam_view']));
     if (!$signed && !$admin) {
         if (!empty($GLOBALS['serviam_login_rendered']) && !$all) return '';
         $GLOBALS['serviam_login_rendered']=true;
-        $panel=password_session($state)?password_panel(true).login_panel(true):login_panel();
+        $panel=$accountId?password_panel(true).login_panel(true):login_panel();
         $adminLink=$all || $part==='login'?manager_login_link():'';
         return portal_heading($state).'<section class="uk-card uk-card-default uk-card-body serviam-access">'.$panel.minister_signin_help().'</section>'.$adminLink.(($all || $part==='login')?registration_form($state,true):'');
     }
     $GLOBALS['parish_revision']=hash('sha256',$raw);
-    [$busy]=workload($state);
-    if ($part==='all' || in_array($part,['parish','openings','substitutes'],true)) {
-        uasort($state['events'],fn($a,$b)=>[$a['date'],$a['start']]<=>[$b['date'],$b['start']]);
-    }
-    $requests=opportunities($state);
     ob_start();
     if ($all || $part==='login') echo portal_heading($state);
     if ($admin) {
@@ -50,6 +45,13 @@ function portal_content($part) {
         echo '<div class="sv-admin"><span>My profile · '.esc_html($state['people'][$personal]['name']).'</span><a href="'.esc_url(add_query_arg('serviam_view',$personal,volunteer_url())).'">Preview another minister</a></div>';
     }
     if ($all) $part=portal_navigation($state);
+    if (in_array($part,['home','parish','roster','leader','openings','substitutes'],true)) {
+        [$busy]=workload($state);
+    }
+    if (in_array($part,['home','assignments','parish','roster','leader','openings','substitutes'],true)) {
+        uasort($state['events'],fn($a,$b)=>[$a['date'],$a['start']]<=>[$b['date'],$b['start']]);
+    }
+    if ($part==='substitutes') $requests=opportunities($state);
     if ($part==='announcements') {
         if (!$all) echo '<h2>Parish announcements</h2>';
         portal_bulletins($state);
@@ -209,9 +211,6 @@ function portal_content($part) {
     return ob_get_clean();
 }
 
-add_action('init',function(){
-    if (!wp_next_scheduled('parish_reminder_tick')) wp_schedule_event(time()+300,'hourly','parish_reminder_tick');
-});
 add_action('parish_reminder_tick',__NAMESPACE__.'\\remind');
 function remind() {
     if (communications_paused()) return;
@@ -219,9 +218,10 @@ function remind() {
     if (empty($state['reminders'])) return;
     $queue=[];
     $now=current_datetime();
+    $cutoff=$now->format('Y-m-d H:i');
     $schedule=reminder_schedule($state);
     foreach ($state['events'] as $key=>$e) {
-        if (!$e['live'] || !upcoming($e)) continue;
+        if (!$e['live'] || $e['date'].' '.$e['start'] <= $cutoff) continue;
         $lead=due_reminder($schedule,$e,$now);
         if ($lead===null) continue;
         foreach ($e['slots'] as $i=>$slot) {
@@ -239,6 +239,7 @@ function remind() {
             $state['events'][$key]['slots'][$i]['reminded']=$history;
         }
     }
+    if (!$queue) return;
     try { persist($state,$raw); } catch (\InvalidArgumentException $ex) { return; }
     foreach ($queue as [$address,$mobile,$values,$key,$i,$id,$lead,$both]) {
         $role=$state['events'][$key]['slots'][$i]['role'];

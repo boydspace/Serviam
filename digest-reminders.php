@@ -93,6 +93,7 @@ function update_digest_frequency(&$state,$batch,$days) {
 }
 
 function run_digest_reminders() {
+    if (!tick_may_run('digest')) return;
     if (transmission_paused()) return;
     [$state,$raw]=read_state();
     if (empty($state['digest_reminders'])) return;

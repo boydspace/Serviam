@@ -288,8 +288,9 @@ function coverage_followups() {
     $hours=coverage_delay($state);
     $jobs=[];
     $now=time();
+    $cutoff=current_time('Y-m-d H:i');
     foreach ($state['events'] as $key=>$e) {
-        if (!$e['live'] || !upcoming($e)) continue;
+        if (!$e['live'] || $e['date'].' '.$e['start'] <= $cutoff) continue;
         $start=(new \DateTimeImmutable($e['date'].' '.$e['start'],wp_timezone()))->getTimestamp();
         foreach ($e['slots'] as $i=>$slot) {
             if (!coverage_open($e,$slot)) continue;

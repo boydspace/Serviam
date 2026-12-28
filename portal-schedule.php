@@ -39,7 +39,7 @@ function portal_menu_pages($state) {
 
 function portal_navigation($state) {
     $pages=portal_menu_pages($state);
-    $page=manager_page()?'manage':(!empty($_GET['opening'])?'openings':($_GET['sv_page']??''));
+    $page=manager_page($state)?'manage':(!empty($_GET['opening'])?'openings':($_GET['sv_page']??''));
     if ($page==='' && (isset($_GET['sv_view']) || isset($_GET['sv_month']) || isset($_GET['sv_person']) || isset($_GET['sv_feed']))) $page='assignments';
     if (!is_string($page) || !isset($pages[$page])) $page=array_key_first($pages);
     echo '<nav class="sv-tabs" aria-label="Minister portal">';

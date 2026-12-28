@@ -318,9 +318,6 @@ function personal_session($state) {
     return [];
 }
 
-function session_cookie() {
-    return 'serviam_'.get_current_blog_id();
-}
 function session_key() {
     $cookie=$_COOKIE[session_cookie()]??'';
     return 'serviam_session_'.hash('sha256',is_string($cookie)?$cookie:'');
@@ -346,9 +343,6 @@ function portal_account($state) {
     $GLOBALS['serviam_account']['children']=parent_children($state,$a);
     return true;
 }
-add_action('template_redirect',function(){
-    if (!empty($_COOKIE[session_cookie()]) && !headers_sent()) nocache_headers();
-});
 function start_portal_session($id,$a,$resetOnly=false) {
     $secret=bin2hex(random_bytes(32));
     $_COOKIE[session_cookie()]=$secret;
@@ -391,12 +385,13 @@ function login_panel($logout=false) {
         echo '<button>Sign out of Serviam</button>';
     } else {
         echo '<h2>Minister sign in</h2>';
-        if (communications_paused()) echo '<p role="status">Email and text codes are temporarily paused. Use your password or contact the parish office.</p>';
+        $paused=communications_paused();
+        if ($paused) echo '<p role="status">Email and text codes are temporarily paused. Use your password or contact the parish office.</p>';
         if (isset($_GET['signin_failed'])) echo '<p role="alert">Sign-in failed. Check your details or try again later.</p>';
-        if (!communications_paused()) code_panel();
+        if (!$paused) code_panel();
         input('Email, phone or username','login','','text',true);
         echo '<label>Password <input type="password" name="portal_password" autocomplete="current-password" required></label><button>Sign in</button></form>';
-        if (communications_paused()) return ob_get_clean();
+        if ($paused) return ob_get_clean();
         echo '<details'.(isset($_GET['reset_password'])?' open':'').'><summary>Forgot your password?</summary><form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
         hidden('action','serviam_auth');
         portal_auth_fields();
