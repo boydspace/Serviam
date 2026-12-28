@@ -74,10 +74,11 @@ function settings_screen($state) {
         return;
     }
     $links=['Registration'=>'#registration','Service defaults'=>'#preferences','Reminders'=>'#reminders'];
-    if (current_user_can('manage_options')) $links+=['Branding'=>'#branding','Twilio'=>'#twilio'];
+    if (current_user_can('manage_options')) $links+=['Mobile'=>'#mobile','Branding'=>'#branding','Twilio'=>'#twilio'];
     page_shortcuts('On this page',$links+['Tablet & setup'=>'#setup']);
     communication_control();
     registration_settings($state);
+    mobile_settings();
     echo '<section id="preferences"><h2>Service defaults</h2>';
     form('service_defaults');
     echo '<label>Preferred services in the Ministers list';

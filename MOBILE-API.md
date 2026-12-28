@@ -1,0 +1,41 @@
+# Serviam Mobile API v1
+
+Serviam 1.154.0 adds the WordPress side of an independent mobile client. No app publisher, store ID, or central parish directory is required.
+
+## Connect a parish
+
+A WordPress administrator opens Serviam → Settings → General settings → Mobile and enables access on an HTTPS site. The default is off. Safe Mode blocks all endpoints. Changing the site URL requires enabling access again.
+
+Scan the QR code or copy the connection URL. It points to the public parish endpoint, usually `https://example.org/wp-json/serviam/mobile/v1/parish`. For manual entry use the WordPress REST root advertised by the site's api.w.org link. Support both pretty permalinks and `?rest_route=/serviam/mobile/v1/parish`. Preserve that query parameter when building subsequent URLs.
+
+Verify the HTTPS address and show the parish name and domain before requesting credentials. Keep each parish's credentials separate. Never forward credentials to another origin on redirects. The QR code identifies the site only.
+
+## Request contract
+
+Use JSON with Content-Type application/json for POST. Send private calls with `Authorization: Bearer <token>`. Store tokens in iOS Keychain or Android Keystore-backed storage. Exclude these endpoints from page caches. The host must pass the Authorization header through to WordPress.
+
+| Route relative to serviam/mobile/v1/ | Input and behavior |
+| --- | --- |
+| GET parish | Public name, site, API base, logo URL, time zone, protocol version and features |
+| POST login | Public. Send login (username, email or mobile), password, device (label), platform (ios or android). Returns token, device UUID and expires (Unix seconds). |
+| GET me | Active profiles with id and name, including permitted family members |
+| GET schedule | Query month=YYYY-MM, profile (numeric ID from me), view=mine, family, parish or openings. Defaults to current parish month, first active profile and mine. |
+| POST position | Send profile (integer), event (string), slot (integer), stamp and action using the selected schedule row. |
+| GET devices | Device labels, IDs, platforms, creation and expiry times, current and registered flags |
+| POST revoke | Send device UUID as device to remove that login. |
+| POST logout | Send {} to remove this login. |
+| POST push | Send token as an Expo push token after permission, or an empty string to unregister. This stores a registration only. Delivery is disabled. |
+
+Schedule times are local wall times in the parish timezone. Only published positions appear. The openings view filters on qualifications, availability and current requests. Family rows use the assigned family member as the actor. Use the row's actions array to offer signup, cover, request, withdraw or confirm. Confirmation covers a single assignment. Requesting a substitute leaves the minister assigned until someone covers it. Refresh after changes or a network timeout before attempting another action.
+
+## Account and support
+
+A mobile login expires after 30 days. The eleventh login retires the oldest active login. Password or account version changes invalidate existing sessions. Administrators can sign out all mobile devices from Settings. A temporary password must be changed in the portal before app sign-in. The portal remains the place to request passcodes and recover passwords. No WordPress administrator capabilities are granted.
+
+WordPress errors contain code, message and data.status. Handle 400 as invalid input, 401 as a failed login or expired session, 403 as missing access or a required password change (serviam_password_change includes data.portal), 409 by reloading the affected resource, and 503 as unavailable. Avoid automatically repeating mutations.
+
+Device metadata and push registrations are local WordPress options outside Serviam's transferable roster backup. Expired entries are ignored and pruned on the next device write for that account. Disabling access invalidates the credentials without erasing those options. No push messages are sent by this version.
+
+## Verification
+
+The isolated WordPress integration suite includes tests/mobile.php. Test with synthetic profiles and mail interception. Check a real HTTPS host and physical devices before rollout. Verify authorization forwarding, cache exclusions, QR scanning, family visibility and revocation. Never use parish credentials in a shared test script.

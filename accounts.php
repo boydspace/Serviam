@@ -351,6 +351,12 @@ function start_portal_session($id,$a,$resetOnly=false) {
     return $secret;
 }
 function portal_signin($state,$login,$password) {
+    $id=verified_account_id($state,$login,$password);
+    if (!$id) return false;
+    $a=$state['accounts'][$id];
+    return start_portal_session($id,$a,isset($a['temporary_until']));
+}
+function verified_account_id($state,$login,$password) {
     $limit='serviam_limit_'.hash('sha256',$_SERVER['REMOTE_ADDR']??'');
     $tries=(int)get_transient($limit);
     if ($tries>=12 || strlen($password)>72 || str_contains($password,"\0")) return false;
@@ -362,7 +368,7 @@ function portal_signin($state,$login,$password) {
         $id=array_key_first($matches);
         $a=$matches[$id];
         if (($a['temporary_until']??PHP_INT_MAX)>time() && password_verify($password,$a['hash'])) {
-            return start_portal_session($id,$a,isset($a['temporary_until']));
+            return $id;
         }
     }
     set_transient($limit,$tries+1,10*MINUTE_IN_SECONDS);

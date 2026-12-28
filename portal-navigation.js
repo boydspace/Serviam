@@ -69,7 +69,7 @@
             const sheet = page.getElementById(handle+'-css');
             if (sheet && !document.getElementById(sheet.id)) document.head.append(sheet.cloneNode(true));
         }
-        for (const handle of ['parish-roster','serviam-availability','serviam-notifications','serviam-ministers','serviam-messages','parish-editor','serviam-branding']) {
+        for (const handle of ['parish-roster','serviam-availability','serviam-notifications','serviam-ministers','serviam-messages','parish-editor','serviam-branding','serviam-mobile-qr']) {
             const source = page.getElementById(handle+'-js');
             if (!source?.src) continue;
             if (assets.has(handle)) { await assets.get(handle); continue; }

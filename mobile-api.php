@@ -1,0 +1,154 @@
+<?php
+namespace ParishRoster;
+defined('ABSPATH') || exit;
+require_once __DIR__.'/mobile-setup.php';
+
+function mobile_routes() {
+    foreach (['parish','login','me','devices','logout','revoke','push','schedule','position'] as $path) {
+        register_rest_route(MOBILE_NS,'/'.$path,[
+            'methods'=>in_array($path,['parish','me','devices','schedule'],true)?'GET':'POST',
+            'permission_callback'=>static function($request) use ($path){
+                return mobile_access($request,$path);
+            },
+            'callback'=>static function($request) use ($path){
+                // Recheck inside the callback. REST permissions can run separately for OPTIONS.
+                return mobile_dispatch($request,$path);
+            },
+        ]);
+    }
+    add_filter('rest_post_dispatch',static function($response,$server,$request){
+        if (str_starts_with($request->get_route(),'/'.MOBILE_NS.'/')) {
+            $response->header('Cache-Control','private, no-store, max-age=0');
+            $response->header('Vary','Authorization',false);
+        }
+        return $response;
+    },10,3);
+}
+
+function mobile_error($code,$status,$message) {
+    return new \WP_Error('serviam_'.$code,$message,['status'=>$status]);
+}
+
+function mobile_access($request,$path) {
+    if (!is_ssl() || !mobile_epoch() || safe_mode()) return mobile_error('offline',503,'Mobile access is unavailable.');
+    if ($path==='parish' || $path==='login') return true;
+    if (!preg_match('/^Bearer ([1-9]\d{0,17})\.([a-f0-9]{64})$/iD',(string)$request->get_header('authorization'),$parts))
+        return mobile_error('session',401,'Sign in again.');
+    return true;
+}
+
+function mobile_profiles($state,$account) {
+    $ids=array_merge($account['people']??[],$account['family_profiles']??[],parent_children($state,$account));
+    $profiles=[];
+    foreach (array_unique($ids) as $id) {
+        if (!empty($state['people'][$id]['active'])) $profiles[(int)$id]=$state['people'][$id]['name'];
+    }
+    return $profiles;
+}
+
+// Device records stay local, outside transferable roster backups. Compare the
+// previous value on writes so simultaneous updates cannot restore revoked access.
+function mobile_devices($id,$binding) {
+    global $wpdb;
+    $raw=$wpdb->get_var($wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name=%s",'serviam_devices_'.$id));
+    $data=json_decode((string)$raw,true);
+    $devices=($data['binding']??null)===$binding?($data['devices']??[]):[];
+    return [array_filter($devices,fn($d)=>$d['expires']>time()),$raw];
+}
+function mobile_save_devices($id,$binding,$devices,$raw) {
+    global $wpdb;
+    $key='serviam_devices_'.$id;
+    $new=wp_json_encode(compact('binding','devices'));
+    require_valid($new!==false);
+    if ($new===$raw) return;
+    if ($raw===null) {
+        require_valid($wpdb->insert($wpdb->options,['option_name'=>$key,'option_value'=>$new,'autoload'=>'no'])===1);
+    } else {
+        require_valid($wpdb->query($wpdb->prepare("UPDATE $wpdb->options SET option_value=%s WHERE option_name=%s AND BINARY option_value=%s",$new,$key,$raw))===1);
+    }
+    wp_cache_delete($key,'options');
+}
+function mobile_dispatch($request,$path) {
+    $access=mobile_access($request,$path);
+    if (is_wp_error($access)) return $access;
+    $epoch=mobile_epoch();
+    if (!$epoch) return mobile_error('offline',503,'Mobile access is unavailable.');
+    $input=$request->get_json_params()??[];
+    $invalid=mobile_error('input',400,'Check the request fields.');
+    if (!is_array($input) || ($request->get_method()==='POST' && !$request->is_json_content_type())) return $invalid;
+    load_serviam();
+    [$state,$raw]=read_state();
+    if ($path==='parish') return [
+        'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
+        'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration']
+    ];
+    if ($path==='login') {
+        foreach (['login','password','device','platform'] as $k) if (!is_string($input[$k]??null) || strlen($input[$k])>254) return $invalid;
+        $name=substr(sanitize_text_field($input['device']),0,64);
+        if (!$name || !in_array($input['platform'],['ios','android'],true)) return $invalid;
+        $id=verified_account_id($state,$input['login'],$input['password']);
+        if (!$id) return mobile_error('login',401,'Check your sign-in details or try again later.');
+    } else {
+        [$number,$secret]=explode('.',substr($request->get_header('authorization'),7));
+        $id=(int)$number;
+    }
+    $a=$state['accounts'][$id]??[];
+    $expired=mobile_error('session',401,'Sign in again.');
+    if (empty($a['active']) || empty($a['version'])) return $expired;
+    if (isset($a['temporary_until'])) {
+        if ($path!=='login') return $expired;
+        return new \WP_Error('serviam_password_change','Choose a permanent password in the portal first.',['status'=>403,'portal'=>volunteer_url()]);
+    }
+    $binding=hash_hmac('sha256',serialize([$epoch,production_mode(),$id,$a['version']]),wp_salt('auth'));
+    [$devices,$previous]=mobile_devices($id,$binding);
+    $profiles=mobile_profiles($state,$a);
+    try {
+        if ($path==='login') {
+            if (!$profiles) return mobile_error('profiles',403,'No active minister profiles.');
+            $secret=bin2hex(random_bytes(32));
+            $device=wp_generate_uuid4();
+            $expires=time()+30*DAY_IN_SECONDS;
+            if (count($devices)>=10) array_shift($devices);
+            $devices[$device]=['name'=>$name,'platform'=>$input['platform'],'created'=>time(),'expires'=>$expires,'hash'=>hash('sha256',$secret)];
+            mobile_save_devices($id,$binding,$devices,$previous);
+            update_option(login_activity_key($id,$a),time(),false);
+            return ['token'=>$id.'.'.$secret,'expires'=>$expires,'device'=>$device];
+        }
+        $current=null;
+        foreach ($devices as $key=>$d) if (hash_equals($d['hash'],hash('sha256',$secret))) $current=$key;
+        if (!$current) return $expired;
+        if ($path==='devices') {
+            $list=[];
+            foreach ($devices as $key=>$d) $list[]=['id'=>$key,'current'=>$key===$current,'registered'=>isset($d['push'])]+array_intersect_key($d,array_flip(['name','platform','created','expires']));
+            return ['devices'=>$list];
+        }
+        if ($path==='logout' || $path==='revoke') {
+            $key=$path==='logout'?$current:($input['device']??null);
+            if (!is_string($key) || !isset($devices[$key])) return $invalid;
+            unset($devices[$key]);
+            mobile_save_devices($id,$binding,$devices,$previous);
+            return ['revoked'=>true];
+        }
+        if (!$profiles) return $expired;
+        if ($path==='push') {
+            $token=$input['token']??null;
+            if (!is_string($token) || ($token!=='' && !preg_match('/^Expo(nent)?PushToken\[[a-zA-Z0-9_-]{10,180}\]$/D',$token))) return $invalid;
+            if ($token==='') unset($devices[$current]['push']);
+            else $devices[$current]['push']=$token;
+            mobile_save_devices($id,$binding,$devices,$previous);
+            return ['registered'=>$token!=='','delivery_enabled'=>false];
+        }
+        if ($path==='me') {
+            $list=[];
+            foreach ($profiles as $pid=>$name) $list[]=['id'=>$pid,'name'=>$name];
+            return ['profiles'=>$list,'timezone'=>wp_timezone_string()];
+        }
+        require_once __DIR__.'/mobile-schedule.php';
+        if ($path==='schedule') return mobile_schedule($request,$state,$profiles);
+        if ($path==='position') return mobile_change($input,$state,$raw,$profiles);
+        return $invalid;
+    } catch (\InvalidArgumentException $e) {
+        return mobile_error('conflict',409,'This information changed or is unavailable. Refresh and try again.');
+    }
+}

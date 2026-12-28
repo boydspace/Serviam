@@ -1,0 +1,81 @@
+<?php
+namespace ParishRoster;
+if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
+(static function($s){
+    [$orig]=read_state();
+    $mode=get_option(MODE_OPTION);
+    $https=$_SERVER['HTTPS']??null;
+    $call=static function($route,$status,$token='',$data=null,$query=[]) {
+        $request=new \WP_REST_Request($data===null?'GET':'POST','/'.MOBILE_NS.'/'.$route);
+        $request->set_query_params($query);
+        if ($data!==null) {
+            $request->set_header('Content-Type','application/json');
+            $request->set_body(wp_json_encode($data));
+        }
+        if ($token) $request->set_header('Authorization','Bearer '.$token);
+        $result=rest_do_request($request);
+        verify_result($result->get_status()===$status,"Mobile $route $status received ".$result->get_status().' '.($result->get_data()['code']??''));
+        return $result->get_data();
+    };
+    try {
+        $_SERVER['HTTPS']='on';
+        update_option(MODE_OPTION,'live:mobile-test',false);
+        $event=reset($s['events']);
+        $event['live']=true;
+        $event['slots']=[['role'=>1,'who'=>7,'manual'=>true],['role'=>2,'who'=>0,'manual'=>false]];
+        $event['invites']=[2=>coverage_record('invite')];
+        $s['events']=['first'=>$event,'draft'=>['live'=>false]+$event];
+        $pass=wp_generate_password(20);
+        $s['accounts']=[];
+        foreach ([7,8,9] as $id) $s['accounts'][$id]=['active'=>true,'people'=>[$id],'roles'=>[],'login'=>'member'.$id,'hash'=>password_hash($pass,PASSWORD_DEFAULT),'version'=>wp_generate_uuid4()];
+        $s['accounts'][9]['temporary_until']=time()+60;
+        $s['people'][9]['family']=$s['people'][7]['family']='123';
+        $s['family_types']=[7=>['family'=>'123','type'=>'parent'],9=>['family'=>'123','type'=>'child']];
+        update_option(OPTION,$s,false);
+        $call('parish',503);
+        update_option(MOBILE_OPTION,['epoch'=>'test','site'=>home_url('/')],false);
+        $parish=$call('parish',200);
+        verify_result(!str_contains(wp_json_encode($parish),'member7'),'Mobile discovery contains no login');
+        $call('me',401);
+        $login=['login'=>'member7','password'=>$pass,'platform'=>'ios','device'=>'Test iPad'];
+        $call('login',401,'',['password'=>'wrong']+$login);
+        $call('login',403,'',['login'=>'member9']+$login);
+        $first=$call('login',200,'',$login);
+        $t=$first['token'];
+        $b=$call('login',200,'',['login'=>'member8','platform'=>'android']+$login)['token'];
+        verify_result(count($call('me',200,$t)['profiles'])===2,'Mobile parent and child');
+        $call('schedule',403,$b,null,['profile'=>7]);
+        $q=['month'=>'2030-01'];
+        $positions=fn($token,$view)=>$call('schedule',200,$token,null,['view'=>$view]+$q)['positions'];
+        $mine=$positions($t,'mine');
+        verify_result(count($mine)===1 && $mine[0]['event']==='first','Mobile published schedule only');
+        $call('position',403,$b,['action'=>'request']+$mine[0]);
+        $call('position',200,$t,['action'=>'confirm']+$mine[0]);
+        $call('position',200,$t,['action'=>'request']+$mine[0]);
+        $call('position',409,$t,['action'=>'request']+$mine[0]);
+        $call('position',200,$t,['action'=>'withdraw']+$positions($t,'mine')[0]);
+        $call('position',200,$t,['action'=>'request']+$positions($t,'mine')[0]);
+        $open=$positions($b,'openings');
+        verify_result(count($open)===2,'Mobile qualified substitute and signup');
+        $call('position',200,$b,['action'=>'cover']+$open[0]);
+        $call('position',200,$b,['action'=>'signup']+$open[1]);
+        $call('push',200,$t,['token'=>'ExpoPushToken[example_test_1234]']);
+        verify_result(!str_contains(wp_json_encode($call('devices',200,$t)),'example_test'),'Mobile push token private');
+        $other=$call('login',200,'',$login);
+        $call('revoke',200,$other['token'],['device'=>$first['device']]);
+        $call('me',401,$t);
+        $call('logout',200,$other['token'],[]);
+        $call('me',401,$other['token']);
+        update_option(MODE_OPTION,'safe:test',false);
+        $call('me',503,$b);
+        update_option(MODE_OPTION,'live:mobile-test',false);
+        update_option(MOBILE_OPTION,['site'=>home_url('/'),'epoch'=>'reset'],false);
+        $call('me',401,$b);
+    } finally {
+        if ($https===null) unset($_SERVER['HTTPS']); else $_SERVER['HTTPS']=$https;
+        delete_option(MOBILE_OPTION);
+        foreach ([7,8,9] as $id) delete_option('serviam_devices_'.$id);
+        update_option(OPTION,$orig,false);
+        if ($mode===false) delete_option(MODE_OPTION); else update_option(MODE_OPTION,$mode,false);
+    }
+})($state);

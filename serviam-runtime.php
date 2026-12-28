@@ -65,6 +65,7 @@ require_once __DIR__.'/checkin.php';
 require_once __DIR__.'/export.php';
 require_once __DIR__.'/downloads.php';
 require_once __DIR__.'/backup.php';
+require_once __DIR__.'/mobile-setup.php';
 require_once __DIR__.'/schedule-rtf.php';
 require_once __DIR__.'/schedule-import.php';
 
