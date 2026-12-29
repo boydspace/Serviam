@@ -77,6 +77,11 @@ function save_notice_preferences(&$state,$id) {
         $modes=['reminders'=>field('notice_channel')];
         foreach (NOTICE_TYPES as $type=>$_) $modes[$type]=isset($selected[$type])?'email':'off';
     }
+    apply_notice_modes($state,$id,$modes,field('sms_number',false),($_POST['sms_consent']??'')==='1',($_POST['notice_consent']??'')==='1','portal');
+}
+
+function apply_notice_modes(&$state,$id,$modes,$number,$reminders,$notifications,$source) {
+    $p=$state['people'][$id];
     $types=['reminders'=>'Assignment reminders']+NOTICE_TYPES;
     require_valid(is_array($modes) && count($modes)===count($types));
     $p['muted_notices']=[];
@@ -89,18 +94,17 @@ function save_notice_preferences(&$state,$id) {
         $had=in_array(notice_choice($state['people'][$id],$type),['sms','both'],true);
         if ($text && !$had) {
             require_valid(can_choose_sms($state,$p,$type),'Text messaging is unavailable for this selection.');
-            require_valid(field('sms_number',false)===$p['phone'],'Your mobile number changed. Refresh and confirm again.');
-            $box=$type==='reminders'?'sms_consent':'notice_consent';
-            require_valid(($_POST[$box]??'')==='1','Confirm text consent for '.$label.' or choose Email or Off.');
+            require_valid($number===$p['phone'],'Your mobile number changed. Refresh and confirm again.');
+            require_valid($type==='reminders'?$reminders:$notifications,'Confirm text consent for '.$label.' or choose Email or Off.');
         }
         if ($mode==='off') $p['muted_notices'][]=$type;
         if ($type==='reminders') {
             if ($text) $p['sms_opt_in']=$p['phone'];
             else unset($p['sms_opt_in']);
-            record_sms_choice($p,$previous,'portal');
+            record_sms_choice($p,$previous,$source);
         } else {
             $extra=$extra || $text;
-            if ($had!==$text) $p['sms_history'][]=['at'=>time(),'phone'=>$p['phone'],'enabled'=>$text,'source'=>'portal','version'=>'notifications-v1-'.$type];
+            if ($had!==$text) $p['sms_history'][]=['at'=>time(),'phone'=>$p['phone'],'enabled'=>$text,'source'=>$source,'version'=>'notifications-v1-'.$type];
         }
     }
     if ($extra) $p['notice_phone']=$p['phone'];

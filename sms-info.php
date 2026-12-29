@@ -13,6 +13,7 @@ function sms_disclosure($state,$mode,$extra=false) {
     };
     $text='I agree to receive assignment reminder texts from '.$sender.'. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance. Texts are optional. You can serve without signing up for texts.';
     if ($extra) $text='I agree to receive texts from '.$sender.' for the categories where I selected Text or Email and text above. These may include assignment changes and cancellations, volunteer openings, substitute requests and updates, and parish or ministry group messages. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe or HELP for assistance. Consent is optional and is not required to serve.';
+    if ($mode==='mobile') return compact('text','privacy','terms');
     return '<p><label>'.$control.esc_html($text).'</label><br><a href="'.esc_url($privacy).'">Privacy Policy</a> · <a href="'.esc_url($terms).'">SMS Terms and Conditions</a></p>';
 }
 
