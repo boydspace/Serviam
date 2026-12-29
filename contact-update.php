@@ -6,8 +6,13 @@ function contact_owner($state) {
     $session=get_transient(session_key());
     $key=password_session($state);
     $a=$state['accounts'][$key]??[];
-    if (!$key || !empty($session['reset_only']) || current_user_can('manage_options') ||
-        isset($a['shared_family']) || count($a['people']??[])!==1) return 0;
+    if (!$key || !empty($session['reset_only']) || current_user_can('manage_options')) return 0;
+    return personal_contact_key($state,$key);
+}
+
+function personal_contact_key($state,$key) {
+    $a=$state['accounts'][$key]??[];
+    if (isset($a['shared_family']) || count($a['people']??[])!==1) return 0;
     $id=$a['people'][0];
     if (empty($state['people'][$id]['active'])) return 0;
     foreach ($state['accounts'] as $other=>$row) {
@@ -120,16 +125,24 @@ function restore_contact(&$state,$id,$index) {
 function change_contact(&$state,$raw,$mode) {
     $key=contact_owner($state);
     require_valid($key && hash_equals(portal_token(),field('portal_token')),'Please sign in again with a personal account.');
-    $a=&$state['accounts'][$key];
-    $id=$a['people'][0];
-    $p=&$state['people'][$id];
     $slot='sv_change_'.session_key();
     if ($mode==='contact_cancel') { delete_transient($slot); return null; }
     $confirm=$mode==='contact_confirm';
+    verified_contact_change($state,$raw,$key,$slot,$confirm?'':field('contact_field'),
+        $confirm?'':field('new_contact'),$confirm?field('verification',false):null);
+    return $confirm?start_portal_session($key,$state['accounts'][$key]):null;
+}
+
+function verified_contact_change(&$state,$raw,$key,$slot,$field,$value,$verification) {
+    require_valid(personal_contact_key($state,$key));
+    $a=&$state['accounts'][$key];
+    $id=$a['people'][0];
+    $p=&$state['people'][$id];
+    $confirm=$verification!==null;
     if ($confirm) {
         $record=get_transient($slot);
         require_valid($record && $record['until']>time() && $record['version']===$a['version'],'Code expired. Request another code.');
-        if (!hash_equals($record['digest'],hash_hmac('sha256',$slot.field('verification',false),wp_salt('auth')))) {
+        if (!hash_equals($record['digest'],hash_hmac('sha256',$slot.$verification,wp_salt('auth')))) {
             if (--$record['tries']<=0) delete_transient($slot);
             else set_transient($slot,$record,600);
             throw new \InvalidArgumentException('Incorrect code. Try again or request another code.');
@@ -138,9 +151,6 @@ function change_contact(&$state,$raw,$mode) {
         $field=$record['field'];
         $value=$record['value'];
         require_valid($p[$field]===$record['old'],'Your profile changed. Try again.');
-    } else {
-        $field=field('contact_field');
-        $value=field('new_contact');
     }
     $value=validated_contact($state,$key,$id,$field,$value);
     $email=$field==='email';
@@ -157,11 +167,11 @@ function change_contact(&$state,$raw,$mode) {
             delete_transient($slot);
             throw new \InvalidArgumentException('Unable to send a code. Check the contact and try again.');
         }
-        return null;
+        return $sms?'sms':'email';
     }
     if (!$email && sms_enabled() && $record['to']!==$value) throw new \InvalidArgumentException('Request another code.');
     $oldLogin=apply_contact($state,$key,$id,$field,$value,'minister');
     persist($state,$raw);
     notify_contact_change($state,$p,$field,$record['old'],$oldLogin);
-    return start_portal_session($key,$a);
+    return 'saved';
 }

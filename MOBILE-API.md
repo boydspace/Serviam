@@ -18,7 +18,8 @@ Use JSON with Content-Type application/json for POST. Send private calls with `A
 | --- | --- |
 | GET parish | Public name, site, API base, logo URL, time zone, protocol version and features |
 | POST login | Public. Send login (username, email or mobile), password, device (label), platform (ios or android). Returns token, device UUID and expires (Unix seconds). |
-| GET me | Active profiles with id and name, including permitted family members. Since 1.154.1, announcements contains live parish notices in portal order (title, body, pinned, start). |
+| GET me | Active profiles and live announcements. Since 1.155.0, account contains the login's email, phone and owner (personal profile ID or null when self-service contact editing is unavailable). |
+| POST account | Since 1.155.0. Send action (email, phone or password), current (current password) and value (new contact or password). For contact changes the response gives via (email or sms). Submit action confirm and value (six-digit code) from the same device within ten minutes. |
 | GET schedule | Query month=YYYY-MM, profile (numeric ID from me), view=mine, family, parish or openings. Defaults to current parish month, first active profile and mine. |
 | POST position | Send profile (integer), event (string), slot (integer), stamp and action using the selected schedule row. |
 | GET devices | Device labels, IDs, platforms, creation and expiry times, current and registered flags |
@@ -35,6 +36,10 @@ A mobile login expires after 30 days. The eleventh login retires the oldest acti
 WordPress errors contain code, message and data.status. Handle 400 as invalid input, 401 as a failed login or expired session, 403 as missing access or a required password change (serviam_password_change includes data.portal), 409 by reloading the affected resource, and 503 as unavailable. Avoid automatically repeating mutations.
 
 Device metadata and push registrations are local WordPress options outside Serviam's transferable roster backup. Expired entries are ignored and pruned on the next device write for that account. Disabling access invalidates the credentials without erasing those options. No push messages are sent by this version.
+
+## Account changes
+
+On older sites hide editing when GET me omits account. The server derives the login from the device session and rejects target profile IDs. Shared contacts require parish staff. A phone change clears prior text consent. When texting is unavailable, the phone verification code goes to the login email. A successful change returns saved=true and invalidates all sessions. Discard the device token and sign in again. Never persist passwords or verification codes.
 
 ## Verification
 

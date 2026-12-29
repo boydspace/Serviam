@@ -70,6 +70,31 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         $call('me',401,$t);
         $call('logout',200,$other['token'],[]);
         $call('me',401,$other['token']);
+        verify_result($call('me',200,$b)['account']['owner']===8,'Account belongs to login');
+        $edit=['action'=>'email','current'=>$pass,'value'=>'mobile-update@example.test'];
+        $call('account',400,$b,['current'=>'wrong']+$edit);
+        $call('account',400,$b,['profile'=>7]+$edit);
+        $capture=static function($result,$mail) use (&$code) {
+            if (preg_match('/\b\d{6}\b/',wp_strip_all_tags($mail['message']),$match)) $code=$match[0];
+            return true;
+        };
+        add_filter('pre_wp_mail',$capture,99,2);
+        foreach (['email'=>'mobile-update@example.test','phone'=>'+12025550193'] as $field=>$value) {
+            $code=null;
+            $response=$call('account',200,$b,compact('value')+['action'=>$field,'current'=>$pass]);
+            verify_result($response['via']==='email' && $code,'Mobile confirmation delivered');
+            $call('account',400,$b,['action'=>'confirm','value'=>'bad']);
+            $call('account',200,$b,['action'=>'confirm','value'=>$code]);
+            $call('me',401,$b);
+            $b=$call('login',200,'',['login'=>$value]+$login)['token'];
+            verify_result($call('me',200,$b)['account'][$field]===$value,'Verified login changed');
+        }
+        remove_filter('pre_wp_mail',$capture,99);
+        $new=wp_generate_password(20);
+        $call('account',400,$b,['action'=>'password','current'=>$pass,'value'=>$pass]);
+        $call('account',200,$b,['action'=>'password','current'=>$pass,'value'=>$new]);
+        $call('me',401,$b);
+        $b=$call('login',200,'',['login'=>'mobile-update@example.test','password'=>$new]+$login)['token'];
         update_option(MODE_OPTION,'safe:test',false);
         $call('me',503,$b);
         update_option(MODE_OPTION,'live:mobile-test',false);

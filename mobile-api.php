@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/mobile-setup.php';
 
 function mobile_routes() {
-    foreach (['parish','login','me','devices','logout','revoke','push','schedule','position'] as $path) {
+    foreach (['parish','login','me','account','devices','logout','revoke','push','schedule','position'] as $path) {
         register_rest_route(MOBILE_NS,'/'.$path,[
             'methods'=>in_array($path,['parish','me','devices','schedule'],true)?'GET':'POST',
             'permission_callback'=>static function($request) use ($path){
@@ -81,7 +81,7 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration']
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account']
     ];
     if ($path==='login') {
         foreach (['login','password','device','platform'] as $k) if (!is_string($input[$k]??null) || strlen($input[$k])>254) return $invalid;
@@ -139,6 +139,7 @@ function mobile_dispatch($request,$path) {
             mobile_save_devices($id,$binding,$devices,$previous);
             return ['registered'=>$token!=='','delivery_enabled'=>false];
         }
+        if ($path==='account') return mobile_account_change($state,$raw,$id,$current,$input);
         if ($path==='me') {
             $list=[];
             foreach ($profiles as $pid=>$name) $list[]=['id'=>$pid,'name'=>$name];
@@ -146,7 +147,9 @@ function mobile_dispatch($request,$path) {
             foreach (bulletin_list($state,true) as $item) {
                 $announcements[]=array_intersect_key($item,array_flip(['title','body','pinned','start']));
             }
-            return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements];
+            $owner=personal_contact_key($state,$id)?$a['people'][0]:null;
+            $account=['owner'=>$owner,'email'=>$a['code_email']??'','phone'=>$a['code_phone']??''];
+            return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account];
         }
         require_once __DIR__.'/mobile-schedule.php';
         if ($path==='schedule') return mobile_schedule($request,$state,$profiles);
@@ -154,5 +157,35 @@ function mobile_dispatch($request,$path) {
         return $invalid;
     } catch (\InvalidArgumentException $e) {
         return mobile_error('conflict',409,'This information changed or is unavailable. Refresh and try again.');
+    }
+}
+
+function mobile_account_change(&$state,$raw,$id,$device,$input) {
+    $a=$state['accounts'][$id];
+    $op=$input['action']??null;
+    if (!in_array($op,['password','email','phone','confirm'],true) ||
+        array_diff(array_keys($input),['action','current','value']) ||
+        !is_string($input['value']??null) || strlen($input['value'])>254)
+        return mobile_error('input',400,'Check the request fields.');
+    $value=$input['value'];
+    $slot='sv_mobile_change_'.$device;
+    if ($op!=='confirm') {
+        $current=$input['current']??null;
+        if (!is_string($current) || $current==='' || verified_account_id($state,$a['login'],$current)!==$id)
+            return mobile_error('account',400,'Check your current password or try again later.');
+    }
+    try {
+        if ($op==='password') {
+            save_personal_password($state,$raw,$id,$value);
+        } else {
+            if (!personal_contact_key($state,$id))
+                return mobile_error('account',403,'Ask the parish office to update shared contact information.');
+            $confirm=$op==='confirm';
+            $via=verified_contact_change($state,$raw,$id,$slot,$op,trim($value),$confirm?trim($value):null);
+            if (!$confirm) return ['via'=>$via];
+        }
+        return ['saved'=>true];
+    } catch (\InvalidArgumentException $e) {
+        return mobile_error('account',400,$e->getMessage());
     }
 }

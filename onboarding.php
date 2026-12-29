@@ -279,13 +279,18 @@ function replace_portal_password(&$state,$raw) {
     $id=password_session($state);
     require_valid($id && hash_equals(portal_token(),field('portal_token')),'Sign in again.');
     $password=portal_password();
+    require_valid($password===wp_unslash($_POST['repeat_password']??''),'Choose a new password.');
+    save_personal_password($state,$raw,$id,$password);
+    return start_portal_session($id,$state['accounts'][$id]);
+}
+
+function save_personal_password(&$state,$raw,$id,$password) {
     $a=&$state['accounts'][$id];
     require_valid(strlen($password)>=12 && strlen($password)<=72 && !str_contains($password,"\0") &&
-        $password===wp_unslash($_POST['repeat_password']??'') && !password_verify($password,$a['hash']),'Choose a new password.');
+        !password_verify($password,$a['hash']),'Choose a different password of 12–72 bytes.');
     $a['hash']=password_hash($password,PASSWORD_DEFAULT);
     $a['password_changed']=time();
     unset($a['temporary_until']);
     $a['version']=wp_generate_uuid4();
     persist($state,$raw);
-    return start_portal_session($id,$a);
 }
