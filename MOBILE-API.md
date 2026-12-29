@@ -32,7 +32,7 @@ Schedule times are local wall times in the parish timezone. Only published posit
 
 ## Account and support
 
-A mobile login expires after 30 days. The eleventh login retires the oldest active login. Password or account version changes invalidate existing sessions. Administrators can sign out all mobile devices from Settings. A temporary password must be changed in the portal before app sign-in. The portal remains the place to request passcodes and recover passwords. No WordPress administrator capabilities are granted.
+A mobile login expires after 30 days. The eleventh login retires the oldest active login. Password or account version changes invalidate existing sessions. Administrators can sign out all mobile devices from Settings. Sites advertising the password feature support POST /password. After login returns serviam_password_change with data.mobile true, submit op temporary with login, current and next. For recovery submit op request with email, then op reset with the returned challenge, six-digit code and next. Codes expire in ten minutes. Both paths require a fresh login after saving. Older clients can still use the portal. No WordPress administrator capabilities are granted.
 
 WordPress errors contain code, message and data.status. Handle 400 as invalid input, 401 as a failed login or expired session, 403 as missing access or a required password change (serviam_password_change includes data.portal), 409 by reloading the affected resource, and 503 as unavailable. Avoid automatically repeating mutations.
 

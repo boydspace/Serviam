@@ -87,7 +87,7 @@ function code_limit($value,$max,$ttl) {
     $count=(int)get_transient($key);
     return $count<$max && set_transient($key,$count+1,$ttl);
 }
-function request_code($state,$contact) {
+function request_code($state,$contact,$purpose='portal') {
     $secret=bin2hex(random_bytes(32));
     if (!code_limit('ip:'.($_SERVER['REMOTE_ADDR']??''),12,10*MINUTE_IN_SECONDS)) return $secret;
     $email=is_email($contact);
@@ -98,7 +98,7 @@ function request_code($state,$contact) {
     if (count($matches)!==1 || !code_limit('wait:'.$target,1,60) || !code_limit('count:'.$target,5,HOUR_IN_SECONDS)) return $secret;
     $id=array_key_first($matches);
     $code=sprintf('%06d',random_int(0,999999));
-    $record=['id'=>$id,'version'=>$matches[$id]['version'],'tries'=>5,'until'=>time()+600,
+    $record=['id'=>$id,'purpose'=>$purpose,'version'=>$matches[$id]['version'],'tries'=>5,'until'=>time()+600,
         'digest'=>hash_hmac('sha256',$secret.$code,wp_salt('auth'))];
     if (!set_transient(code_key($secret),$record,600)) return $secret;
     $sent=deliver_message($state,$email?'login_email':'login_sms',$target,['code'=>$code]);
@@ -106,10 +106,16 @@ function request_code($state,$contact) {
     return $secret;
 }
 function redeem_code($state,$secret,$code,$reset=false) {
+    $id=consume_login_code($state,$secret,$code,'portal');
+    if (!$id) return false;
+    $account=$state['accounts'][$id];
+    return start_portal_session($id,$account,$reset || isset($account['temporary_until']));
+}
+function consume_login_code($state,$secret,$code,$purpose) {
     if (!is_string($secret) || !preg_match('/^[a-f0-9]{64}$/D',$secret)) return false;
     $key=code_key($secret);
     $record=get_transient($key);
-    if (!$record || !delete_transient($key) || $record['until']<=time()) return false;
+    if (!$record || ($record['purpose']??'portal')!==$purpose || !delete_transient($key) || $record['until']<=time()) return false;
     $id=$record['id'];
     $account=$state['accounts'][$id]??[];
     if (empty($account['active']) || $account['version']!==$record['version']) return false;
@@ -117,7 +123,7 @@ function redeem_code($state,$secret,$code,$reset=false) {
         if (--$record['tries']>0) set_transient($key,$record,max(1,$record['until']-time()));
         return false;
     }
-    return start_portal_session($id,$account,$reset || isset($account['temporary_until']));
+    return $id;
 }
 function code_panel() {
     $pending=isset($_GET['code_sent']);

@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/mobile-setup.php';
 
 function mobile_routes() {
-    foreach (['parish','login','me','account','availability','devices','logout','revoke','push','schedule','position','inbox'] as $path) {
+    foreach (['parish','login','password','me','account','availability','devices','logout','revoke','push','schedule','position','inbox'] as $path) {
         register_rest_route(MOBILE_NS,'/'.$path,[
             'methods'=>in_array($path,['parish','me','devices','schedule'],true)?'GET':'POST',
             'permission_callback'=>static function($request) use ($path){
@@ -31,7 +31,7 @@ function mobile_error($code,$status,$message) {
 
 function mobile_access($request,$path) {
     if (!is_ssl() || !mobile_epoch() || safe_mode()) return mobile_error('offline',503,'Mobile access is unavailable.');
-    if ($path==='parish' || $path==='login') return true;
+    if (in_array($path,['parish','login','password'],true)) return true;
     if (!preg_match('/^Bearer ([1-9]\d{0,17})\.([a-f0-9]{64})$/iD',(string)$request->get_header('authorization'),$parts))
         return mobile_error('session',401,'Sign in again.');
     return true;
@@ -81,8 +81,33 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox']
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password']
     ];
+    if ($path==='password') {
+        $op=$input['op']??null;
+        foreach ($input as $field) if (!is_string($field) || strlen($field)>254) return $invalid;
+        if ($op==='request') {
+            $email=trim($input['email']??'');
+            if (!is_email($email)) return $invalid;
+            return ['challenge'=>request_code($state,$email,'mobile_reset')];
+        }
+        $next=$input['next']??'';
+        if (strlen($next)<12 || strlen($next)>72 || str_contains($next,"\0")) return $invalid;
+        if ($op==='temporary') {
+            $id=verified_account_id($state,$input['login']??'',$input['current']??'');
+            if (!$id || !isset($state['accounts'][$id]['temporary_until']))
+                return mobile_error('login',401,'Sign in again or request a code.');
+        } elseif ($op==='reset' && preg_match('/^[0-9]{6}$/D',$input['code']??'')) {
+            $id=consume_login_code($state,$input['challenge']??'',$input['code'],'mobile_reset');
+            if (!$id) return mobile_error('reset_code',400,'Invalid or expired code.');
+        } else return $invalid;
+        try {
+            save_personal_password($state,$raw,$id,$next);
+            return ['saved'=>true];
+        } catch (\InvalidArgumentException $e) {
+            return mobile_error('new_password',400,'Choose a different password.');
+        }
+    }
     if ($path==='login') {
         foreach (['login','password','device','platform'] as $k) if (!is_string($input[$k]??null) || strlen($input[$k])>254) return $invalid;
         $name=substr(sanitize_text_field($input['device']),0,64);
@@ -98,7 +123,7 @@ function mobile_dispatch($request,$path) {
     if (empty($a['active']) || empty($a['version'])) return $expired;
     if (isset($a['temporary_until'])) {
         if ($path!=='login') return $expired;
-        return new \WP_Error('serviam_password_change','Choose a permanent password in the portal first.',['status'=>403,'portal'=>volunteer_url()]);
+        return new \WP_Error('serviam_password_change','Choose a permanent password first.',['status'=>403,'portal'=>volunteer_url(),'mobile'=>true]);
     }
     $binding=push_binding($epoch,$id,$a);
     [$devices,$previous]=mobile_devices($id,$binding);
