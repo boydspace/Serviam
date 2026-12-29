@@ -352,6 +352,7 @@ function position_notifications($before,$state,$op,$key,$i) {
             if ($old===$slot['who']) continue;
             foreach ([$old,$slot['who']] as $who) {
                 if (!$who) continue;
+                push_event($state,$who,$who===$old?'released':'assigned',$e,$slot['role']);
                 foreach (notice_targets($state,$state['people'][$who],'changes') as $email) deliver_notice($state,$who===$old?'released':'assigned',$email,
                     message_values($state,$state['people'][$who],$e,$slot['role']),people:[$who],role:$slot['role']);
             }

@@ -78,6 +78,7 @@ function email_schedule_changes($state,$changes) {
         [$kind,$event,$role,$who]=$change;
         $person=$state['people'][$who]??null;
         if ($person && !wants_notice($person,'changes')) { $muted++; continue; }
+        push_event($state,$who,$kind,$event,$role);
         $targets=$person?notice_targets($state,$person,'changes'):[];
         if (!$targets) { $missing++; continue; }
         $values=message_values($state,$person,$event,$role);

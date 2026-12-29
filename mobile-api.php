@@ -81,7 +81,7 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability']
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery']
     ];
     if ($path==='login') {
         foreach (['login','password','device','platform'] as $k) if (!is_string($input[$k]??null) || strlen($input[$k])>254) return $invalid;
@@ -100,7 +100,7 @@ function mobile_dispatch($request,$path) {
         if ($path!=='login') return $expired;
         return new \WP_Error('serviam_password_change','Choose a permanent password in the portal first.',['status'=>403,'portal'=>volunteer_url()]);
     }
-    $binding=hash_hmac('sha256',serialize([$epoch,production_mode(),$id,$a['version']]),wp_salt('auth'));
+    $binding=push_binding($epoch,$id,$a);
     [$devices,$previous]=mobile_devices($id,$binding);
     $profiles=mobile_profiles($state,$a);
     try {
@@ -138,10 +138,18 @@ function mobile_dispatch($request,$path) {
         if ($path==='push') {
             $token=$input['token']??null;
             if (!is_string($token) || ($token!=='' && !preg_match('/^Expo(nent)?PushToken\[[a-zA-Z0-9_-]{10,180}\]$/D',$token))) return $invalid;
-            if ($token==='') unset($devices[$current]['push']);
-            else $devices[$current]['push']=$token;
+            $types=$input['types']??[];
+            if (!is_array($types) || count($types)>4) return $invalid;
+            foreach ($types as $type) if (!in_array($type,PUSH_TYPES,true)) return $invalid;
+            if ($token==='') unset($devices[$current]['push'],$devices[$current]['types']);
+            else {
+                foreach ($devices as &$other) if (($other['push']??null)===$token) unset($other['push'],$other['types']);
+                unset($other);
+                $devices[$current]['push']=$token;
+                $devices[$current]['types']=array_values(array_unique($types));
+            }
             mobile_save_devices($id,$binding,$devices,$previous);
-            return ['registered'=>$token!=='','delivery_enabled'=>false];
+            return ['registered'=>$token!=='','delivery_enabled'=>$token!=='' && (bool)$types,'types'=>$devices[$current]['types']??[]];
         }
         if ($path==='account') return mobile_account_change($state,$raw,$id,$current,$input);
         if ($path==='me') {
@@ -153,7 +161,9 @@ function mobile_dispatch($request,$path) {
             }
             $owner=personal_contact_key($state,$id)?$a['people'][0]:null;
             $account=['owner'=>$owner,'email'=>$a['code_email']??'','phone'=>$a['code_phone']??''];
-            return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account];
+            return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account,
+                'push'=>['types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),
+                    'profiles'=>array_values(array_intersect(array_keys($profiles),$a['holders']??$a['people']??[]))]];
         }
         require_once __DIR__.'/mobile-schedule.php';
         if ($path==='schedule') return mobile_schedule($request,$state,$profiles);

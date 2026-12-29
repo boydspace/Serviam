@@ -233,7 +233,10 @@ function remind() {
             $mode=reminder_choice($p);
             $legacy=!isset($p['notice_modes']['reminders']);
             $email=$mode==='sms' && !$legacy?'':$p['email'];
-            if (!$text && !$email) continue;
+            if (!$text && !$email) {
+                push_event($state,$slot['who'],'reminders',$e,$slot['role'],$lead);
+                continue;
+            }
             $queue[]=[$email,$text?$p['phone']:'',message_values($state,$p,$e,$slot['role'],$lead),$key,$i,$slot['who'],$lead,$mode==='both'];
             $history[$lead]=$slot['who'];
             $state['events'][$key]['slots'][$i]['reminded']=$history;
@@ -243,6 +246,7 @@ function remind() {
     try { persist($state,$raw); } catch (\InvalidArgumentException $ex) { return; }
     foreach ($queue as [$address,$mobile,$values,$key,$i,$id,$lead,$both]) {
         $role=$state['events'][$key]['slots'][$i]['role'];
+        push_event($state,$id,'reminders',$state['events'][$key],$role,$lead);
         $textSent=$mobile && deliver_message($state,"reminder_sms_$lead",$mobile,$values+['_reply_slot'=>[$key,$i]],people:[$id],role:$role);
         $emailSent=$address && ($both || !$textSent) && deliver_message($state,"reminder_email_$lead",$address,$values,people:[$id],role:$role);
         if (!$textSent && !$emailSent) {

@@ -375,7 +375,7 @@ function delivery_screen($state) {
     echo '<form method="get" class="line">';
     parse_str((string)wp_parse_url($base,PHP_URL_QUERY),$params);
     foreach ($params as $key=>$value) hidden($key,$value);
-    foreach (['channel'=>['Email','Text','Inbound'],'status'=>['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failures','Failed','Undelivered','Canceled','Paused','Received']] as $key=>$options) {
+    foreach (['channel'=>['Email','Text','Inbound','Push'],'status'=>['Accepted','Scheduled','Queued','Sending','Sent','Delivered','Failures','Failed','Undelivered','Canceled','Paused','Received']] as $key=>$options) {
         $value=sanitize_text_field(wp_unslash($_GET[$key]??''));
         echo '<label>'.ucfirst($key);
         dropdown($key,[''=>'All']+array_combine($options,$options),$value);

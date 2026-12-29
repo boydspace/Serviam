@@ -241,6 +241,13 @@ function send_invitation($state,$key,$role,$draft) {
 function notify_sub_request($state,$before,$key,$i) {
     $slot=$state['events'][$key]['slots'][$i]??[];
     if (empty($slot['request']) || !empty($before['events'][$key]['slots'][$i]['outreach']['token'])) return;
+    if (mobile_epoch() && !communications_paused() && coverage_open($state['events'][$key],$slot)) {
+        [$busy]=workload($state);
+        foreach ($state['people'] as $pid=>$person) {
+            if ($pid!==$slot['who'] && can_cover($state,$pid,$key,$i,$busy))
+                push_event($state,$pid,'cover',$state['events'][$key],$slot['role']);
+        }
+    }
     send_coverage($key,['slots',$i,'outreach'],$slot['outreach']['token']);
 }
 

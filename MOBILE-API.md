@@ -26,7 +26,7 @@ Use JSON with Content-Type application/json for POST. Send private calls with `A
 | GET devices | Device labels, IDs, platforms, creation and expiry times, current and registered flags |
 | POST revoke | Send device UUID as device to remove that login. |
 | POST logout | Send {} to remove this login. |
-| POST push | Send token as an Expo push token after permission, or an empty string to unregister. This stores a registration only. Delivery is disabled. |
+| POST push | Since 1.157.0 send token and types (reminders, cover, changes, emergency) after consent. Empty token removes this device's subscription. Missing types never enable alerts. GET me returns push.types, push.profiles and push.paused. |
 
 Schedule times are local wall times in the parish timezone. Only published positions appear. The openings view filters on qualifications, availability and current requests. Family rows use the assigned family member as the actor. Use the row's actions array to offer signup, cover, request, withdraw or confirm. Confirmation covers a single assignment. Requesting a substitute leaves the minister assigned until someone covers it. Refresh after changes or a network timeout before attempting another action.
 
@@ -36,7 +36,9 @@ A mobile login expires after 30 days. The eleventh login retires the oldest acti
 
 WordPress errors contain code, message and data.status. Handle 400 as invalid input, 401 as a failed login or expired session, 403 as missing access or a required password change (serviam_password_change includes data.portal), 409 by reloading the affected resource, and 503 as unavailable. Avoid automatically repeating mutations.
 
-Device metadata and push registrations are local WordPress options outside Serviam's transferable roster backup. Expired entries are ignored and pruned on the next device write for that account. Disabling access invalidates the credentials without erasing those options. No push messages are sent by this version.
+Device metadata and push registrations are local WordPress options outside Serviam's transferable roster backup. Expired entries are ignored and pruned on the next device write for that account. Disabling access invalidates the credentials without erasing those options.
+
+Push applies to active account holders, excluding delegated schedules. Portal category opt-outs apply, with emergency alerts following changes. The plugin sends schedule details, profile ID and parish URL through Expo. It excludes minister names, contact details and cancellation reasons. If Expo push security is enabled, configure SERVIAM_EXPO_ACCESS_TOKEN on the server only. Allow outgoing HTTPS to exp.host and run WordPress cron for receipt checks. Delivery log acceptance means Expo accepted the request. Keep email or SMS available for critical updates.
 
 ## Account changes
 

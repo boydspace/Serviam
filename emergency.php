@@ -132,6 +132,7 @@ function emergency_request($state,$raw,$op) {
     $state['cancellations'][$id]=$record;
     // Reserve this attempt atomically before handing any message to WordPress.
     persist($state,$raw);
+    if (!$retry) foreach ($record['people'] as $person=>$status) push_event($state,$person,'emergency',$record);
     activity_record('schedule',$retry?'Retry cancellation emails':'Emergency cancellation',$record['title'],false,$state);
     if ($groups) {
         emergency_send($state,$record,$groups,$values);
