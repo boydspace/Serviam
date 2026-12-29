@@ -4,11 +4,50 @@ defined('ABSPATH') || exit;
 
 const PUSH_TYPES=['reminders','cover','changes','emergency'];
 
+// Local, non-autoloaded history. Retry if another device marks items during delivery.
+function mobile_inbox($epoch,$pid,$batch=[],$read=[]) {
+    global $wpdb;
+    $key='serviam_inbox_'.(int)$pid;
+    $scope=hash('sha256',serialize([$epoch,production_mode()]));
+    for ($attempt=0;$attempt<4;$attempt++) {
+        $raw=$wpdb->get_var($wpdb->prepare("SELECT option_value FROM $wpdb->options WHERE option_name=%s",$key));
+        require_valid(!$wpdb->last_error);
+        $data=json_decode((string)$raw,true);
+        $items=($data['scope']??null)===$scope?$data['items']:[];
+        $changed=false;
+        foreach ($items as $i=>$item) {
+            if (!$item['read'] && in_array($item['id'],$read,true)) {
+                $items[$i]['read']=true;
+                $changed=true;
+            }
+        }
+        foreach ($batch as $identity=>$job) {
+            $id=$job['reminder']?$identity:wp_generate_uuid4();
+            if (in_array($id,array_column($items,'id'),true)) continue;
+            array_unshift($items,['id'=>$id,'time'=>time(),'read'=>false]+
+                array_intersect_key($job,array_flip(['type','title','body','date'])));
+            $changed=true;
+        }
+        if (!$changed) return $items;
+        $items=array_slice($items,0,50);
+        $new=wp_json_encode(compact('scope','items'));
+        require_valid($new!==false);
+        $saved=$raw===null
+            ? $wpdb->query($wpdb->prepare("INSERT IGNORE INTO $wpdb->options (option_name,option_value,autoload) VALUES (%s,%s,'no')",$key,$new))
+            : $wpdb->query($wpdb->prepare("UPDATE $wpdb->options SET option_value=%s WHERE option_name=%s AND BINARY option_value=%s",$new,$key,$raw));
+        if ($saved===1) {
+            wp_cache_delete($key,'options');
+            return $items;
+        }
+    }
+    throw new \InvalidArgumentException();
+}
+
 function push_binding($epoch,$id,$account) {
     return hash_hmac('sha256',serialize([$epoch,production_mode(),$id,$account['version']]),wp_salt('auth'));
 }
 
-// Only committed changes enter this request-local batch. Never persist lock-screen content.
+// Only committed changes enter this request-local batch.
 function push_event($state,$person,$kind,$event,$role=0,$lead=0) {
     if (!mobile_epoch() || communications_paused() || empty($state['people'][$person]['active'])) return;
     $type=in_array($kind,['assigned','released','rescheduled'],true)?'changes':$kind;
@@ -22,7 +61,7 @@ function push_event($state,$person,$kind,$event,$role=0,$lead=0) {
     if ($role) $body.=' · '.wp_strip_all_tags($state['roles'][$role]??'');
     $identity=hash('sha256',serialize([$person,$kind,$event['service'],$event['date'],$event['start'],$role,$lead]));
     $GLOBALS['serviam_push_jobs'][$identity]=['person'=>$person,'type'=>$type,'title'=>$title,'body'=>$body,
-        'month'=>substr($event['date'],0,7),'reminder'=>$kind==='reminders'];
+        'date'=>$event['date'],'month'=>substr($event['date'],0,7),'reminder'=>$kind==='reminders'];
     if (!has_action('shutdown',__NAMESPACE__.'\push_flush')) add_action('shutdown',__NAMESPACE__.'\push_flush',5);
 }
 
@@ -74,7 +113,11 @@ function push_flush() {
         if (!empty($p['active']) && wants_notice($p,$job['type']==='emergency'?'changes':$job['type']))
             $byPerson[$job['person']][$key]=$job;
     }
-    // One lookup for connected accounts, not one database query per minister.
+    foreach ($byPerson as $pid=>$batch) {
+        try { mobile_inbox($epoch,$pid,$batch); }
+        catch (\InvalidArgumentException $e) { error_log('Serviam could not save mobile notifications.'); }
+    }
+    // One lookup for connected accounts for push delivery.
     $records=$wpdb->get_results($wpdb->prepare("SELECT option_name,option_value FROM $wpdb->options WHERE option_name LIKE %s",
         $wpdb->esc_like('serviam_devices_').'%'));
     $messages=[];

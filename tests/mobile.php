@@ -93,9 +93,17 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         push_event($s,7,'assigned',$event,1);
         push_flush();
         verify_result(array_column(array_column($messages,'data'),'type')===['cover','changes','emergency','reminders'],'Push categories and device isolation');
+        $call('inbox',403,$t,['profile'=>8]);
+        $inbox=$call('inbox',200,$b,['profile'=>8])['items'];
+        verify_result(array_column($inbox,'type')===['reminders','emergency','changes','cover'],'Newest mobile alerts first');
+        $seen=$call('inbox',200,$b,['profile'=>8,'read'=>[$inbox[0]['id']]])['items'];
+        verify_result($seen[0]['read'] && !$seen[1]['read'],'Read one notification');
+        verify_result(count($call('inbox',200,$t,['profile'=>7])['items'])===1,'Inbox works without a push token');
         push_event($s,8,'reminders',$event,1);
         push_flush();
         $call('push',200,$b,['token'=>$token,'types'=>['cover']]);
+        $seen=$call('inbox',200,$b,['profile'=>8,'read'=>array_column($inbox,'id')])['items'];
+        verify_result(count($seen)===4 && !in_array(false,array_column($seen,'read'),true),'Reminder deduplication and mark all read');
         push_event($s,8,'assigned',$event,1);
         push_flush();
         update_option(PAUSE_OPTION,1,false);
@@ -167,3 +175,4 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         if ($mode===false) delete_option(MODE_OPTION); else update_option(MODE_OPTION,$mode,false);
     }
 })($state);
+
