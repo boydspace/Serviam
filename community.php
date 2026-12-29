@@ -138,26 +138,27 @@ function preference_fields($state,$p,$editableRoles=false,$personId=0) {
     echo '<small>Special services marked unavailable are excluded from auto-scheduling. You can still volunteer for open sign-ups unless you blocked that date or have a conflict.</small></fieldset>';
 }
 
-function posted_preferences($services,$roles,$previous) {
+function posted_preferences($services,$roles,$previous,$input=null) {
+    $input??=$_POST;
     $prefs=$previous['preferences']??[];
     $choices=ministry_choices($services);
     foreach ($services as $id=>$s) {
         if (!empty($previous['services']) && !in_array($id,$previous['services'])) $prefs[$id]=0;
         // Accept existing forms opened before the update.
-        if (isset($_POST['rank'][$id]) && !isset($_POST['ministry_rank'])) {
+        if (isset($input['rank'][$id]) && !isset($input['ministry_rank'])) {
             $allowed=false;
             foreach ($roles as $role) {
                 if (isset($choices[$role][$id]) || isset($choices[$role]['annual'][$id])) $allowed=true;
             }
             if (!$allowed) continue;
-            $value=$_POST['rank'][$id];
+            $value=$input['rank'][$id];
             require_valid(in_array($value,[0,1,2,3,'0','1','2','3'],true));
             $prefs[$id]=(int)$value;
         }
     }
     foreach ($roles as $role) {
         foreach ($choices[$role]??[] as $key=>$times) {
-            $rank=$_POST['ministry_rank'][$role][$key]??null;
+            $rank=$input['ministry_rank'][$role][$key]??null;
             if ($rank===null || ($key==='annual' && $rank==='keep')) continue;
             if ($key==='annual' && $rank==='default') {
                 unset($prefs['by_role'][$role][$key]);
@@ -358,6 +359,15 @@ function position_notifications($before,$state,$op,$key,$i) {
     }
 }
 
+function check_availability_assignments($state,$id,$p) {
+    foreach ($state['events'] as $e) {
+        if (!upcoming($e)) continue;
+        foreach ($e['slots'] as $slot) {
+            require_valid($slot['who']!==$id || eligible($p,$e,$slot['role'],[]),'You are scheduled on '.$e['date'].'. Arrange coverage or contact your coordinator before blocking this date.');
+        }
+    }
+}
+
 function self_update(&$state) {
     $op = field('op');
     $id = absint(field($op==='staff'?'staff_id':'person'));
@@ -370,12 +380,7 @@ function self_update(&$state) {
         $p['away'] = preg_split('/[\s,]+/',field('away',false),-1,PREG_SPLIT_NO_EMPTY);
         save_away_rules($p,$p);
         foreach ($p['away'] as $date) day($date);
-        foreach ($state['events'] as $e) {
-            if (!upcoming($e)) continue;
-            foreach ($e['slots'] as $slot) {
-                require_valid($slot['who']!==$id || eligible($p,$e,$slot['role'],[]),'You are scheduled on '.$e['date'].'. Arrange coverage or contact your coordinator before blocking this date.');
-            }
-        }
+        check_availability_assignments($state,$id,$p);
         $state['people'][$id]=$p;
         share_unavailable($state,$id,false);
         ac_confirm($state,$id,(array)($_POST['ac_confirm']??[]));

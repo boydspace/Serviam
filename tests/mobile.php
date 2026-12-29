@@ -49,6 +49,23 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         $news=$call('me',200,$t)['announcements'];
         verify_result(count($news)===1 && $news[0]['title']==='Choir practice' && !isset($news[0]['emailed']),'Only live announcements and display fields on mobile');
         $call('schedule',403,$b,null,['profile'=>7]);
+        $read=['action'=>'read','profile'=>7];
+        $call('availability',403,$b,$read);
+        $call('availability',200,$t,['profile'=>9]+$read);
+        $av=$call('availability',200,$t,$read);
+        $ranks=array_column($av['services'],'rank');
+        $ranks[0]=1;
+        $save=['action'=>'save','stamp'=>$av['stamp'],'dates'=>['2031-03-04'],'ranks'=>$ranks,
+            'rules'=>[['pattern'=>'monthly','from'=>'2031-03-01','to'=>'','days'=>[0],'weeks'=>[2],'except'=>['2031-03-09']]]]+$read;
+        $call('availability',403,$b,$save);
+        $call('availability',400,$t,['dates'=>[$event['date']]]+$save);
+        $call('availability',400,$t,['rules'=>[['pattern'=>'bad']]]+$save);
+        $call('availability',400,$t,['ranks'=>[99]+$ranks]+$save);
+        $call('availability',200,$t,$save);
+        $call('availability',409,$t,$save);
+        $after=$call('availability',200,$t,$read);
+        verify_result($after['dates']===$save['dates'] && $after['rules'][0]['except']===['2031-03-09'] &&
+            $after['services'][0]['rank']===1,'Mobile availability round trip');
         $q=['month'=>'2030-01'];
         $positions=fn($token,$view)=>$call('schedule',200,$token,null,['view'=>$view]+$q)['positions'];
         $mine=$positions($t,'mine');

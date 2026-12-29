@@ -21,6 +21,7 @@ Use JSON with Content-Type application/json for POST. Send private calls with `A
 | GET me | Active profiles and live announcements. Since 1.155.0, account contains the login's email, phone and owner (personal profile ID or null when self-service contact editing is unavailable). |
 | POST account | Since 1.155.0. Send action (email, phone or password), current (current password) and value (new contact or password). For contact changes the response gives via (email or sms). Submit action confirm and value (six-digit code) from the same device within ten minutes. |
 | GET schedule | Query month=YYYY-MM, profile (numeric ID from me), view=mine, family, parish or openings. Defaults to current parish month, first active profile and mine. |
+| POST availability | Since 1.156.0. Send action read and a linked profile ID. To save, send action save, profile, returned stamp, dates (YYYY-MM-DD), rules and ranks in the returned service order. A 409 requires reloading. |
 | POST position | Send profile (integer), event (string), slot (integer), stamp and action using the selected schedule row. |
 | GET devices | Device labels, IDs, platforms, creation and expiry times, current and registered flags |
 | POST revoke | Send device UUID as device to remove that login. |

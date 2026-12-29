@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/mobile-setup.php';
 
 function mobile_routes() {
-    foreach (['parish','login','me','account','devices','logout','revoke','push','schedule','position'] as $path) {
+    foreach (['parish','login','me','account','availability','devices','logout','revoke','push','schedule','position'] as $path) {
         register_rest_route(MOBILE_NS,'/'.$path,[
             'methods'=>in_array($path,['parish','me','devices','schedule'],true)?'GET':'POST',
             'permission_callback'=>static function($request) use ($path){
@@ -81,7 +81,7 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account']
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability']
     ];
     if ($path==='login') {
         foreach (['login','password','device','platform'] as $k) if (!is_string($input[$k]??null) || strlen($input[$k])>254) return $invalid;
@@ -131,6 +131,10 @@ function mobile_dispatch($request,$path) {
             return ['revoked'=>true];
         }
         if (!$profiles) return $expired;
+        if ($path==='availability') {
+            require_once __DIR__.'/mobile-availability.php';
+            return mobile_availability($state,$raw,$profiles,$input);
+        }
         if ($path==='push') {
             $token=$input['token']??null;
             if (!is_string($token) || ($token!=='' && !preg_match('/^Expo(nent)?PushToken\[[a-zA-Z0-9_-]{10,180}\]$/D',$token))) return $invalid;
