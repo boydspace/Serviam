@@ -48,7 +48,20 @@ function mobile_schedule($request,$state,$profiles) {
         }
     }
     usort($rows,fn($a,$b)=>[$a['date'],$a['start']]<=>[$b['date'],$b['start']]);
-    return ['view'=>$view,'month'=>$month,'timezone'=>wp_timezone_string(),'positions'=>$rows];
+    $result=['view'=>$view,'month'=>$month,'timezone'=>wp_timezone_string(),'positions'=>$rows];
+    if (($query['reviews']??null)==='1') {
+        $result['reviews']=[];
+        foreach (ack_groups($state,[$pid=>true]) as $plan=>$people) {
+            $group=$people[$pid];
+            $result['reviews'][]=[
+                'profile'=>$pid,'plan'=>(int)$plan,'title'=>ack_title($state,$plan),
+                'version'=>$group['version'],'changed'=>$group['changed'],'partial'=>$group['partial'],
+                'reviewed'=>$group['at']?wp_date('M j, Y g:i a',$group['at']):null,
+                'lines'=>array_map(static fn($line)=>substr($line,17),$group['lines'])
+            ];
+        }
+    }
+    return $result;
 }
 
 function mobile_change($input,$state,$raw,$profiles) {
@@ -57,6 +70,15 @@ function mobile_change($input,$state,$raw,$profiles) {
     $key=$input['event']??null;
     $i=$input['slot']??null;
     $op=$input['action']??null;
+    if ($op==='acknowledge') {
+        $plan=$input['plan']??null;
+        $version=$input['version']??null;
+        if (!is_int($plan) || $plan<0 || !is_string($version) || !preg_match('/^[a-f0-9]{64}$/D',$version))
+            return mobile_error('input',400,'Choose a schedule to review.');
+        $at=record_schedule_review($state,$id,$plan,$version);
+        persist($state,$raw);
+        return ['saved'=>true,'action'=>$op,'profile'=>$id,'plan'=>$plan,'at'=>$at];
+    }
     if (!is_string($key) || !is_int($i) || !is_string($input['stamp']??null) ||
         !in_array($op,['signup','cover','request','withdraw','confirm'],true))
         return mobile_error('input',400,'Choose a position and action.');

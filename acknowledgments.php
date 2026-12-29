@@ -54,11 +54,17 @@ function acknowledge_schedule(&$state,$id) {
     require_valid(owned($state['people'][$id]??null,$id),'This profile is not linked to your account.');
     $plan=field('ack_plan');
     require_valid(ctype_digit($plan));
-    $plan=(int)$plan;
+    record_schedule_review($state,$id,(int)$plan,field('ack_version'));
+}
+
+// Each caller checks access to the profile before applying the reviewed snapshot.
+function record_schedule_review(&$state,$id,$plan,$version) {
     $group=ack_groups($state,[$id=>true],null,$plan)[$plan][$id]??null;
-    require_valid($group && hash_equals($group['version'],field('ack_version')),'Your assignments changed. Refresh your schedule and review the latest dates.');
-    if ($group['at']) return;
-    $state['acknowledgments'][$plan][$id]=['items'=>$group['items'],'at'=>time()];
+    require_valid($group && hash_equals($group['version'],$version),'Your assignments changed. Refresh your schedule and review the latest dates.');
+    if ($group['at']) return $group['at'];
+    $at=time();
+    $state['acknowledgments'][$plan][$id]=['items'=>$group['items'],'at'=>$at];
+    return $at;
 }
 
 function ack_portal($state,$profiles,$preview,$home=false) {

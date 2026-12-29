@@ -47,6 +47,10 @@ On older sites hide editing when GET me omits account. The server derives the lo
 ## Verification
 
 The isolated WordPress integration suite includes tests/mobile.php. Test with synthetic profiles and mail interception. Check a real HTTPS host and physical devices before rollout. Verify authorization forwarding, cache exclusions, QR scanning, family visibility and revocation. Never use parish credentials in a shared test script.
-# Mobile notification preferences
+## Schedule acknowledgment
+
+Add `reviews=1` to GET /schedule for the selected linked profile. Each review covers one published schedule across all upcoming months. POST /position with action `acknowledge`, numeric profile and plan, and the review version. Reload after a 409 and review the changed assignments. The portal and app share the same record. This leaves substitute requests unchanged. Older sites omit reviews.
+
+## Mobile notification preferences
 
 Authenticated POST /preferences accepts a numeric profile and op read or save. Only active account holders can edit their own choices. Save includes the revision and phone returned by read, all five modes (reminders, changes, signup, cover, groups), and separate boolean reminderConsent and otherConsent for new SMS selections. Each mode is email, sms, both or off. Reload after a 409. Push alerts use /push separately per device.
