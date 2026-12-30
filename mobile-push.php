@@ -176,6 +176,7 @@ function push_receipts($tickets) {
     if (!$tickets || !is_array($tickets)) return;
     $data=push_http('getReceipts',['ids'=>array_keys($tickets)]);
     foreach ($tickets as $ticket=>$ref) {
+        if (isset($ref[4])) broadcast_receipt($ref[4],$ticket,$data[$ticket]['status']??'unknown');
         if (($data[$ticket]['status']??'')==='error')
             log_delivery('Push','Device '.substr($ref[2],0,8),$ref[3]??'Push receipt','Undelivered',push_failure_reason($data[$ticket]));
         elseif (($data[$ticket]['status']??'')==='ok')

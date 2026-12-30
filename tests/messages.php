@@ -1,0 +1,151 @@
+<?php
+if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
+(function($s){
+    $s['parish_name']='St. Mark';
+    $s['reminder_schedule']=[7=>['time'=>'09:00','email_only'=>true],1=>['time'=>'','email_only'=>false]];
+    $_POST=['template'=>'reminder_email_7','subject'=>'{parish} · {ministry}','body'=>"Hello {first_name},\n{service} in {days} days."];
+    ParishRoster\change_message($s,'save_message');
+    $values=ParishRoster\example_values($s,'reminder_email_7');
+    verify_result($s['messages']['reminder_email_7']['subject']==='[parish] · [ministry]','old fields normalized on save');
+    $legacy=$s;
+    $legacy['messages']['announcement']=['subject'=>'{parish}','body'=>'{{AllAvailablePositions}}'];
+    verify_result(ParishRoster\message_template($legacy,'announcement')===['subject'=>'[parish]','body'=>'[open_positions]'],'old positions token preserved');
+    $custom=['subject'=>'[weekday] [ministry]','body'=>"[schedule] · [leaders]\n[next_assignment]\n[upcoming_assignments]"];
+    ParishRoster\validate_message($s,'assigned',$custom);
+    [$title,$message]=ParishRoster\render_message($s,'assigned',$values,$custom);
+    verify_result($title==='Sunday Lector' && str_contains($message,'Spring ministries · Jordan Lee') && str_contains($message,'May 16'),'new service and assignment fields');
+    foreach (ParishRoster\message_catalog($s) as $id=>$entry) {
+        ParishRoster\validate_message($s,$id,ParishRoster\message_template($s,$id));
+    }
+    verify_result(ParishRoster\render_message($s,'reminder_email_7',$values)===['St. Mark · Lector',"Hello Maria,\nSunday Mass in 7 days."],'reminder fields and line breaks');
+    verify_result(!str_contains(ParishRoster\render_message($s,'reminder_email_1',$values)[1],'Hello'),'independent reminder day wording');
+    $before=$s;
+    $_POST['destination']='preview@example.test';
+    $_POST['body']='Unsaved {first_name}';
+    $capture=function($pre,$a)use(&$sent){$sent=$a;return true;};
+    add_filter('pre_wp_mail',$capture,50,2);
+    ParishRoster\change_message($s,'test_message');
+    remove_filter('pre_wp_mail',$capture,50);
+    verify_result($s===$before && $sent['message']==='Unsaved Maria' && $sent['to']==='preview@example.test','single test uses unsaved sample content');
+    foreach (['login_sms'=>'No code','released'=>'{code}','test_sms'=>'{typo}'] as $id=>$invalid) {
+        $_POST=['template'=>$id,'subject'=>'Email','body'=>$invalid];
+        $blocked=false;
+        try { ParishRoster\change_message($s,'save_message'); } catch (InvalidArgumentException $e) { $blocked=true; }
+        verify_result($blocked,'reject incorrect fields for '.$id);
+    }
+    $copy=ParishRoster\unpack_backup(ParishRoster\backup_bytes($s,'temporary secret'),'temporary secret');
+    verify_result($copy['state']['messages']===$s['messages'],'transfer custom messages');
+    $_GET=['tab'=>'messages','template'=>'reminder_email_7'];
+    ob_start();
+    ParishRoster\messages_screen($s);
+    $html=ob_get_clean();
+    verify_result(str_contains($html,'Hello [first_name]') && str_contains($html,'[open_positions]') && str_contains($html,'data-test'),'render custom editor');
+    if (getenv('PARISH_EDITOR')) file_put_contents(dirname(getenv('PARISH_EDITOR')).'/message-demo.html','<meta charset="utf-8"><style>body{font:14px Arial;background:#eee}'.file_get_contents(__DIR__.'/../roster.css').file_get_contents(__DIR__.'/../messages.css').'</style><div class="parish">'.$html.'</div><script>'.file_get_contents(__DIR__.'/../messages.js').'</script>');
+    $_GET=['template'=>'administrator'];
+    ob_start();
+    ParishRoster\messages_screen($s);
+    $adminMessages=ob_get_clean();
+    verify_result(str_contains($adminMessages,'admin@example.test'),'administrator inbox selector');
+    foreach (['administrator'=>'Administrator notifications','bulletins'=>'Parish announcements','delivery'=>'Delivery log','broadcasts'=>'Push notifications'] as $key=>$label) {
+        $_GET=['template'=>$key];
+        ob_start();
+        ParishRoster\messages_screen($s);
+        $submenu=explode('</nav>',ob_get_clean())[0];
+        verify_result(str_contains($submenu,'aria-current="page">'.$label.'</a>') && substr_count($submenu,'<a ' )===11 && str_contains($submenu,'Email Template Designer'),'persistent message navigation '.$key);
+    }
+    $_GET=[];
+    $inbox=[];
+    $capture=function($pre,$args)use(&$inbox){$inbox[]=$args;return true;};
+    add_filter('pre_wp_mail',$capture,55,2);
+    $uid=wp_insert_user(['user_login'=>'monitor','user_email'=>'monitor@example.test','user_pass'=>wp_generate_password(),'role'=>'administrator']);
+    $_POST=['administrator'=>$uid,'copies'=>1,'activity'=>1];
+    ParishRoster\save_administrator_mail();
+    ParishRoster\deliver_message($s,'announcement','minister@example.test',[],['subject'=>'News','body'=>'Welcome']);
+    verify_result(count($inbox)===2 && $inbox[1]['to']==='monitor@example.test' && $inbox[1]['message']==='Welcome','private administrator copy');
+    ParishRoster\deliver_message($s,'login_email','minister@example.test',['code'=>'987654']);
+    verify_result(count($inbox)===4 && !str_contains(serialize($inbox[3]),'987654'),'sign-in code omitted');
+    ParishRoster\administrator_copy('test_sms','+12125550123',null,'Example text',false);
+    verify_result($inbox[4]['message']==='Example text','text copied through email');
+    $changed=$s;
+    $changed['people'][7]['away'][]='2034-05-02';
+    ParishRoster\administrator_activity($s,$changed,'preferences');
+    verify_result(str_contains($inbox[5]['message'],'2034-05-02'),'availability change notice');
+    $base=$s;
+    $base['events']=['mass'=>['service'=>5,'date'=>'2030-02-10','start'=>'10:00','end'=>'11:00','live'=>true,'slots'=>[['role'=>1,'who'=>7]]]];
+    $open=$base;
+    $open['events']['mass']['slots'][0]['request']='open';
+    $covered=$base;
+    $covered['events']['mass']['slots'][0]['who']=8;
+    ParishRoster\administrator_activity($base,$open,'request');
+    verify_result(count($inbox)===6,'substitute alerts can be disabled independently');
+    update_option(ParishRoster\ADMIN_MAIL_OPTION,['administrator'=>$uid,'activity'=>true]);
+    ParishRoster\administrator_activity($base,$open,'request');
+    ParishRoster\administrator_activity($open,$base,'withdraw');
+    ParishRoster\administrator_activity($open,$covered,'cover');
+    ParishRoster\administrator_activity($base,$covered,'staff');
+    verify_result(count($inbox)===10 && $inbox[6]['to']==='monitor@example.test' && str_contains($inbox[6]['subject'],'requested')
+        && str_contains($inbox[7]['subject'],'withdrawn') && str_contains($inbox[8]['message'],$s['people'][7]['name'].' → '.$s['people'][8]['name'])
+        && str_contains($inbox[9]['subject'],'Replacement assigned'),'one administrator substitute alert per action with activity enabled');
+    $swap=$open;
+    $swap['events']['other']=$covered['events']['mass'];
+    $swapped=$swap;
+    $swapped['events']['mass']['slots'][0]['who']=8;
+    $swapped['events']['other']['slots'][0]['who']=7;
+    ParishRoster\administrator_activity($swap,$swapped,'exchange');
+    verify_result(count($inbox)===11 && str_contains($inbox[10]['subject'],'Swap completed') && substr_count($inbox[10]['message'],'→')===2,'one swap alert covers both positions');
+    delete_option(ParishRoster\ADMIN_MAIL_OPTION);
+    ParishRoster\administrator_activity($base,$covered,'arrival');
+    verify_result(count($inbox)===12 && $inbox[11]['to']===get_option('admin_email'),'tablet substitute alert defaults to site administrator');
+    update_option(ParishRoster\ADMIN_MAIL_OPTION,['administrator'=>$uid,'activity'=>true]);
+    $user=get_userdata($uid);
+    $user->set_role('subscriber');
+    ParishRoster\administrator_activity($s,$changed,'preferences');
+    verify_result(count($inbox)===12,'former admin receives no notices');
+    $_POST=['administrator'=>'custom','custom_email'=>'team@example.test','substitutes'=>1,'activity'=>1];
+    ParishRoster\save_administrator_mail();
+    ParishRoster\administrator_activity($base,$open,'request');
+    verify_result(count($inbox)===13 && $inbox[12]['to']==='team@example.test','custom inbox receives substitute alert without an account');
+    ob_start();
+    ParishRoster\administrator_mail_screen();
+    verify_result(str_contains(ob_get_clean(),'value="team@example.test"'),'saved custom inbox displayed');
+    $_POST['custom_email']='invalid';
+    $rejected=false;
+    try { ParishRoster\save_administrator_mail(); } catch (InvalidArgumentException $e) { $rejected=true; }
+    verify_result($rejected && ParishRoster\administrator_address(get_option(ParishRoster\ADMIN_MAIL_OPTION))==='team@example.test','invalid custom recipient preserves saved address');
+    $current=get_current_user_id();
+    wp_set_current_user($uid);
+    $_POST['custom_email']='other@example.test';
+    ParishRoster\save_administrator_mail();
+    wp_set_current_user($current);
+    verify_result(ParishRoster\administrator_address(get_option(ParishRoster\ADMIN_MAIL_OPTION))==='team@example.test','delegated editor cannot redirect custom mail');
+    $_POST=['administrator'=>$current,'custom_email'=>'team@example.test'];
+    ParishRoster\save_administrator_mail();
+    verify_result(ParishRoster\administrator_address(get_option(ParishRoster\ADMIN_MAIL_OPTION))===get_userdata($current)->user_email,'switch back to administrator');
+    delete_option(ParishRoster\ADMIN_MAIL_OPTION);
+    $d=ParishRoster\email_defaults();
+    verify_result(!$d['enabled'],'designer starts disabled');
+    $_GET=['template'=>'designer'];
+    ob_start();
+    ParishRoster\messages_screen($s);
+    $designer=ob_get_clean();
+    verify_result(str_contains($designer,'data-email-design') && str_contains($designer,'sandbox'),'designer screen and isolated preview');
+    foreach (ParishRoster\message_catalog($s) as $id=>$entry) {
+        if ($entry[2]===null) continue;
+        [$subject,$body,$html]=ParishRoster\email_sample($s,$id);
+        [$markup,$plain]=ParishRoster\email_layout($d,$body,$html);
+        verify_result(str_contains($markup,'</html>') && $plain!=='','designer preview '.$id);
+    }
+    $d['enabled']=true;
+    update_option(ParishRoster\EMAIL_DESIGN,$d,false);
+    ParishRoster\send_email('test_design','demo@example.test','Subject',"A <tag> & B\n".ParishRoster\substitutes_url());
+    $sent=end($inbox);
+    verify_result(str_contains($sent['message'],'A &lt;tag&gt; &amp; B') && str_contains($sent['message'],'View substitute requests') && str_contains(implode(' ',$sent['headers']),'text/html'),'designer escapes text and retains substitute link');
+    $link='<a href="https://example.test/serve">Volunteer</a>';
+    ParishRoster\send_email('test_design','demo@example.test','Subject',$link,['Content-Type: text/html; charset=UTF-8']);
+    verify_result(str_contains(end($inbox)['message'],$link) && str_contains(ParishRoster\email_layout($d,$link,true)[1],'https://example.test/serve'),'designer preserves HTML links and plain alternative');
+    wp_mail('other@example.test','Other plugin','Unchanged');
+    verify_result(end($inbox)['message']==='Unchanged','designer leaves other plugins alone');
+    delete_option(ParishRoster\EMAIL_DESIGN);
+    $_GET=[];
+    remove_filter('pre_wp_mail',$capture,55);
+})($state);

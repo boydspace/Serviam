@@ -2,6 +2,7 @@
 namespace ParishRoster;
 defined('ABSPATH') || exit;
 require_once __DIR__.'/push-diagnostics.php';
+require_once __DIR__.'/broadcasts.php';
 
 // Dashboard is a view of existing permissions, never a new grant.
 function dashboard_coverage($state,$scope=null) {
@@ -230,6 +231,7 @@ add_action('admin_post_serviam_copy_download',function(){
 });
 
 function backup_dashboard_assets() {
+    if (current_user_can('manage_options')) wp_enqueue_script('serviam-broadcasts',plugins_url('broadcasts.js',__FILE__),[],'1.166.0',true);
     if (current_user_can('manage_options')) wp_enqueue_script('serviam-push-diagnostics',plugins_url('push-diagnostics.js',__FILE__),[],'1.165.0',true);
     if (current_user_can('manage_options')) wp_enqueue_script('serviam-campaign',plugins_url('welcome-campaign.js',__FILE__),[],'1.83.0',true);
     if (current_user_can('manage_options')) wp_enqueue_script('serviam-launch',plugins_url('launch.js',__FILE__),[],'1.81.0',true);
@@ -348,6 +350,7 @@ function administrator_dashboard($state) {
     echo '</div><div class="line">';
     if (isset($edit['schedule'])) echo '<a class="button button-primary" href="'.esc_url(add_query_arg('wizard',1,url('schedule'))).'">Create schedule</a>';
     if ($wp) echo '<a class="button" href="'.esc_url(campaign_url()).'">Welcome campaigns</a>';
+    if ($wp) echo '<a class="button" style="background:#942e22;color:white;border-color:#942e22" href="'.esc_url(add_query_arg(['template'=>'broadcasts','priority'=>'emergency'],url('messages'))).'">Send Emergency Alert</a>';
     if (isset($edit['messages'])) echo '<a class="button" href="'.esc_url(add_query_arg('template','compose',url('messages'))).'">Write group email</a>';
     echo '</div></div>';
     notification_center($state);

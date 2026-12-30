@@ -159,7 +159,7 @@ function mobile_dispatch($request,$path) {
             if (!is_int($pid) || !isset($profiles[$pid])) return mobile_error('profile',403,'Choose a linked profile.');
             $read=$input['read']??[];
             if (!is_array($read) || count($read)>50 || array_filter($read,fn($v)=>!is_string($v))) return $invalid;
-            $news=($input['news']??false)===true?mobile_news($state):[];
+            $news=($input['news']??false)===true?array_merge(broadcast_news($state,$id,$pid),mobile_news($state)):[];
             return ['items'=>mobile_inbox($epoch,$pid,[],$read,$news)];
         }
         if ($path==='devices') {

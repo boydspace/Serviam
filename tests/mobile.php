@@ -115,6 +115,8 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         }
         verify_result(count($messages)===6,'One device per practice alert');
         $messages=[];
+        require __DIR__.'/broadcasts.php';
+        $messages=[];
         $call('position',200,$t,['action'=>'request']+$mine[0]);
         push_flush();
         verify_result(count($messages)===1 && $messages[0]['data']['type']==='cover' && $messages[0]['to']===$token,'Push reaches eligible substitute');
