@@ -26,7 +26,7 @@ function outreach_screen($state) {
             } elseif (!empty($slot['request'])) $requests[]=[$key,$i];
         }
     }
-    echo '<section><h2>Sign-ups &amp; substitutes</h2><p>Invite volunteers across services or choose one opening below. Blocked dates and conflicting assignments are excluded. Volunteers use their Serviam accounts to claim a position.</p>';
+    echo '<section><h2>Sign-ups &amp; substitutes</h2><p>Qualified ministers can volunteer for published openings without an invitation, even outside their usual service preferences. To send invitations, choose multiple services or one opening below. Blocked dates and conflicting assignments are excluded. Volunteers use their Serviam accounts to claim a position.</p>';
     echo '<a href="'.esc_url(volunteer_url()).'" target="_blank" rel="noopener">Open volunteer portal ↗</a> · <a href="'.esc_url(add_query_arg('template','invite',url('messages'))).'">Edit email templates</a></section>';
     if (!$selected) gap_settings_screen($state);
     if (!$selected) digest_reminder_screen($state);

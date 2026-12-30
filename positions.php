@@ -8,7 +8,8 @@ function position_token($person,$key,$event,$role,$action) {
     return hash('sha256',serialize([$person,$key,$event['date'],$event['start'],$role,$action]));
 }
 
-function position_rows($state,$person,$busy,$onlyRole=0,$forEmail=false) {
+function position_rows($state,$person,$busy,$onlyRole=0,$forEmail=false,$forDigest=false) {
+    $outreach=$forEmail || $forDigest;
     $p=$state['people'][$person]??null;
     if (!$p || !$p['active']) return [];
     $rows=[];
@@ -17,12 +18,12 @@ function position_rows($state,$person,$busy,$onlyRole=0,$forEmail=false) {
         foreach ($event['slots'] as $i=>$slot) {
             if ($onlyRole && $slot['role']!==$onlyRole) continue;
             if (!empty($slot['arrival']) || $slot['who']===$person) continue;
-            if (signup_open($state,$event,$slot)) $action='signup';
+            if ($outreach ? signup_promoted($state,$event,$slot) : signup_open($state,$event,$slot)) $action='signup';
             elseif ($slot['who'] && !empty($slot['request'])) $action='cover';
             else continue;
             $role=$slot['role'];
             if ($forEmail && !in_array(notice_choice($p,$action),['email','both'],true)) continue;
-            if (!can_cover($state,$person,$key,$i,$busy)) continue;
+            if ($outreach ? !can_cover($state,$person,$key,$i,$busy) : !can_volunteer($state,$person,$key,$i,$busy)) continue;
             // Identify the opening, never authorize the click. Re-evaluate the
             // first remaining equivalent slot when one of several is filled.
             $token=position_token($person,$key,$event,$role,$action);

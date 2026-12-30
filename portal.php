@@ -141,7 +141,7 @@ function portal_content($part) {
         foreach ($state['events'] as $key=>$event) {
             $openings=[];
             foreach ($event['slots'] as $i=>$slot) {
-                if (!signup_open($state,$event,$slot) || !can_cover($state,$id,$key,$i,$busy)) continue;
+                if (!signup_open($state,$event,$slot) || !can_volunteer($state,$id,$key,$i,$busy)) continue;
                 $openings[$slot['role']][]=$i;
             }
             if (!$openings) continue;

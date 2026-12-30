@@ -19,8 +19,8 @@ function certification_gaps($state,$person,$role,$date) {
     return $gaps;
 }
 
-function eligible_for_service($state,$person,$event,$role,$busy) {
-    return eligible($person,$event,$role,$busy) && !certification_gaps($state,$person,$role,$event['date']);
+function eligible_for_service($state,$person,$event,$role,$busy,$voluntary=false) {
+    return eligible($person,$event,$role,$busy,$voluntary) && !certification_gaps($state,$person,$role,$event['date']);
 }
 
 const REQUIREMENT_MODES=['track'=>'Track only','required'=>'Required to serve','archived'=>'Archived'];

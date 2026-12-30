@@ -65,7 +65,7 @@ function parish_position_actions($state,$profiles,$busy,$key,$i,$op) {
     $slot=$event['slots'][$i];
     $action=$op==='cover'?'Cover':'Sign up';
     foreach ($profiles as $person=>$label) {
-        if ($person===$slot['who'] || !can_cover($state,$person,$key,$i,$busy)) continue;
+        if ($person===$slot['who'] || !can_volunteer($state,$person,$key,$i,$busy)) continue;
         echo '<div class="sv-direct-signup">';
         portal_form($op,$person,$key,$i);
         $text=count($profiles)>1?$action.' as '.$label:$action;
@@ -98,7 +98,7 @@ function available_position($state,$profiles,$busy,$key,$i) {
     $slot=$event['slots'][$i];
     if ($slot['who']?!coverage_open($event,$slot):!signup_open($state,$event,$slot)) return false;
     foreach ($profiles as $id=>$name) {
-        if ($id!==$slot['who'] && can_cover($state,$id,$key,$i,$busy)) return true;
+        if ($id!==$slot['who'] && can_volunteer($state,$id,$key,$i,$busy)) return true;
     }
     return false;
 }

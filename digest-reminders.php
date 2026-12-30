@@ -30,7 +30,7 @@ function schedule_digest_reminders(&$state,$digest) {
         $event=$state['events'][$key];
         foreach ($event['slots'] as $i=>$slot) {
             if (empty($roles[$slot['role']][$slot['who']?'cover':'signup'])) continue;
-            if (!signup_open($state,$event,$slot) && !($slot['who'] && coverage_open($event,$slot))) continue;
+            if (!signup_promoted($state,$event,$slot) && !($slot['who'] && coverage_open($event,$slot))) continue;
             $state['digest_reminders'][digest_slot_key($key,$event,$i)]=$rule;
         }
     }
@@ -44,7 +44,7 @@ function active_digest_slots($state) {
         foreach ($event['slots'] as $i=>$slot) {
             $id=digest_slot_key($key,$event,$i);
             if (!isset($state['digest_reminders'][$id])) continue;
-            if (signup_open($state,$event,$slot) || ($slot['who'] && coverage_open($event,$slot)))
+            if (signup_promoted($state,$event,$slot) || ($slot['who'] && coverage_open($event,$slot)))
                 $active[$id]=[$key,$i];
         }
     }

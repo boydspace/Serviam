@@ -48,7 +48,7 @@ function volunteer_digest($state,$draft,$role,$from,$to,$open,$subs,$due=null,$d
                 unset($scope['events'][$key]['slots'][$i]);
                 continue;
             }
-            if (!$slot['who'] && !signup_open($state,$event,$slot)) {
+            if (!$slot['who'] && !signup_promoted($state,$event,$slot)) {
                 if (!$open) continue;
                 $scope['events'][$key]['invites'][$r]=['started'=>1];
                 $closed[$key][$r]=true;
@@ -58,7 +58,7 @@ function volunteer_digest($state,$draft,$role,$from,$to,$open,$subs,$due=null,$d
     $recipients=$activate=$covered=[];
     foreach ($state['people'] as $person=>$p) {
         if (!$p['active']) continue;
-        foreach (position_rows($scope,$person,$busy,$role) as $row) {
+        foreach (position_rows($scope,$person,$busy,$role,false,true) as $row) {
             $targets=notice_targets($state,$p,$row['action']);
             if (!$targets) continue;
             $key=$row['key'];

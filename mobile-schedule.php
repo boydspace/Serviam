@@ -33,7 +33,7 @@ function mobile_schedule($request,$state,$profiles) {
                     $actions[]=$requested?'withdraw':'request';
                     if (!$requested && !$confirmed) $actions[]='confirm';
                 } elseif (($s['who']?coverage_open($event,$s):signup_open($state,$event,$s)) &&
-                    can_cover($state,$actor,$key,$i,$busy)) {
+                    can_volunteer($state,$actor,$key,$i,$busy)) {
                     $actions[]=$s['who']?'cover':'signup';
                 }
             }

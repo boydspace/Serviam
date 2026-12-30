@@ -22,7 +22,7 @@ function portal_home($state,$profiles,$busy,$admin) {
             elseif ($slot['who'] && !empty($slot['request'])) $type='substitutes';
             else continue;
             foreach ($profiles as $id=>$name) {
-                if ($id===$slot['who'] || !can_cover($state,$id,$key,$i,$busy)) continue;
+                if ($id===$slot['who'] || !can_volunteer($state,$id,$key,$i,$busy)) continue;
                 $counts[$type]++;
                 $first[$type]??=$state['roles'][$slot['role']].' · '.day($event['date'])->format('D, M j').' · '.clock_time($event['start']);
                 break;

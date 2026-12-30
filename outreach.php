@@ -148,7 +148,7 @@ function change_outreach(&$state,$op) {
     require_valid(!empty($e['live']) && upcoming($e) && isset($state['roles'][$role]),'Select an upcoming published service.');
     if ($op==='close_signup') {
         unset($state['events'][$key]['invites'][$role]);
-        return 'Invitation closed. Existing assignments and annual schedule settings are unchanged.';
+        return 'Invitation stopped. Published openings remain available to qualified volunteers.';
     }
     foreach ($e['slots'] as $i=>$slot) {
         if ($slot['role']!==$role || $slot['who'] || !empty($slot['arrival'])) continue;
@@ -235,7 +235,7 @@ function send_invitation($state,$key,$role,$draft) {
     $result=send_coverage($key,['invites',$role],$state['events'][$key]['invites'][$role]['token']);
     if (!$result) return 'Invitation queued. Check Messages for status.';
     [$sent,$total]=$result;
-    return "Sign-up open. WordPress accepted $sent of $total invitation emails. Delivery is unconfirmed.";
+    return "WordPress accepted $sent of $total invitation emails. Delivery is unconfirmed.";
 }
 
 function notify_sub_request($state,$before,$key,$i) {

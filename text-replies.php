@@ -82,7 +82,7 @@ function reply_hint($state,$phone,$key,$i,$id=null) {
     if (!$id || !$s || empty($e['live']) || !upcoming($e) || !empty($s['arrival'])) return '';
     $kind=reply_kind($s,$id);
     if (!reply_allowed($state,$id,$kind) || ($kind==='cover' && !coverage_open($e,$s)) ||
-        ($kind==='signup' && !signup_open($state,$e,$s))) return '';
+        ($kind==='signup' && !signup_promoted($state,$e,$s))) return '';
     $stamp=reply_stamp($state,$id,$key,$i);
     for ($n=0;$n<4;$n++) {
         $code=wp_rand(100000,999999);
@@ -106,7 +106,7 @@ function reply_list($state,$id,$cmd,$page) {
         foreach ($e['slots'] as $i=>$s) {
             $kind=reply_kind($s,$id);
             if (!empty($s['arrival']) || $own!==($kind==='own') || !reply_allowed($state,$id,$kind)) continue;
-            if (!$own && (!($kind==='signup'?signup_open($state,$e,$s):coverage_open($e,$s)) || !can_cover($state,$id,$key,$i,$busy))) continue;
+            if (!$own && (!($kind==='signup'?signup_promoted($state,$e,$s):coverage_open($e,$s)) || !can_cover($state,$id,$key,$i,$busy))) continue;
             $items[]=[$e['date'].' '.$e['start'],$key,$i];
         }
     }

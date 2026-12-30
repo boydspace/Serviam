@@ -104,7 +104,7 @@ function preference_fields($state,$p,$editableRoles=false,$personId=0) {
     $roles=$p['roles']??[];
     $choices=ministry_choices($state['services']);
     $any=false;
-    echo '<fieldset data-preferences><legend>Service preferences by ministry</legend>';
+    echo '<fieldset data-preferences><legend>Service preferences by ministry</legend><p>Volunteer only skips automatic scheduling. You can still choose a published opening. Block dates when you cannot serve.</p>';
     foreach ($state['roles'] as $role=>$name) {
         $show=in_array($role,$roles,true);
         if ((!$show && !$editableRoles) || empty($choices[$role])) continue;
@@ -115,7 +115,7 @@ function preference_fields($state,$p,$editableRoles=false,$personId=0) {
         unset($items['annual']);
         if ($annual) $items['annual']=$annual;
         foreach ($items as $key=>$times) {
-            $options=[1=>'Preferred',2=>'Available',3=>'Backup',0=>'Unavailable'];
+            $options=[1=>'Preferred',2=>'Available',3=>'Backup',0=>'Volunteer only'];
             if ($key==='annual') {
                 $label='Special / yearly services';
                 $default=$state['annual_default']??0;
@@ -271,9 +271,13 @@ function coordinates($state,$role) {
     if (ministry_schedule_access($state)!==null) return false;
     return in_array($role,$GLOBALS['serviam_account']['roles']??[],true);
 }
-function signup_open($state,$event,$slot) {
+function signup_promoted($state,$event,$slot) {
     return (!empty($slot['rotation_open']) || !empty($event['invites'][$slot['role']]) || (!empty($event['signup']) && !empty($state['services'][$event['service']]['once'])))
-        && $event['live'] && upcoming($event) && !$slot['who'] && empty($slot['arrival']);
+        && signup_open($state,$event,$slot);
+}
+
+function signup_open($state,$event,$slot) {
+    return $event['live'] && upcoming($event) && !$slot['who'] && empty($slot['arrival']);
 }
 
 function opportunities($state) {
@@ -283,6 +287,12 @@ function opportunities($state) {
         foreach ($e['slots'] as $i=>$slot) if (!empty($slot['request'])) $requests[] = [$key,$i];
     }
     return $requests;
+}
+// Only ministers choosing a vacant position may override their usual service preferences.
+function can_volunteer($state,$id,$key,$i,$busy) {
+    $event=$state['events'][$key];
+    $slot=$event['slots'][$i];
+    return eligible_for_service($state,$state['people'][$id],$event,$slot['role'],$busy[$id][$event['date']]??[],!$slot['who']);
 }
 function can_cover($state,$id,$key,$i,$busy,$except=null) {
     $event = $state['events'][$key];
@@ -328,7 +338,7 @@ function change_position(&$state,$op,$id,$key,$i,$busy) {
     $slot=$event['slots'][$i];
     require_valid($event['live'] && upcoming($event) && !empty($state['people'][$id]['active']));
     if ($op==='signup') {
-        require_valid(signup_open($state,$event,$slot) && can_cover($state,$id,$key,$i,$busy),'This position is no longer available to you. Refresh your schedule.');
+        require_valid(signup_open($state,$event,$slot) && can_volunteer($state,$id,$key,$i,$busy),'This position is no longer available to you. Refresh your schedule.');
         place($state,$key,$i,$id);
     } elseif ($op==='request') {
         request_substitute($state,$key,$i,$id);

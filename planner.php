@@ -102,8 +102,8 @@ function unavailable_on($person,$date) {
     return false;
 }
 
-function eligible($person, $event, $role, $busy) {
-    if (event_preference($person,$event,$role) === 0 || !$person['active'] || !in_array($role, $person['roles']) ||
+function eligible($person, $event, $role, $busy, $voluntary=false) {
+    if ((!$voluntary && event_preference($person,$event,$role) === 0) || !$person['active'] || !in_array($role, $person['roles']) ||
         unavailable_on($person,$event['date'])) {
         return false;
     }
