@@ -3,8 +3,8 @@ namespace ParishRoster;
 defined('ABSPATH') || exit;
 
 // Delegated schedule access does not authorize speaking as another person.
-function roster_memberships($state) {
-    $a=$GLOBALS['serviam_account']??[];
+function roster_memberships($state,$account=null) {
+    $a=$account??$GLOBALS['serviam_account']??[];
     $members=[];
     foreach ($a['holders']??$a['people']??[] as $id) {
         $p=$state['people'][$id]??[];
@@ -108,11 +108,16 @@ function send_roster_note($state) {
     $role=absint(field('ministry'));
     $from=absint(field(isset($_POST['sender'])?'sender':'person'));
     $to=absint(field('recipient'));
-    $owners=roster_memberships($state)[$role]??[];
-    require_valid(empty($GLOBALS['serviam_account']['preview']) && in_array($from,$owners,true)
+    $note=is_string($_POST['note']??null)?wp_unslash($_POST['note']):'';
+    relay_roster_note($state,$GLOBALS['serviam_account']??[],$role,$from,$to,$note);
+}
+
+function relay_roster_note($state,$account,$role,$from,$to,$text) {
+    $owners=roster_memberships($state,$account)[$role]??[];
+    require_valid(empty($account['preview']) && in_array($from,$owners,true)
         && !in_array($to,$owners,true) && roster_contactable($state,$from,$role)
         && roster_contactable($state,$to,$role),'This contact is unavailable.');
-    $note=is_string($_POST['note']??null)?sanitize_textarea_field(wp_unslash($_POST['note'])):'';
+    $note=sanitize_textarea_field($text);
     require_valid((bool)preg_match('/^.{1,1200}$/usD',$note),'Enter a message of up to 1,200 characters.');
     require_valid(code_limit("note:$from",10,HOUR_IN_SECONDS) && code_limit("pair:$from:$to",3,HOUR_IN_SECONDS),'Message limit reached. Try again in an hour.');
     $reply=add_query_arg(['sv_page'=>'roster','sv_group'=>$role,'sv_to'=>$from],volunteer_url());

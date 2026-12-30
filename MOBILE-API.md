@@ -47,6 +47,10 @@ On older sites hide editing when GET me omits account. The server derives the lo
 ## Verification
 
 The isolated WordPress integration suite includes tests/mobile.php. Test with synthetic profiles and mail interception. Check a real HTTPS host and physical devices before rollout. Verify authorization forwarding, cache exclusions, QR scanning, family visibility and revocation. Never use parish credentials in a shared test script.
+## Ministry roster
+
+Authenticated POST /roster uses a numeric account-holder profile. Send op list with optional role and opening key. The response contains ministry choices, upcoming openings, names, captain and contact flags. Send op send with role, recipient and note to use the parish email relay. The server rechecks access and applies the portal's message limits. No contact details are returned. Avoid automatic retries after a timeout.
+
 ## Schedule acknowledgment
 
 Add `reviews=1` to GET /schedule for the selected linked profile. Each review covers one published schedule across all upcoming months. POST /position with action `acknowledge`, numeric profile and plan, and the review version. Reload after a 409 and review the changed assignments. The portal and app share the same record. This leaves substitute requests unchanged. Older sites omit reviews.
