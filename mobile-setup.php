@@ -27,8 +27,9 @@ function mobile_settings() {
     if ($enabled && $secure) echo ' <button class="button" name="mode" value="reset">Sign out all mobile devices</button>';
     echo '</form>';
     if ($enabled && $secure && !safe_mode()) {
-        wp_enqueue_script('serviam-mobile-qr',plugins_url('mobile-qr.js',__FILE__),[],'1.154.0',true);
-        echo '<h3>Connect to this parish</h3><p>The code contains only the public parish address. Each minister must sign in separately. The mobile app is still in development.</p>';
+        wp_enqueue_script('serviam-mobile-qr',plugins_url('mobile-qr.js',__FILE__),[],'1.170.0',true);
+        echo '<h3>Parish QR code</h3><p>Download the code for your bulletin or display it for ministers to scan. It contains only the public connection address. Each minister signs in separately.</p>';
+        echo '<p>In Serviam Mobile, tap <strong>Scan parish QR code</strong>, check the website and connect. If already connected, choose Change parish on the sign-in screen. For manual entry use <strong>'.esc_html(home_url('/')).'</strong>.</p>';
         echo '<div data-sv-qr="'.esc_attr($url).'"></div><a href="'.esc_url($url).'">Check parish connection</a><p style="overflow-wrap:anywhere">'.esc_html($url).'</p>';
     }
     echo '</section>';

@@ -2316,10 +2316,34 @@ function renderParishCode() {
             code.addData(new URL(box.dataset.svQr).href);
             code.make();
             const image = document.createElement('img');
-            image.src = code.createDataURL(5);
+            // Keep four white modules on each side and whole pixels per square for print.
+            const modules = code.getModuleCount();
+            const scale = Math.ceil(1200 / (modules + 8));
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = (modules + 8) * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#000';
+            for (let y = 0; y < modules; y++) {
+                for (let x = 0; x < modules; x++) {
+                    if (code.isDark(y, x)) ctx.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+                }
+            }
+            image.src = canvas.toDataURL('image/png');
+            image.width = 260;
+            image.style.height = 'auto';
+            image.style.display = 'block';
             image.alt = 'Scan to connect Serviam to this parish';
             image.style.maxWidth = '100%';
-            box.append(image);
+            const download = document.createElement('a');
+            download.className = 'button';
+            download.href = image.src;
+            download.download = 'serviam-' + new URL(box.dataset.svQr).hostname + '.png';
+            download.textContent = 'Download parish QR code (PNG)';
+            const actions = document.createElement('p');
+            actions.append(download);
+            box.append(image, actions);
         } catch {
             box.textContent = 'Enter the parish connection address manually.';
         }
