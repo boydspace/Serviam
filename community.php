@@ -288,11 +288,11 @@ function opportunities($state) {
     }
     return $requests;
 }
-// Only ministers choosing a vacant position may override their usual service preferences.
+// Voluntary signup and substitute coverage both override ordinary service preferences.
 function can_volunteer($state,$id,$key,$i,$busy) {
     $event=$state['events'][$key];
     $slot=$event['slots'][$i];
-    return eligible_for_service($state,$state['people'][$id],$event,$slot['role'],$busy[$id][$event['date']]??[],!$slot['who']);
+    return eligible_for_service($state,$state['people'][$id],$event,$slot['role'],$busy[$id][$event['date']]??[],true);
 }
 function can_cover($state,$id,$key,$i,$busy,$except=null) {
     $event = $state['events'][$key];
@@ -345,7 +345,7 @@ function change_position(&$state,$op,$id,$key,$i,$busy) {
     } elseif ($op==='withdraw') {
         withdraw_substitute($state,$key,$i,$id);
     } elseif ($op==='cover') {
-        require_valid($slot['who'] && $slot['who']!==$id && coverage_open($event,$slot) && can_cover($state,$id,$key,$i,$busy),'This substitute request is no longer available to you.');
+        require_valid($slot['who'] && $slot['who']!==$id && coverage_open($event,$slot) && can_volunteer($state,$id,$key,$i,$busy),'This substitute request is no longer available to you.');
         place($state,$key,$i,$id);
     } else require_valid(false);
 }

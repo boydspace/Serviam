@@ -162,7 +162,7 @@ function portal_content($part) {
             $e=$state['events'][$key];
             $slot=$e['slots'][$i];
             $description=event_title($state,$e).' · '.$state['roles'][$slot['role']];
-            if ($slot['who']!==$id && can_cover($state,$id,$key,$i,$busy)) {
+            if ($slot['who'] && $slot['who']!==$id && coverage_open($e,$slot) && can_volunteer($state,$id,$key,$i,$busy)) {
                 if ($showCover) echo '<h4>Substitutes needed</h4>';
                 $showCover=false;
                 $hasRequests=true;

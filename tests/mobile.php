@@ -207,6 +207,8 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         [$choice]=read_state();
         unset($choice['events']['first']['invites']);
         $choice['people'][8]['preferences']['by_role'][2][$event['service']]=0;
+        $choice['people'][8]['preferences']['by_role'][1][$event['service']]=0;
+        verify_result(!can_cover($choice,8,'first',0,[]) && can_volunteer($choice,8,'first',0,[]),'Voluntary substitute coverage outside preferences without expanding outreach');
         update_option(OPTION,$choice,false);
         verify_result(!can_cover($choice,8,'first',1,[]) && can_volunteer($choice,8,'first',1,[]),'Volunteer outside scheduling preferences without invitation');
         $open=$positions($b,'openings');
