@@ -24,7 +24,10 @@ function portal_home($state,$profiles,$busy,$admin) {
             foreach ($profiles as $id=>$name) {
                 if ($id===$slot['who'] || !can_volunteer($state,$id,$key,$i,$busy)) continue;
                 $counts[$type]++;
-                $first[$type]??=$state['roles'][$slot['role']].' · '.day($event['date'])->format('D, M j').' · '.clock_time($event['start']);
+                if (!isset($first[$type])) {
+                    $summary=$state['roles'][$slot['role']].' · '.day($event['date'])->format('D, M j').' · '.clock_time($event['start']);
+                    $first[$type]=$type==='substitutes'?portal_coverage_label($state,$slot,$summary):$summary;
+                }
                 break;
             }
         }

@@ -60,6 +60,11 @@ function parish_position($state,$slot) {
     return [$id,$name];
 }
 
+function portal_coverage_label($state,$slot,$description) {
+    [$id,$name]=parish_position($state,$slot);
+    return ($id && $name && $name!=='Assigned' ? 'Cover for '.$name.' · ' : 'Cover ').$description;
+}
+
 function parish_position_actions($state,$profiles,$busy,$key,$i,$op) {
     $event=$state['events'][$key];
     $slot=$event['slots'][$i];

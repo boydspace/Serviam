@@ -167,7 +167,7 @@ function portal_content($part) {
                 $showCover=false;
                 $hasRequests=true;
                 portal_form('cover',$id,$key,$i);
-                finish('Cover '.$description);
+                finish(portal_coverage_label($state,$slot,$description));
             }
             if ($slot['who']!==$id) continue;
             foreach ($requests as [$other,$j]) {
