@@ -155,7 +155,8 @@ function mobile_dispatch($request,$path) {
             if (!is_int($pid) || !isset($profiles[$pid])) return mobile_error('profile',403,'Choose a linked profile.');
             $read=$input['read']??[];
             if (!is_array($read) || count($read)>50 || array_filter($read,fn($v)=>!is_string($v))) return $invalid;
-            return ['items'=>mobile_inbox($epoch,$pid,[],$read)];
+            $news=($input['news']??false)===true?mobile_news($state):[];
+            return ['items'=>mobile_inbox($epoch,$pid,[],$read,$news)];
         }
         if ($path==='devices') {
             $list=[];
@@ -178,7 +179,7 @@ function mobile_dispatch($request,$path) {
             $token=$input['token']??null;
             if (!is_string($token) || ($token!=='' && !preg_match('/^Expo(nent)?PushToken\[[a-zA-Z0-9_-]{10,180}\]$/D',$token))) return $invalid;
             $types=$input['types']??[];
-            if (!is_array($types) || count($types)>4) return $invalid;
+            if (!is_array($types) || count($types)>count(PUSH_TYPES)) return $invalid;
             foreach ($types as $type) if (!in_array($type,PUSH_TYPES,true)) return $invalid;
             if ($token==='') unset($devices[$current]['push'],$devices[$current]['types']);
             else {
@@ -201,7 +202,7 @@ function mobile_dispatch($request,$path) {
             $owner=personal_contact_key($state,$id)?$a['people'][0]:null;
             $account=['owner'=>$owner,'email'=>$a['code_email']??'','phone'=>$a['code_phone']??''];
             return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account,
-                'push'=>['types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),
+                'push'=>['types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),'announcements'=>true,
                     'profiles'=>array_values(array_intersect(array_keys($profiles),$a['holders']??$a['people']??[]))]];
         }
         require_once __DIR__.'/mobile-schedule.php';

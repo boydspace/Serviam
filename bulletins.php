@@ -69,6 +69,7 @@ function bulletin_change(&$state) {
 }
 
 function bulletin_email($state,$id) {
+    if (isset($_POST['include_announcement_push'])) push_bulletin($state,$id);
     $item=$state['bulletins'][$id];
     $addresses=bulletin_audience($state);
     $body=$item['body']."\n\n".volunteer_url();
@@ -150,6 +151,7 @@ function bulletin_screen($state) {
                 hidden('bulletin',$key);
                 hidden('bulletin_action','email');
                 echo '<label><input type="checkbox" name="confirm_email" required> Send the saved message and portal link to '.$audience.' unique destinations by email or text according to group preferences.</label>';
+                if (mobile_epoch()) echo '<label><input type="checkbox" name="include_announcement_push"> Also send a mobile alert to ministers who enabled parish announcement alerts and group messages.</label>';
                 finish(empty($row['emailed'])?'Send announcement':'Resend announcement');
             }
         }

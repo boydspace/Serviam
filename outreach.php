@@ -245,7 +245,7 @@ function notify_sub_request($state,$before,$key,$i) {
         [$busy]=workload($state);
         foreach ($state['people'] as $pid=>$person) {
             if ($pid!==$slot['who'] && can_cover($state,$pid,$key,$i,$busy))
-                push_event($state,$pid,'cover',$state['events'][$key],$slot['role']);
+                push_event($state,$pid,'cover',$state['events'][$key],$slot['role'],0,$slot['outreach']['token']);
         }
     }
     send_coverage($key,['slots',$i,'outreach'],$slot['outreach']['token']);

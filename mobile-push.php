@@ -2,10 +2,28 @@
 namespace ParishRoster;
 defined('ABSPATH') || exit;
 
-const PUSH_TYPES=['reminders','cover','changes','emergency'];
+const PUSH_TYPES=['reminders','cover','changes','emergency','announcement'];
+
+function mobile_target($event,$role,$request='') {
+    return hash('sha256',wp_json_encode([(string)$event['service'],$event['date'],$event['start'],(string)$role,$request]));
+}
+
+function mobile_bulletin_id($id,$item) {
+    return 'news-'.hash('sha256',serialize([$id,$item['updated'],$item['title'],$item['body']]));
+}
+
+function mobile_news($state) {
+    $news=[];
+    foreach (bulletin_list($state,true) as $id=>$item) {
+        $news[]=['id'=>mobile_bulletin_id($id,$item),'type'=>'announcement','time'=>(int)$item['updated'],
+            'date'=>$item['start'],'title'=>$item['title'],'body'=>$item['body']];
+        if (count($news)>=20) break;
+    }
+    return $news;
+}
 
 // Local, non-autoloaded history. Retry if another device marks items during delivery.
-function mobile_inbox($epoch,$pid,$batch=[],$read=[]) {
+function mobile_inbox($epoch,$pid,$batch=[],$read=[],$news=[]) {
     global $wpdb;
     $key='serviam_inbox_'.(int)$pid;
     $scope=hash('sha256',serialize([$epoch,production_mode()]));
@@ -15,6 +33,12 @@ function mobile_inbox($epoch,$pid,$batch=[],$read=[]) {
         $data=json_decode((string)$raw,true);
         $items=($data['scope']??null)===$scope?$data['items']:[];
         $changed=false;
+        $seen=($data['scope']??null)===$scope?($data['seen']??[]):[];
+        $newReads=array_diff(array_intersect(array_column($news,'id'),$read),$seen);
+        if ($newReads) {
+            $seen=array_slice(array_merge($newReads,$seen),0,80);
+            $changed=true;
+        }
         foreach ($items as $i=>$item) {
             if (!$item['read'] && in_array($item['id'],$read,true)) {
                 $items[$i]['read']=true;
@@ -22,22 +46,29 @@ function mobile_inbox($epoch,$pid,$batch=[],$read=[]) {
             }
         }
         foreach ($batch as $identity=>$job) {
-            $id=$job['reminder']?$identity:wp_generate_uuid4();
+            if ($job['type']==='announcement') continue;
+            $id=$job['id']??($job['reminder']?$identity:wp_generate_uuid4());
             if (in_array($id,array_column($items,'id'),true)) continue;
             array_unshift($items,['id'=>$id,'time'=>time(),'read'=>false]+
-                array_intersect_key($job,array_flip(['type','title','body','date'])));
+                array_intersect_key($job,array_flip(['type','title','body','date','target','kind'])));
             $changed=true;
         }
-        if (!$changed) return $items;
         $items=array_slice($items,0,50);
-        $new=wp_json_encode(compact('scope','items'));
+        $result=$items;
+        if ($news) {
+            foreach ($news as $entry) $result[]=$entry+['read'=>in_array($entry['id'],$seen,true)];
+            usort($result,static fn($a,$b)=>$b['time']<=>$a['time']);
+            $result=array_slice($result,0,50);
+        }
+        if (!$changed) return $result;
+        $new=wp_json_encode(compact('scope','items','seen'));
         require_valid($new!==false);
         $saved=$raw===null
             ? $wpdb->query($wpdb->prepare("INSERT IGNORE INTO $wpdb->options (option_name,option_value,autoload) VALUES (%s,%s,'no')",$key,$new))
             : $wpdb->query($wpdb->prepare("UPDATE $wpdb->options SET option_value=%s WHERE option_name=%s AND BINARY option_value=%s",$new,$key,$raw));
         if ($saved===1) {
             wp_cache_delete($key,'options');
-            return $items;
+            return $result;
         }
     }
     throw new \InvalidArgumentException();
@@ -48,7 +79,7 @@ function push_binding($epoch,$id,$account) {
 }
 
 // Only committed changes enter this request-local batch.
-function push_event($state,$person,$kind,$event,$role=0,$lead=0) {
+function push_event($state,$person,$kind,$event,$role=0,$lead=0,$request='') {
     if (!mobile_epoch() || communications_paused() || empty($state['people'][$person]['active'])) return;
     $type=in_array($kind,['assigned','released','rescheduled'],true)?'changes':$kind;
     if (!in_array($type,PUSH_TYPES,true)) return;
@@ -60,8 +91,24 @@ function push_event($state,$person,$kind,$event,$role=0,$lead=0) {
         day($event['date'])->format('D, M j').' · '.clock_time($event['start']);
     if ($role) $body.=' · '.wp_strip_all_tags($state['roles'][$role]??'');
     $identity=hash('sha256',serialize([$person,$kind,$event['service'],$event['date'],$event['start'],$role,$lead]));
+    if ($request!=='') $identity=hash('sha256',$identity.$request);
     $GLOBALS['serviam_push_jobs'][$identity]=['person'=>$person,'type'=>$type,'title'=>$title,'body'=>$body,
+        'id'=>$kind==='reminders'?$identity:wp_generate_uuid4(),'kind'=>$kind,
+        'target'=>mobile_target($event,$role,$request),
         'date'=>$event['date'],'month'=>substr($event['date'],0,7),'reminder'=>$kind==='reminders'];
+    if (!has_action('shutdown',__NAMESPACE__.'\push_flush')) add_action('shutdown',__NAMESPACE__.'\push_flush',5);
+}
+
+function push_bulletin($state,$id) {
+    $item=$state['bulletins'][$id];
+    if (!mobile_epoch() || communications_paused() || bulletin_status($item,current_time('Y-m-d'))!=='Live') return;
+    $key=mobile_bulletin_id($id,$item);
+    foreach ($state['people'] as $pid=>$person) {
+        if (empty($person['active']) || !wants_notice($person,'groups')) continue;
+        $GLOBALS['serviam_push_jobs'][$key.'-'.$pid]=['person'=>$pid,'id'=>$key,'type'=>'announcement',
+            'title'=>'Parish announcement','body'=>'Open Serviam to read the announcement.',
+            'month'=>substr($item['start'],0,7),'reminder'=>false];
+    }
     if (!has_action('shutdown',__NAMESPACE__.'\push_flush')) add_action('shutdown',__NAMESPACE__.'\push_flush',5);
 }
 
@@ -110,10 +157,12 @@ function push_flush() {
     $byPerson=[];
     foreach ($jobs as $key=>$job) {
         $p=$state['people'][$job['person']]??[];
-        if (!empty($p['active']) && wants_notice($p,$job['type']==='emergency'?'changes':$job['type']))
+        $category=match($job['type']){'emergency'=>'changes','announcement'=>'groups',default=>$job['type']};
+        if (!empty($p['active']) && wants_notice($p,$category))
             $byPerson[$job['person']][$key]=$job;
     }
     foreach ($byPerson as $pid=>$batch) {
+        if (!array_filter($batch,static fn($job)=>$job['type']!=='announcement')) continue;
         try { mobile_inbox($epoch,$pid,$batch); }
         catch (\InvalidArgumentException $e) { error_log('Serviam could not save mobile notifications.'); }
     }
@@ -136,7 +185,7 @@ function push_flush() {
                 if ($job['reminder'] && get_transient($dedup)) continue;
                 $messages[$dedup]=[['to'=>$d['push'],'title'=>'Serviam · '.$job['title'],'body'=>$job['body'],
                     'sound'=>'default','channelId'=>'serviam','priority'=>'high','ttl'=>$job['type']==='cover'?1800:3600,
-                    'data'=>['type'=>$job['type'],'month'=>$job['month'],'profile'=>$pid,'site'=>home_url('/')]],
+                    'data'=>['type'=>$job['type'],'month'=>$job['month'],'profile'=>$pid,'site'=>home_url('/'),'notification'=>$job['id']]],
                     [$id,$device,$digest],$job['reminder']];
             }
         }

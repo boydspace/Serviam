@@ -43,6 +43,7 @@ function mobile_schedule($request,$state,$profiles) {
                 'start'=>$event['start'],'end'=>$event['end'],'service'=>$state['services'][$event['service']]['name']??'Service',
                 'ministry'=>$state['roles'][$s['role']]??'Ministry','assigned'=>$assigned?($profiles[$assigned]??$name):null,
                 'mine'=>$own,'requested'=>$requested,'confirmed'=>$confirmed,'actions'=>$actions,
+                'target'=>$own?mobile_target($event,$s['role']):($requested?mobile_target($event,$s['role'],$s['outreach']['token']??''):null),
                 'stamp'=>$actions?reply_stamp($state,$actor,$key,$i):null
             ];
         }
