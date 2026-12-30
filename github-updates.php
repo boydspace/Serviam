@@ -9,7 +9,7 @@ const MAIN='catholic-scheduler/catholic-scheduler.php';
 const RELEASE_CACHE='serviam_github_latest_v1';
 
 function icon_url() {
-    return plugins_url('serviam-icon.png',__FILE__);
+    return plugins_url('serviam-icon.png?ver=2',__FILE__);
 }
 
 function plugin_icons() {
