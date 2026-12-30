@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/mobile-setup.php';
 
 function mobile_routes() {
-    foreach (['parish','login','password','me','account','availability','devices','logout','revoke','push','push-test','schedule','position','inbox','preferences','roster'] as $path) {
+    foreach (['parish','login','password','me','account','availability','devices','logout','revoke','push','push-test','schedule','position','inbox','preferences','roster','calendar'] as $path) {
         register_rest_route(MOBILE_NS,'/'.$path,[
             'methods'=>in_array($path,['parish','me','devices','schedule'],true)?'GET':'POST',
             'permission_callback'=>static function($request) use ($path){
@@ -81,7 +81,7 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password','preferences','roster']
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password','preferences','roster','calendar']
     ];
     if ($path==='password') {
         $op=$input['op']??null;
@@ -143,6 +143,21 @@ function mobile_dispatch($request,$path) {
         $current=null;
         foreach ($devices as $key=>$d) if (hash_equals($d['hash'],hash('sha256',$secret))) $current=$key;
         if (!$current) return $expired;
+        if ($path==='calendar') {
+            $pid=$input['profile']??null;
+            if (!is_int($pid) || !isset($profiles[$pid])) return mobile_error('profile',403,'Choose a linked profile.');
+            $op=$input['op']??null;
+            if (!in_array($op,['read','create','revoke'],true) || array_diff(array_keys($input),['profile','op','revision'])) return $invalid;
+            $key=subscription_key($a,$pid);
+            if ($op==='revoke' && (!$key || ($input['revision']??null)!==hash('sha256',$key)))
+                return mobile_error('stale',409,'Refresh your calendar link before revoking it.');
+            if ($op==='revoke' || ($op==='create' && !$key)) {
+                set_person_feed($state['accounts'][$id],$pid,$op==='create');
+                persist($state,$raw);
+                $key=subscription_key($state['accounts'][$id],$pid);
+            }
+            return ['profile'=>$pid,'url'=>$key?subscription_url($key):null,'revision'=>$key?hash('sha256',$key):null];
+        }
         if ($path==='roster') {
             require_once __DIR__.'/mobile-roster.php';
             return mobile_roster($state,$a,$profiles,$input);

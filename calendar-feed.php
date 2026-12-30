@@ -8,14 +8,22 @@ function subscription_key($account,$person=0) {
     return hash_hmac('sha256',home_url().'|'.$account['version'].'|'.($person?$person.'|':'').$seed,wp_salt('auth'));
 }
 
+function subscription_url($token) {
+    return add_query_arg('serviam_calendar',$token,home_url('/','https'));
+}
+
+function set_person_feed(&$account,$person,$enable) {
+    if ($enable) $account['person_feeds'][$person]=bin2hex(random_bytes(32));
+    else unset($account['person_feeds'][$person]);
+}
+
 function change_subscription(&$state,$enable,$person=0) {
     $session=personal_session($state);
     require_valid(!empty($session['id']) && portal_account($state) && portal_profile_ids(),'A personal Serviam account is required for subscriptions.');
     $id=$session['id'];
     if ($person) {
         require_valid(owned($state['people'][$person]??null,$person),'This profile is unavailable.');
-        if ($enable) $state['accounts'][$id]['person_feeds'][$person]=bin2hex(random_bytes(32));
-        else unset($state['accounts'][$id]['person_feeds'][$person]);
+        set_person_feed($state['accounts'][$id],$person,$enable);
         return;
     }
     if ($enable) $state['accounts'][$id]['feed_seed']=bin2hex(random_bytes(32));
@@ -58,7 +66,7 @@ add_action('template_redirect',function(){
 
 function subscription_panel($state,$admin) {
     $open=($_GET['roster_saved']??'')==='subscription';
-    echo '<details id="sv-subscribe"'.($open?' open':'').'><summary>Subscribe to calendar · Google &amp; Apple</summary>';
+    echo '<details id="sv-subscribe"'.($open?' open':'').'><summary>Subscribe to calendar · Apple, Google &amp; Outlook</summary>';
     echo '<p>Choose the combined calendar or subscribe separately to give each person a color in your calendar app. Using both can show duplicate events. Published assignments update when your app refreshes.</p>';
     if ($admin) {
         echo '<p>Private links are available only when signed in as a minister.</p></details>';
@@ -86,12 +94,13 @@ function subscription_controls($account,$person,$name,$open) {
     $selected=$open && absint($_GET['sv_feed']??0)===$person;
     echo '<details'.($selected?' open':'').'><summary>'.esc_html($name).($token?' · Link active':'').'</summary>';
     if ($token) {
-        $url=add_query_arg('serviam_calendar',$token,home_url('/','https'));
+        $url=subscription_url($token);
         echo '<p><a href="'.esc_url(preg_replace('~^https:~','webcal:',$url),['webcal']).'">Subscribe in Apple Calendar</a></p>';
         echo '<label>Private calendar URL<input type="text" readonly value="'.esc_attr($url).'" data-sv-feed></label>';
         echo '<button type="button" data-sv-copy>Copy link</button> <span role="status"></span>';
         wp_enqueue_script('serviam-feed',plugins_url('calendar-feed.js',__FILE__),[],'1.49.0',true);
         echo '<p>In Google Calendar on a computer, choose Other calendars → + → From URL. Paste the link and select Add calendar.</p>';
+        echo '<p>In Outlook on the web, choose Calendar → Add calendar → Subscribe from web. Paste the link, name the calendar and select Import.</p>';
         echo '<p>Revoking stops future updates on every connected device. Remove the old calendar from your app to clear saved events.</p>';
         portal_form('disable_feed',$person);
         finish('Revoke subscription link');

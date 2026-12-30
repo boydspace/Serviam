@@ -48,6 +48,12 @@ On older sites hide editing when GET me omits account. The server derives the lo
 ## Verification
 
 The isolated WordPress integration suite includes tests/mobile.php. Test with synthetic profiles and mail interception. Check a real HTTPS host and physical devices before rollout. Verify authorization forwarding, cache exclusions, QR scanning, family visibility and revocation. Never use parish credentials in a shared test script.
+## Personal calendar subscriptions
+
+Serviam 1.168.0 advertises `calendar`. Authenticated clients POST to `calendar` with an integer `profile` linked to the current account and `op` equal to `read`, `create` or `revoke`. Responses contain `profile`, `url` and `revision`. Inactive links have null URL and revision. Creation reuses an existing personal subscription. Revocation requires the current revision and returns 409 on stale requests.
+
+The HTTPS URL grants read-only access to this profile’s published calendar without a device session. Keep it out of logs, analytics and offline storage. It is shared with the web portal. Revoking it stops future downloads from all clients using that link. It leaves separate family subscriptions unchanged. Calendar providers control refresh timing.
+
 ## Ministry roster
 
 Authenticated POST /roster uses a numeric account-holder profile. Send op list with optional role and opening key. The response contains ministry choices, upcoming openings, names, captain and contact flags. Send op send with role, recipient and note to use the parish email relay. The server rechecks access and applies the portal's message limits. No contact details are returned. Avoid automatic retries after a timeout.
