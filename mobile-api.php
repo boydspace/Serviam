@@ -194,6 +194,10 @@ function mobile_dispatch($request,$path) {
                 foreach ($devices as &$other) if (($other['push']??null)===$token) unset($other['push'],$other['types']);
                 unset($other);
                 $devices[$current]['push']=$token;
+                $devices[$current]['registered_at']=time();
+                $version=$input['app_version']??'';
+                if (is_string($version) && preg_match('/^\d{1,5}\.\d{1,5}\.\d{1,5}$/D',$version))
+                    $devices[$current]['app_version']=$version;
                 $devices[$current]['types']=array_values(array_unique($types));
             }
             mobile_save_devices($id,$binding,$devices,$previous);

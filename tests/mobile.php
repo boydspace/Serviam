@@ -74,7 +74,7 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         $call('position',200,$t,['action'=>'confirm']+$mine[0]);
         $token='ExpoPushToken[example_mobile_1234]';
         $call('push',400,$b,['token'=>$token,'types'=>['unknown']]);
-        $call('push',200,$b,['token'=>$token,'types'=>PUSH_TYPES]);
+        $call('push',200,$b,['token'=>$token,'types'=>PUSH_TYPES,'app_version'=>'0.10.5']);
         $messages=[];
         $intercept=static function($pre,$args,$url) use (&$messages) {
             if ($url!=='https://exp.host/--/api/v2/push/send') return $pre;
@@ -92,6 +92,28 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         verify_result($call('push-test',200,$b,[])['accepted'],'Expo accepted test');
         $call('push-test',429,$b,[]);
         verify_result(count($messages)===1 && $messages[0]['to']===$token && !isset($messages[0]['data']),'Only current device receives test');
+        $rows=push_diagnostic_devices($s);
+        $target=array_key_first(array_filter($rows,fn($r)=>$r['id']===8 && $r['choices']));
+        ob_start();
+        push_diagnostic_html($rows);
+        $panel=ob_get_clean();
+        verify_result($target && str_contains($panel,'0.10.5') && !str_contains($panel,$token) && !str_contains($panel,$rows[$target]['key']),'Private device diagnostics');
+        delete_transient('serviam_test_push_8');
+        $user=get_current_user_id();
+        wp_set_current_user(0);
+        push_diagnostic_test($rows,$target,'cover');
+        wp_set_current_user($user);
+        push_diagnostic_test($rows,$target,'unknown');
+        update_option(PAUSE_OPTION,1,false);
+        push_diagnostic_test($rows,$target,'cover');
+        delete_option(PAUSE_OPTION);
+        verify_result(count($messages)===1,'Push diagnostics reject unauthorized, invalid and paused tests');
+        foreach (array_keys(PUSH_EXAMPLES) as $type) {
+            delete_transient('serviam_test_push_8');
+            $outcome=push_diagnostic_test($rows,$target,$type);
+            verify_result(str_contains($outcome,'Expo accepted') && end($messages)['to']===$token && str_contains(end($messages)['title'],'TEST'),'Practice alert '.$type);
+        }
+        verify_result(count($messages)===6,'One device per practice alert');
         $messages=[];
         $call('position',200,$t,['action'=>'request']+$mine[0]);
         push_flush();

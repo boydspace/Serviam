@@ -1,6 +1,7 @@
 <?php
 namespace ParishRoster;
 defined('ABSPATH') || exit;
+require_once __DIR__.'/push-diagnostics.php';
 
 // Dashboard is a view of existing permissions, never a new grant.
 function dashboard_coverage($state,$scope=null) {
@@ -229,6 +230,7 @@ add_action('admin_post_serviam_copy_download',function(){
 });
 
 function backup_dashboard_assets() {
+    if (current_user_can('manage_options')) wp_enqueue_script('serviam-push-diagnostics',plugins_url('push-diagnostics.js',__FILE__),[],'1.165.0',true);
     if (current_user_can('manage_options')) wp_enqueue_script('serviam-campaign',plugins_url('welcome-campaign.js',__FILE__),[],'1.83.0',true);
     if (current_user_can('manage_options')) wp_enqueue_script('serviam-launch',plugins_url('launch.js',__FILE__),[],'1.81.0',true);
     if (current_user_can('manage_options')) wp_enqueue_script('serviam-backup-actions',plugins_url('backup-actions.js',__FILE__),[],'1.86.0',true);
@@ -362,6 +364,7 @@ function administrator_dashboard($state) {
     if (isset($edit['people'])) certification_report($state,isset($edit['schedule']));
     if ($coverage) ack_report($state,$scope);
     if ($coverage) dashboard_gap_history($state,$scope,$wp);
+    if ($wp) push_diagnostics_panel();
     if ($wp) { echo '<div id="sv-backups"></div>'; dashboard_backups(); }
     if ($coverage) {
         foreach (['open'=>['sv-vacancies','Open positions'],'sub'=>['sv-subs','Substitute requests']] as $type=>[$anchor,$title]) {

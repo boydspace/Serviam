@@ -124,7 +124,17 @@ function push_http($endpoint,$body) {
     return is_array($result['data']??null)?$result['data']:[];
 }
 
-function mobile_test_push($id,$current,$device) {
+function push_failure_reason($result) {
+    return match($result['details']['error']??'') {
+        'DeviceNotRegistered'=>'Device registration expired. Enable alerts again on the device.',
+        'InvalidCredentials','MismatchSenderId'=>'Check the app’s push credentials in Expo.',
+        'MessageTooBig'=>'The notification exceeded the provider size limit.',
+        'MessageRateExceeded'=>'The provider rate limit was reached.',
+        default=>'No confirmation from the push provider.'
+    };
+}
+
+function mobile_test_push($id,$current,$device,$example='') {
     if (transmission_paused()) return mobile_error('push_paused',503,'Parish communications are paused.');
     if (empty($device['push']) || empty($device['types']))
         return mobile_error('push_missing',409,'Enable alerts on this device first.');
@@ -132,20 +142,20 @@ function mobile_test_push($id,$current,$device) {
     if (get_transient($key)) return mobile_error('push_wait',429,'Wait one minute between tests.');
     set_transient($key,1,60);
     $ref=[$id,$current,hash('sha256',$device['push'])];
-    $title='Serviam · Test notification';
+    $title=$example!==''?'Serviam · TEST · '.$example:'Serviam · Test notification';
     $ticket=push_http('send',[['to'=>$device['push'],'title'=>$title,
-        'body'=>'Push notifications are working on this device.','sound'=>'default',
+        'body'=>$example!==''?'Practice alert only. No schedule changes or action needed.':'Push notifications are working on this device.','sound'=>'default',
         'channelId'=>'serviam','priority'=>'high','ttl'=>120]])[0]??[];
     $accepted=($ticket['status']??'')==='ok' && !empty($ticket['id']);
     $invalid=($ticket['details']['error']??'')==='DeviceNotRegistered';
     log_delivery('Push','Device '.substr($ref[2],0,8),$title,$accepted?'Accepted':'Failed',
-        $accepted?'Accepted by Expo. Device delivery is not confirmed.':($invalid?'Device registration expired.':'No acceptance from Expo.'));
+        $accepted?'Accepted by Expo. Device delivery is not confirmed.':push_failure_reason($ticket));
     if ($invalid) {
         push_invalid($ref);
         return mobile_error('push_missing',409,'Register this device again.');
     }
     if (!$accepted) return mobile_error('push_failed',502,'Expo did not confirm the test.');
-    wp_schedule_single_event(time()+900,'serviam_push_receipts',[[$ticket['id']=>$ref]]);
+    wp_schedule_single_event(time()+900,'serviam_push_receipts',[[$ticket['id']=>[...$ref,$title]]]);
     return ['accepted'=>true];
 }
 
@@ -167,7 +177,10 @@ function push_receipts($tickets) {
     $data=push_http('getReceipts',['ids'=>array_keys($tickets)]);
     foreach ($tickets as $ticket=>$ref) {
         if (($data[$ticket]['status']??'')==='error')
-            log_delivery('Push','Device '.substr($ref[2],0,8),'Push receipt','Undelivered','The push provider rejected the notification.');
+            log_delivery('Push','Device '.substr($ref[2],0,8),$ref[3]??'Push receipt','Undelivered',push_failure_reason($data[$ticket]));
+        elseif (($data[$ticket]['status']??'')==='ok')
+            log_delivery('Push','Device '.substr($ref[2],0,8),$ref[3]??'Push receipt','Forwarded','Accepted by the device push service. Display is unconfirmed.');
+        else log_delivery('Push','Device '.substr($ref[2],0,8),$ref[3]??'Push receipt','Unknown','No receipt was available at the scheduled check.');
         if (($data[$ticket]['details']['error']??'')==='DeviceNotRegistered') push_invalid($ref);
     }
 }
@@ -224,10 +237,10 @@ function push_flush() {
             if (($ticket['details']['error']??'')==='DeviceNotRegistered') push_invalid($ref);
             $accepted=($ticket['status']??'')==='ok' && !empty($ticket['id']);
             log_delivery('Push','Device '.substr($ref[2],0,8),$message['title'],$accepted?'Accepted':'Failed',
-                $accepted?'Accepted by Expo. Device delivery is not confirmed.':'No acceptance from Expo.');
+                $accepted?'Accepted by Expo. Device delivery is not confirmed.':push_failure_reason($ticket));
             if (!$accepted) continue;
             if ($reminder) set_transient($dedup,1,3*DAY_IN_SECONDS);
-            $tickets[$ticket['id']]=$ref;
+            $tickets[$ticket['id']]=[...$ref,$message['title']];
         }
         if ($tickets) wp_schedule_single_event(time()+900,'serviam_push_receipts',[$tickets]);
     }
