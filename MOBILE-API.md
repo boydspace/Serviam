@@ -26,6 +26,7 @@ Use JSON with Content-Type application/json for POST. Send private calls with `A
 | GET devices | Device labels, IDs, platforms, creation and expiry times, current and registered flags |
 | POST revoke | Send device UUID as device to remove that login. |
 | POST logout | Send {} to remove this login. |
+| POST push-test | Since 1.164.0, send {} to test the current registered device only. Requires an enabled alert. Allow one minute between tests per account. An accepted response confirms Expo acceptance only. |
 | POST push | Since 1.157.0 send token and types (reminders, cover, changes, emergency) after consent. Empty token removes this device's subscription. Missing types never enable alerts. GET me returns push.types, push.profiles and push.paused. |
 
 Schedule times are local wall times in the parish timezone. Only published positions appear. The openings view filters on qualifications, availability and current requests. Family rows use the assigned family member as the actor. Use the row's actions array to offer signup, cover, request, withdraw or confirm. Confirmation covers a single assignment. Requesting a substitute leaves the minister assigned until someone covers it. Refresh after changes or a network timeout before attempting another action.

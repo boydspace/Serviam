@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/mobile-setup.php';
 
 function mobile_routes() {
-    foreach (['parish','login','password','me','account','availability','devices','logout','revoke','push','schedule','position','inbox','preferences','roster'] as $path) {
+    foreach (['parish','login','password','me','account','availability','devices','logout','revoke','push','push-test','schedule','position','inbox','preferences','roster'] as $path) {
         register_rest_route(MOBILE_NS,'/'.$path,[
             'methods'=>in_array($path,['parish','me','devices','schedule'],true)?'GET':'POST',
             'permission_callback'=>static function($request) use ($path){
@@ -178,6 +178,10 @@ function mobile_dispatch($request,$path) {
         if ($path==='availability') {
             require_once __DIR__.'/mobile-availability.php';
             return mobile_availability($state,$raw,$profiles,$input);
+        }
+        if ($path==='push-test') {
+            if ($input) return $invalid;
+            return mobile_test_push($id,$current,$devices[$current]);
         }
         if ($path==='push') {
             $token=$input['token']??null;

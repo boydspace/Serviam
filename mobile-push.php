@@ -124,6 +124,31 @@ function push_http($endpoint,$body) {
     return is_array($result['data']??null)?$result['data']:[];
 }
 
+function mobile_test_push($id,$current,$device) {
+    if (transmission_paused()) return mobile_error('push_paused',503,'Parish communications are paused.');
+    if (empty($device['push']) || empty($device['types']))
+        return mobile_error('push_missing',409,'Enable alerts on this device first.');
+    $key='serviam_test_push_'.$id;
+    if (get_transient($key)) return mobile_error('push_wait',429,'Wait one minute between tests.');
+    set_transient($key,1,60);
+    $ref=[$id,$current,hash('sha256',$device['push'])];
+    $title='Serviam · Test notification';
+    $ticket=push_http('send',[['to'=>$device['push'],'title'=>$title,
+        'body'=>'Push notifications are working on this device.','sound'=>'default',
+        'channelId'=>'serviam','priority'=>'high','ttl'=>120]])[0]??[];
+    $accepted=($ticket['status']??'')==='ok' && !empty($ticket['id']);
+    $invalid=($ticket['details']['error']??'')==='DeviceNotRegistered';
+    log_delivery('Push','Device '.substr($ref[2],0,8),$title,$accepted?'Accepted':'Failed',
+        $accepted?'Accepted by Expo. Device delivery is not confirmed.':($invalid?'Device registration expired.':'No acceptance from Expo.'));
+    if ($invalid) {
+        push_invalid($ref);
+        return mobile_error('push_missing',409,'Register this device again.');
+    }
+    if (!$accepted) return mobile_error('push_failed',502,'Expo did not confirm the test.');
+    wp_schedule_single_event(time()+900,'serviam_push_receipts',[[$ticket['id']=>$ref]]);
+    return ['accepted'=>true];
+}
+
 function push_invalid($ref) {
     [$id,$device,$digest]=$ref;
     [$state]=read_state();
