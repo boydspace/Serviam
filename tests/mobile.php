@@ -68,6 +68,35 @@ if (PHP_SAPI!=='cli' || !defined('ABSPATH')) exit;
         verify_result(count($news)===1 && $news[0]['title']==='Choir practice' && !isset($news[0]['emailed']),'Only live announcements and display fields on mobile');
         $call('schedule',403,$b,null,['profile'=>7]);
         $read=['action'=>'read','profile'=>7];
+        [$beforeCampaigns]=read_state();
+        $withCampaigns=$beforeCampaigns;
+        $campaign=['name'=>'Spring','from'=>'2031-03-01','to'=>'2031-05-31','deadline'=>'2031-02-01',
+            'roles'=>$withCampaigns['people'][7]['roles'],'audience'=>[7=>true],'status'=>'active','responses'=>[]];
+        $withCampaigns['availability_campaigns']=['spring'=>$campaign,'another'=>$campaign,
+            'late'=>['deadline'=>'2001-01-01']+$campaign,'closed'=>['status'=>'closed']+$campaign,
+            'draft'=>['status'=>'draft']+$campaign,'other'=>['audience'=>[8=>true]]+$campaign];
+        update_option(OPTION,$withCampaigns,false);
+        $requests=$call('availability',200,$t,$read);
+        verify_result(array_column($requests['campaigns'],'key')===['spring','another'] &&
+            count($call('me',200,$t)['profiles'][0]['campaigns'])===2 &&
+            !$call('availability',200,$t,['profile'=>9]+$read)['campaigns'],'Mobile campaigns respect audience, deadlines and family profiles');
+        $reply=['action'=>'save','confirm'=>['spring'],'ranks'=>array_column($requests['services'],'rank')]+$requests;
+        $call('availability',403,$b,$reply);
+        $call('availability',409,$t,['confirm'=>['other']]+$reply);
+        $call('availability',400,$t,['dates'=>[$event['date']]]+$reply);
+        [$unchanged]=read_state();
+        verify_result(!$unchanged['availability_campaigns']['spring']['responses'],'Rejected availability does not confirm campaign');
+        $call('availability',200,$t,$reply);
+        $call('availability',409,$t,$reply);
+        [$answered]=read_state();
+        verify_result(isset($answered['availability_campaigns']['spring']['responses'][7]) &&
+            !$answered['availability_campaigns']['another']['responses'] && $answered['people']===$unchanged['people'],'Campaign confirmation without changed dates');
+        $again=$call('availability',200,$t,$read);
+        $call('availability',200,$t,['stamp'=>$again['stamp'],'confirm'=>['another'],'dates'=>['2031-03-05']]+$reply);
+        [$answered]=read_state();
+        verify_result(isset($answered['availability_campaigns']['another']['responses'][7]) &&
+            $answered['people'][7]['away']===['2031-03-05'],'Mobile campaign response and dates saved together');
+        update_option(OPTION,$beforeCampaigns,false);
         $call('availability',403,$b,$read);
         $call('availability',200,$t,['profile'=>9]+$read);
         $av=$call('availability',200,$t,$read);

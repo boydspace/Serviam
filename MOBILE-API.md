@@ -48,6 +48,12 @@ On older sites hide editing when GET me omits account. The server derives the lo
 ## Verification
 
 The isolated WordPress integration suite includes tests/mobile.php. Test with synthetic profiles and mail interception. Check a real HTTPS host and physical devices before rollout. Verify authorization forwarding, cache exclusions, QR scanning, family visibility and revocation. Never use parish credentials in a shared test script.
+## Availability campaigns
+
+Serviam 1.169.0 advertises `availability_campaigns`. Each linked profile returned by `me` and the `availability` read response include open requests in `campaigns`. Each entry has a key, name, schedule dates (`from` and `to`), deadline and boolean `confirmed`. The deadline includes the entire day in the parish time zone.
+
+Send the existing availability save payload with an optional `confirm` array of pending request keys for that profile. An omitted or empty list saves availability without confirming. A successful response echoes the accepted keys in `confirmed`. A stale stamp or ineligible selection requires reloading availability. Dates and confirmations are committed together. The existing campaign report and reminder checks use the same responses.
+
 ## Personal calendar subscriptions
 
 Serviam 1.168.0 advertises `calendar`. Authenticated clients POST to `calendar` with an integer `profile` linked to the current account and `op` equal to `read`, `create` or `revoke`. Responses contain `profile`, `url` and `revision`. Inactive links have null URL and revision. Creation reuses an existing personal subscription. Revocation requires the current revision and returns 409 on stale requests.

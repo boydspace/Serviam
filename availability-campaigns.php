@@ -10,10 +10,25 @@ function availability_campaign_url() {
 function ac_members($state,$campaign) {
     $members=[];
     foreach ($state['people'] as $id=>$p) {
-        if (!empty($p['active']) && array_intersect($campaign['roles'],$p['roles']??[])
-            && (!isset($campaign['audience']) || isset($campaign['audience'][$id]))) $members[$id]=$p;
+        if (ac_member($campaign,$id,$p)) $members[$id]=$p;
     }
     return $members;
+}
+
+function ac_member($campaign,$id,$p) {
+    return !empty($p['active']) && array_intersect($campaign['roles'],$p['roles']??[])
+        && (!isset($campaign['audience']) || isset($campaign['audience'][$id]));
+}
+
+function ac_requests($state,$id) {
+    $items=[];
+    foreach ($state['availability_campaigns']??[] as $key=>$c) {
+        if (!ac_open($c) || !ac_member($c,$id,$state['people'][$id]??[])) continue;
+        $items[]=['key'=>(string)$key,'name'=>$c['name'],'from'=>$c['from'],'to'=>$c['to'],
+            'deadline'=>$c['deadline'],'confirmed'=>isset($c['responses'][$id])];
+    }
+    usort($items,fn($a,$b)=>[$a['confirmed'],$a['deadline']]<=>[$b['confirmed'],$b['deadline']]);
+    return $items;
 }
 
 function ac_open($c) {
@@ -57,9 +72,15 @@ function ac_change(&$state) {
 }
 
 function ac_confirm(&$state,$id,$keys) {
+    require_valid(owned($state['people'][$id]??null,$id),'This profile is unavailable.');
+    ac_record_responses($state,$id,$keys);
+}
+
+// Each caller authorizes the profile through its own authenticated session.
+function ac_record_responses(&$state,$id,$keys) {
     foreach ($keys as $key) {
         $c=is_string($key)?($state['availability_campaigns'][$key]??null):null;
-        require_valid($c && ac_open($c) && isset(ac_members($state,$c)[$id]) && owned($state['people'][$id],$id),'This availability request is no longer open for this profile. Refresh and try again.');
+        require_valid($c && ac_open($c) && ac_member($c,$id,$state['people'][$id]??[]),'This availability request is no longer open for this profile. Refresh and try again.');
         $state['availability_campaigns'][$key]['responses'][$id]=time();
     }
 }

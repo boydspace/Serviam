@@ -20,6 +20,7 @@ function mobile_availability_snapshot($state,$id) {
     }
     $data=['profile'=>$id,'dates'=>array_values($p['away']??[]),'rules'=>array_values($p['away_rules']??[]),
         'services'=>$services,'annualDefault'=>$state['annual_default']??0];
+    $data['campaigns']=ac_requests($state,$id);
     $data['stamp']=hash('sha256',serialize([$data,$p['preferences']??[],$p['services']??[]]));
     return $data;
 }
@@ -33,6 +34,18 @@ function mobile_availability($state,$raw,$profiles,$input) {
         !is_array($input['ranks']??null) || count($input['ranks'])!==count($data['services']))
         return mobile_error('input',400,'Reload your availability and try again.');
     require_valid($data['stamp']===($input['stamp']??null));
+    $confirm=$input['confirm']??[];
+    if (!is_array($confirm) || array_values($confirm)!==$confirm || count($confirm)>count($data['campaigns']))
+        return mobile_error('input',400,'Choose current availability requests.');
+    $pending=array_column(array_filter($data['campaigns'],fn($c)=>!$c['confirmed']),'key');
+    foreach ($confirm as $key) require_valid(in_array($key,$pending,true));
+    require_valid(count(array_unique($confirm))===count($confirm));
+    ac_record_responses($state,$id,$confirm);
+    if ($confirm && $input['dates']===$data['dates'] && ($input['rules']??null)===$data['rules'] &&
+        $input['ranks']===array_column($data['services'],'rank')) {
+        persist($state,$raw);
+        return ['saved'=>true,'confirmed'=>$confirm];
+    }
     $p=$state['people'][$id];
     try {
         foreach ($input['dates'] as $date) {
@@ -60,5 +73,5 @@ function mobile_availability($state,$raw,$profiles,$input) {
     }
     $state['people'][$id]=$p;
     persist($state,$raw);
-    return ['saved'=>true];
+    return ['saved'=>true,'confirmed'=>$confirm];
 }

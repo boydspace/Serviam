@@ -81,7 +81,7 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password','preferences','roster','calendar']
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password','preferences','roster','calendar','availability_campaigns']
     ];
     if ($path==='password') {
         $op=$input['op']??null;
@@ -221,7 +221,7 @@ function mobile_dispatch($request,$path) {
         if ($path==='account') return mobile_account_change($state,$raw,$id,$current,$input);
         if ($path==='me') {
             $list=[];
-            foreach ($profiles as $pid=>$name) $list[]=['id'=>$pid,'name'=>$name];
+            foreach ($profiles as $pid=>$name) $list[]=['id'=>$pid,'name'=>$name,'campaigns'=>ac_requests($state,$pid)];
             $announcements=[];
             foreach (bulletin_list($state,true) as $item) {
                 $announcements[]=array_intersect_key($item,array_flip(['title','body','pinned','start']));
