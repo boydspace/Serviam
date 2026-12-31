@@ -667,3 +667,18 @@ All three choices remove the selected assignments, including imported and pinned
 Select Clear and reapply for a draft range with an active rotation. Starting minister or Starting team shows the scheduled next turn. Leave Continue current rotation selected to preserve the order, or choose a starter for the first matching date. Review changes before confirming.
 
 The choice applies to future turns until another saved restart. Already scheduled dates outside the selected range stay untouched. A substitute does not advance or reset the rotation. Changing the rotation order, service or ministry resets saved starting points.
+
+## MyServiam Apple push relay
+
+The current iOS migration build uses push.myserviam.org for Apple notifications. After enrollment, add the parish-specific SERVIAM_RELAY_KEY definition to wp-config.php. No Apple credential belongs on parish installations. The app sends its Apple token directly to the relay, which returns a parish-specific identifier. Push Notification Diagnostics shows whether the key is configured. Test with one consenting device before broader use. The relay processes alert text, parish URL and routing fields. Enable private previews to reduce lock-screen details. Delivery can be interrupted during an outage. Scheduling and other parish operations stay local.
+
+## Direct delivery for earlier and independently configured builds
+
+Older phones continue to use Expo. A migration build replaces its saved token when the minister opens a connected parish with alerts enabled and a matching provider configured. Configure the server first. Leaving providers unset disables new direct registrations. Removing a provider does not restore previously replaced Expo tokens.
+
+Use only on an app-owner-controlled server. These credentials authorize sending for the whole app. Never give them to independent parishes or include them in WordPress exports, uploads, source control or the mobile app. Independent installations will need a trusted relay or their own separately signed app. Configure paths outside the document root in wp-config.php only for providers in use.
+
+- Apple requires PHP cURL with HTTP/2 and OpenSSL. Use an Apple Push Services certificate for org.myserviam.mobile with its matching private key in one PEM file. Set SERVIAM_APNS_PEM to its absolute path and SERVIAM_APNS_PASSWORD to the key password if encrypted. Renew before expiry. TestFlight uses production. Set SERVIAM_APNS_SANDBOX to true only on a separate development site with development devices.
+- Android requires Firebase Cloud Messaging HTTP v1 and a dedicated service account with permission to send messages. Set SERVIAM_FCM_JSON to the absolute path of its private JSON key. The Android build uses the separate google-services.json client configuration for org.myserviam.mobile in the same Firebase project.
+- Permit outbound HTTPS to the selected Apple push host, or to oauth2.googleapis.com and fcm.googleapis.com for Android. Native delivery uses direct cURL connections. Check host egress controls before enabling it.
+- In Push Notification Diagnostics confirm provider setup, then test a single consenting device. Verify foreground display, opening a notification after closing the app, private previews and opt-out. Configured means local prerequisites were detected. Provider acceptance does not guarantee display. Only Expo uses delayed receipts.

@@ -76,7 +76,7 @@ function broadcast_receipt($id,$ticket,$status) {
 
 function broadcast_history() {
     global $wpdb;
-    echo '<h3>Recent broadcasts</h3><p>Latest 50 sends. Forwarded means the push service accepted the alert. It does not confirm anyone saw it. Receipts are checked after about 15 minutes.</p>';
+    echo '<h3>Recent broadcasts</h3><p>Latest 50 sends. Forwarded means the push service accepted the alert. It does not confirm anyone saw it. Legacy Expo receipts are checked after about 15 minutes.</p>';
     $rows=broadcast_recent();
     if (!$rows) echo '<p>No broadcasts yet.</p>';
     $totals=[];
@@ -131,8 +131,9 @@ function broadcast_send($s,$targets,$message,$id) {
             $ticket=$response[$i]??[];
             $ok=($ticket['status']??'')==='ok' && !empty($ticket['id']);
             $record[$ok?'accepted':'failed']++;
-            log_delivery('Push','Device '.substr($ref[2],0,8),$ref[3],$ok?'Accepted':'Failed',$ok?'Accepted by Expo.':push_failure_reason($ticket));
-            if ($ok) $tickets[$ticket['id']]=$ref;
+            log_delivery('Push','Device '.substr($ref[2],0,8),$ref[3],$ok?'Accepted':'Failed',$ok?push_accepted_message($ticket):push_failure_reason($ticket));
+            if ($ok && isset($ticket['provider'])) broadcast_receipt($id,$ticket['id'],'ok');
+            elseif ($ok) $tickets[$ticket['id']]=$ref;
             elseif (($ticket['details']['error']??'')==='DeviceNotRegistered') push_invalid($ref);
         }
         if ($tickets) wp_schedule_single_event(time()+900,'serviam_push_receipts',[$tickets]);
@@ -186,7 +187,7 @@ function broadcast_review($s,$input) {
         set_transient($limit,1,60);
     }
     $record=broadcast_send($s,$targets,$message,$id);
-    return ['summary'=>($test?'Test · ':'').$record['accepted'].' of '.$record['total'].' accepted by Expo · '.$record['failed'].' failed.'.($record['complete']?'':' Dispatch interrupted.')];
+    return ['summary'=>($test?'Test · ':'').$record['accepted'].' of '.$record['total'].' accepted by push services · '.$record['failed'].' failed.'.($record['complete']?'':' Dispatch interrupted.')];
 }
 
 add_action('wp_ajax_serviam_broadcast',function(){

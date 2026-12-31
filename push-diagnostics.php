@@ -57,12 +57,15 @@ function push_diagnostic_test($rows,$target,$type) {
     if (!current_user_can('manage_options') || !isset($row['choices'][$type]) || !mobile_epoch())
         return 'Device or alert unavailable. Refresh and check the minister’s preferences.';
     $result=mobile_test_push($row['id'],$row['key'],$row['device'],$row['choices'][$type]);
-    return is_wp_error($result)?$result->get_error_message():'Expo accepted the test for '.$row['name'].'. Check the device for the banner.';
+    return is_wp_error($result)?$result->get_error_message():(push_provider($row['device']['push'])==='Expo'?'Expo':'The push service').' accepted the test for '.$row['name'].'. Check the device for the banner.';
 }
 
 function push_diagnostic_html($rows) {
     global $wpdb;
     $paused=transmission_paused();
+    $providers=native_push_config();
+    echo '<p>MyServiam Apple relay · '.(isset($providers['relay'])?'Key configured':'Not configured').'</p>';
+    echo '<p>Apple (APNs) · '.(isset($providers['apns'])?'Configured':'Not configured').' · Android (FCM) · '.(isset($providers['fcm'])?'Configured':'Not configured').'</p>';
     $labels=[];
     echo '<h3>Devices · '.count($rows).'</h3><p>'.(!mobile_epoch()?'Mobile access is off.':($paused?'Communications paused.':'One test per account per minute. Practice alerts never change schedules.')).'</p>';
     if ($rows) echo '<label>Find a minister or device <input type="search" data-find></label>';
@@ -71,7 +74,7 @@ function push_diagnostic_html($rows) {
         $name=$row['name'].' · '.$d['name'].' · '.$row['label'];
         if (!empty($d['push'])) $labels[$row['label']][$name]=true;
         echo '<details data-device="'.esc_attr($target).'"><summary>'.esc_html($name.' · '.($row['choices']?'Alerts enabled':'Alerts off')).'</summary>';
-        echo '<p>'.esc_html($row['login'].' · '.$d['platform'].' · App '.($d['app_version']??'version unknown')).'</p>';
+        echo '<p>'.esc_html($row['login'].' · '.$d['platform'].' · '.strtoupper(push_provider($d['push']??'')).' · App '.($d['app_version']??'version unknown')).'</p>';
         echo '<p>Last push registration · '.esc_html(isset($d['registered_at'])?wp_date('M j, Y g:i a',$d['registered_at']):'Unknown').'</p>';
         echo '<p>Available alerts · '.esc_html(implode(', ',$row['choices'])?:'None').'</p>';
         if (!$paused && $row['choices']) {
@@ -81,7 +84,7 @@ function push_diagnostic_html($rows) {
         }
         echo '</details>';
     }
-    echo '<h3>Recent push activity</h3><p>Last 50 entries. Accepted means Expo queued the alert. Forwarded means the device push service accepted it. Neither confirms it appeared on screen. Receipts are checked after about 15 minutes.</p>';
+    echo '<h3>Recent push activity</h3><p>Last 50 entries. Accepted means the push provider accepted the alert. Forwarded means the device push service accepted it. Neither confirms it appeared on screen. Legacy Expo receipts are checked after about 15 minutes.</p>';
     $history=get_option('serviam_delivery_schema') && ($table=delivery_table())?
         $wpdb->get_results("SELECT stamp,recipient,kind,status,detail FROM $table WHERE channel='Push' ORDER BY id DESC LIMIT 50"):[];
     if (!$history) echo '<p>No push activity recorded.</p>';
