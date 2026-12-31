@@ -14,6 +14,7 @@ function administrator_mail_screen() {
     $can_route=current_user_can('manage_options');
     if ($can_route || $custom) $choices['custom']='Custom email address';
     echo '<section><h2>Administrator notifications</h2><p>Choose one recipient for private notifications. These settings stay on this site.</p>';
+    echo '<p>Mobile support and feedback messages go to this inbox or, if no valid recipient is selected, the WordPress administration email. Reply by email to reach the minister’s sign-in address.</p>';
     echo '<p>Use a trusted inbox. Everyone with access can see private notices, including previous and new contact details when a minister changes their email or mobile number.</p>';
     form('admin_mail');
     echo '<label>Deliver to';

@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 require_once __DIR__.'/mobile-setup.php';
 
 function mobile_routes() {
-    foreach (['parish','login','password','me','account','availability','devices','logout','revoke','push','push-test','schedule','position','inbox','preferences','roster','calendar'] as $path) {
+    foreach (['parish','login','password','me','account','availability','devices','logout','revoke','push','push-test','schedule','position','inbox','preferences','roster','calendar','support'] as $path) {
         register_rest_route(MOBILE_NS,'/'.$path,[
             'methods'=>in_array($path,['parish','me','devices','schedule'],true)?'GET':'POST',
             'permission_callback'=>static function($request) use ($path){
@@ -81,7 +81,7 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password','preferences','roster','calendar','availability_campaigns']
+        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password','preferences','roster','calendar','availability_campaigns','support']
     ];
     if ($path==='password') {
         $op=$input['op']??null;
@@ -143,6 +143,10 @@ function mobile_dispatch($request,$path) {
         $current=null;
         foreach ($devices as $key=>$d) if (hash_equals($d['hash'],hash('sha256',$secret))) $current=$key;
         if (!$current) return $expired;
+        if ($path==='support') {
+            require_once __DIR__.'/mobile-support.php';
+            return mobile_support($id,$a,$profiles,$input);
+        }
         if ($path==='calendar') {
             $pid=$input['profile']??null;
             if (!is_int($pid) || !isset($profiles[$pid])) return mobile_error('profile',403,'Choose a linked profile.');
