@@ -204,6 +204,12 @@ function mobile_dispatch($request,$path) {
             return mobile_test_push($id,$current,$devices[$current]);
         }
         if ($path==='push') {
+            if (array_key_exists('privatePreview',$input)) {
+                if (count($input)!==1 || !is_bool($input['privatePreview'])) return $invalid;
+                $devices[$current]['privatePreview']=$input['privatePreview'];
+                mobile_save_devices($id,$binding,$devices,$previous);
+                return ['privatePreview'=>$input['privatePreview']];
+            }
             $token=$input['token']??null;
             if (!is_string($token) || ($token!=='' && !preg_match('/^Expo(nent)?PushToken\[[a-zA-Z0-9_-]{10,180}\]$/D',$token))) return $invalid;
             $types=$input['types']??[];
@@ -221,7 +227,7 @@ function mobile_dispatch($request,$path) {
                 $devices[$current]['types']=array_values(array_unique($types));
             }
             mobile_save_devices($id,$binding,$devices,$previous);
-            return ['registered'=>$token!=='','delivery_enabled'=>$token!=='' && (bool)$types,'types'=>$devices[$current]['types']??[]];
+            return ['privatePreview'=>!empty($devices[$current]['privatePreview']),'registered'=>$token!=='','delivery_enabled'=>$token!=='' && (bool)$types,'types'=>$devices[$current]['types']??[]];
         }
         if ($path==='account') return mobile_account_change($state,$raw,$id,$current,$input);
         if ($path==='me') {
@@ -234,7 +240,7 @@ function mobile_dispatch($request,$path) {
             $owner=personal_contact_key($state,$id)?$a['people'][0]:null;
             $account=['owner'=>$owner,'email'=>$a['code_email']??'','phone'=>$a['code_phone']??''];
             return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account,
-                'push'=>['types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),'announcements'=>true,
+                'push'=>['privatePreview'=>!empty($devices[$current]['privatePreview']),'types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),'announcements'=>true,
                     'profiles'=>array_values(array_intersect(array_keys($profiles),$a['holders']??$a['people']??[]))]];
         }
         require_once __DIR__.'/mobile-schedule.php';

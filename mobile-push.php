@@ -2,6 +2,12 @@
 namespace ParishRoster;
 defined('ABSPATH') || exit;
 
+function push_preview($device,$title,$body,$urgent=false) {
+    if (empty($device['privatePreview'])) return compact('title','body');
+    return ['title'=>$urgent?'Serviam · Emergency alert':'Serviam',
+        'body'=>'Open Serviam to view this notification.'];
+}
+
 const PUSH_TYPES=['reminders','cover','changes','emergency','announcement'];
 
 function mobile_target($event,$role,$request='') {
@@ -222,7 +228,7 @@ function push_flush() {
                 $digest=hash('sha256',$d['push']);
                 $dedup='sv_push_'.hash('sha256',$digest.$key);
                 if ($job['reminder'] && get_transient($dedup)) continue;
-                $messages[$dedup]=[['to'=>$d['push'],'title'=>'Serviam · '.$job['title'],'body'=>$job['body'],
+                $messages[$dedup]=[push_preview($d,'Serviam · '.$job['title'],$job['body'],$job['type']==='emergency')+['to'=>$d['push'],
                     'sound'=>'default','channelId'=>'serviam','priority'=>'high','ttl'=>$job['type']==='cover'?1800:3600,
                     'data'=>['type'=>$job['type'],'month'=>$job['month'],'profile'=>$pid,'site'=>home_url('/'),'notification'=>$job['id']]],
                     [$id,$device,$digest],$job['reminder']];
