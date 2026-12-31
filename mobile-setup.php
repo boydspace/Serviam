@@ -4,6 +4,7 @@ defined('ABSPATH') || exit;
 
 const MOBILE_OPTION='serviam_mobile_access';
 const MOBILE_NS='serviam/mobile/v1';
+require_once __DIR__.'/mobile-privacy.php';
 
 function mobile_epoch() {
     $config=get_option(MOBILE_OPTION,[]);
@@ -32,6 +33,7 @@ function mobile_settings() {
         echo '<p>In Serviam Mobile, tap <strong>Scan parish QR code</strong>, check the website and connect. If already connected, choose Change parish on the sign-in screen. For manual entry use <strong>'.esc_html(home_url('/')).'</strong>.</p>';
         echo '<div data-sv-qr="'.esc_attr($url).'"></div><a href="'.esc_url($url).'">Check parish connection</a><p style="overflow-wrap:anywhere">'.esc_html($url).'</p>';
     }
+    privacy_queue_screen();
     echo '</section>';
 }
 

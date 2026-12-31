@@ -355,6 +355,9 @@ function administrator_dashboard($state) {
     echo '</div></div>';
     notification_center($state);
     if ($wp) launch_entry();
+    if ($wp && ($waiting=count(privacy_queue_keys()))) {
+        echo '<p><a class="button" href="'.esc_url(url('settings').'#privacy-requests').'">Pending privacy requests ('.$waiting.')</a></p>';
+    }
     if ($coverage) {
         $schedule=add_query_arg(['from'=>$day,'to'=>$coverage['until']],url('schedule'));
         echo '<h3>Coverage · next 14 days</h3><p>Upcoming published services through '.esc_html(day($coverage['until'])->format('F j')).($scope!==null?' · Your ministries only':'').'</p><div class="sv-metrics">';
