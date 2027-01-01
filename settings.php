@@ -78,7 +78,7 @@ function settings_screen($state) {
     page_shortcuts('On this page',$links+['Tablet & setup'=>'#setup']);
     communication_control();
     registration_settings($state);
-    mobile_settings();
+    mobile_settings($state);
     echo '<section id="preferences"><h2>Service defaults</h2>';
     form('service_defaults');
     echo '<label>Preferred services in the Ministers list';

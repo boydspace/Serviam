@@ -1,5 +1,17 @@
 # Serviam Mobile API v1
 
+### Compatibility (Serviam 1.176.0)
+
+GET parish and GET me return features and compatibility (plugin, api, minimum, recommended).
+Mobile 0.23.0 sends X-Serviam-Version on parish API requests. Login and me record
+the reported version for each active session independently of push permission.
+Versions are three numeric components. The app must update below minimum and
+can continue below recommended. A 426 serviam_update_required response carries
+data.minimum. Discovery and logout stay available. Legacy requests without the
+header continue until the minimum reaches 0.23.0. This is compatibility guidance,
+never an authentication or authorization check. Raise minimum only after the
+required build is available to every supported platform. Changes ship with the plugin.
+
 Serviam 1.154.0 adds the WordPress side of an independent mobile client. No app publisher, store ID, or central parish directory is required.
 
 ## Connect a parish

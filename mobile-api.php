@@ -31,6 +31,17 @@ function mobile_error($code,$status,$message) {
 
 function mobile_access($request,$path) {
     if (!is_ssl() || !mobile_epoch() || safe_mode()) return mobile_error('offline',503,'Mobile access is unavailable.');
+    if (!in_array($path,['parish','logout'],true)) {
+        $v=(string)$request->get_header('x-serviam-version');
+        if ($v!=='' && !mobile_version_valid($v)) return mobile_error('version',400,'Invalid app version.');
+        // Pre-0.23 clients did not send a version. Keep them working until the
+        // published minimum explicitly drops support for those releases.
+        if (($v==='' && version_compare(MOBILE_BASELINE,'0.23.0','>=')) ||
+            ($v!=='' && version_compare($v,MOBILE_BASELINE,'<'))) {
+            return new \WP_Error('serviam_update_required','Update Serviam Mobile to continue.',[
+                'status'=>426,'minimum'=>MOBILE_BASELINE]);
+        }
+    }
     if (in_array($path,['parish','login','password'],true)) return true;
     if (!preg_match('/^Bearer ([1-9]\d{0,17})\.([a-f0-9]{64})$/iD',(string)$request->get_header('authorization'),$parts))
         return mobile_error('session',401,'Sign in again.');
@@ -81,7 +92,7 @@ function mobile_dispatch($request,$path) {
     if ($path==='parish') return [
         'version'=>1,'name'=>trim($state['parish_name']??'')?:get_bloginfo('name'),
         'site'=>home_url('/'),'api'=>rest_url(MOBILE_NS.'/'),'logo'=>parish_logo($state),
-        'timezone'=>wp_timezone_string(),'features'=>['family','schedule','position','devices','push_registration','account','availability','push_delivery','inbox','password','preferences','roster','calendar','availability_campaigns','support','privacy']
+        'timezone'=>wp_timezone_string(),'features'=>MOBILE_FEATURES,'compatibility'=>mobile_policy()
     ];
     if ($path==='password') {
         $op=$input['op']??null;
@@ -136,6 +147,8 @@ function mobile_dispatch($request,$path) {
             $expires=time()+30*DAY_IN_SECONDS;
             if (count($devices)>=10) array_shift($devices);
             $devices[$device]=['name'=>$name,'platform'=>$input['platform'],'created'=>time(),'expires'=>$expires,'hash'=>hash('sha256',$secret)];
+            $version=$request->get_header('x-serviam-version');
+            if (mobile_version_valid($version)) $devices[$device]['app_version']=$version;
             mobile_save_devices($id,$binding,$devices,$previous);
             update_option(login_activity_key($id,$a),time(),false);
             return ['token'=>$id.'.'.$secret,'expires'=>$expires,'device'=>$device];
@@ -233,8 +246,8 @@ function mobile_dispatch($request,$path) {
                 unset($other);
                 $devices[$current]['push']=$token;
                 $devices[$current]['registered_at']=time();
-                $version=$input['app_version']??'';
-                if (is_string($version) && preg_match('/^\d{1,5}\.\d{1,5}\.\d{1,5}$/D',$version))
+                $version=$request->get_header('x-serviam-version')?:($input['app_version']??'');
+                if (mobile_version_valid($version))
                     $devices[$current]['app_version']=$version;
                 $devices[$current]['types']=array_values(array_unique($types));
             }
@@ -243,6 +256,11 @@ function mobile_dispatch($request,$path) {
         }
         if ($path==='account') return mobile_account_change($state,$raw,$id,$current,$input);
         if ($path==='me') {
+            $version=$request->get_header('x-serviam-version');
+            if (mobile_version_valid($version) && ($devices[$current]['app_version']??'')!==$version) {
+                $devices[$current]['app_version']=$version;
+                mobile_save_devices($id,$binding,$devices,$previous);
+            }
             $list=[];
             foreach ($profiles as $pid=>$name) $list[]=['id'=>$pid,'name'=>$name,'campaigns'=>ac_requests($state,$pid)];
             $announcements=[];
@@ -251,7 +269,7 @@ function mobile_dispatch($request,$path) {
             }
             $owner=personal_contact_key($state,$id)?$a['people'][0]:null;
             $account=['owner'=>$owner,'email'=>$a['code_email']??'','phone'=>$a['code_phone']??''];
-            return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account,
+            return ['profiles'=>$list,'compatibility'=>mobile_policy(),'features'=>MOBILE_FEATURES,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account,
                 'push'=>['providers'=>array_merge(array_keys(native_push_config()),isset(native_push_config()['relay'])?['relay-android']:[]),'privatePreview'=>!empty($devices[$current]['privatePreview']),'types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),'announcements'=>true,
                     'profiles'=>array_values(array_intersect(array_keys($profiles),$a['holders']??$a['people']??[]))]];
         }

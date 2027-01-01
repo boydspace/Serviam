@@ -2349,6 +2349,35 @@ function renderParishCode() {
         }
     }
 }
+document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-sv-check-api]');
+    if (!button || button.disabled) return;
+    const status = button.nextElementSibling;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    button.disabled = true;
+    status.textContent = 'Checking…';
+    try {
+        const response = await fetch(button.dataset.svCheckApi, {
+            credentials: 'omit', cache: 'no-store', redirect: 'error', signal: controller.signal
+        });
+        if (!response.ok) {
+            status.textContent = 'Mobile API returned HTTP ' + response.status + '. Check mobile access and firewall settings.';
+            return;
+        }
+        const data = await response.json();
+        status.textContent = data?.site === button.dataset.site && data.version === 1 &&
+            data.compatibility?.api === 1 && data.compatibility.plugin === button.dataset.plugin &&
+            Array.isArray(data.features) && data.features.includes('schedule')
+            ? 'Connected to this parish’s mobile API without signing in.'
+            : 'Unexpected parish or API version. Check the website address and clear cached API responses.';
+    } catch {
+        status.textContent = 'Could not verify the public mobile API. Check HTTPS, redirects and firewall settings.';
+    } finally {
+        clearTimeout(timeout);
+        button.disabled = false;
+    }
+});
 document.addEventListener('serviam:admin', renderParishCode);
 renderParishCode();
 })();

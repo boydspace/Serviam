@@ -5,13 +5,14 @@ defined('ABSPATH') || exit;
 const MOBILE_OPTION='serviam_mobile_access';
 const MOBILE_NS='serviam/mobile/v1';
 require_once __DIR__.'/mobile-privacy.php';
+require_once __DIR__.'/mobile-compatibility.php';
 
 function mobile_epoch() {
     $config=get_option(MOBILE_OPTION,[]);
     return ($config['site']??'')===home_url('/') ? ($config['epoch']??'') : '';
 }
 
-function mobile_settings() {
+function mobile_settings($state) {
     if (!current_user_can('manage_options')) return;
     $enabled=mobile_epoch()!=='';
     $url=rest_url(MOBILE_NS.'/parish');
@@ -27,8 +28,9 @@ function mobile_settings() {
     if ($enabled || $secure) echo '<button class="button button-primary" name="mode" value="'.($enabled?'off':'on').'">'.($enabled?'Disable mobile access':'Enable mobile access').'</button>';
     if ($enabled && $secure) echo ' <button class="button" name="mode" value="reset">Sign out all mobile devices</button>';
     echo '</form>';
+    mobile_compatibility_panel($state,$secure,$enabled);
     if ($enabled && $secure && !safe_mode()) {
-        wp_enqueue_script('serviam-mobile-qr',plugins_url('mobile-qr.js',__FILE__),[],'1.170.0',true);
+        wp_enqueue_script('serviam-mobile-qr',plugins_url('mobile-qr.js',__FILE__),[],'1.176.0',true);
         echo '<h3>Parish QR code</h3><p>Download the code for your bulletin or display it for ministers to scan. It contains only the public connection address. Each minister signs in separately.</p>';
         echo '<p>In Serviam Mobile, tap <strong>Scan parish QR code</strong>, check the website and connect. If already connected, choose Change parish on the sign-in screen. For manual entry use <strong>'.esc_html(home_url('/')).'</strong>.</p>';
         echo '<div data-sv-qr="'.esc_attr($url).'"></div><a href="'.esc_url($url).'">Check parish connection</a><p style="overflow-wrap:anywhere">'.esc_html($url).'</p>';
