@@ -1,4 +1,30 @@
+if (location.hash.startsWith('#enable=')) history.replaceState(null,'',location.pathname+location.search);
 const dialog = document.querySelector('dialog[aria-labelledby="confirm-name"]');
+
+const live = document.body.dataset.mode === 'live';
+const welcome = document.querySelector('header[data-welcome]')?.dataset.welcome;
+let saving = false;
+const idleMs = 90000;
+let deadline, idleTimer;
+function checkIdle() {
+    clearTimeout(idleTimer);
+    if (saving || !welcome) return;
+    const left = deadline - Date.now();
+    if (left > 0) idleTimer = setTimeout(checkIdle, left);
+    else location.replace(welcome);
+}
+function activity() {
+    deadline = Date.now() + idleMs;
+    checkIdle();
+}
+if (welcome) {
+    for (const event of ['pointerdown','keydown','input','scroll','click']) {
+        document.addEventListener(event, activity, {capture:true,passive:true});
+    }
+    document.addEventListener('visibilitychange', checkIdle);
+    window.addEventListener('pageshow', checkIdle);
+    activity();
+}
 const headcounts = document.querySelector('#count-dialog');
 if (headcounts) {
     const form = headcounts.querySelector('form');
@@ -22,6 +48,7 @@ if (headcounts) {
     service.onchange = showCount;
     form.querySelector('[data-close]').onclick = () => headcounts.close();
     async function save(remove) {
+        saving = true;
         const option = service.selectedOptions[0];
         const data = new FormData(form);
         data.set('count_nonce', option.dataset.nonce);
@@ -50,6 +77,8 @@ if (headcounts) {
         } catch {
             status.textContent = 'Could not confirm the save. Refresh and check the count.';
         } finally {
+            saving = false;
+            activity();
             buttons.forEach(button => button.disabled = false);
             service.disabled = input.disabled = false;
         }
@@ -62,19 +91,6 @@ if (headcounts) {
         if (confirm('Clear the recorded count for this service?')) save(true);
     };
 }
-const live = document.body.dataset.mode === 'live';
-if (location.hash.startsWith('#enable=')) history.replaceState(null,'',location.pathname+location.search);
-
-
-
-
-
-
-
-
-
-
-
 
 let pending;
 const used = new Set();
@@ -182,7 +198,7 @@ document.querySelectorAll('main form').forEach(form => {
         document.getElementById('count').textContent = bar.value;
     };
 });
-dialog.addEventListener('close', () => {
+dialog?.addEventListener('close', () => {
     if (!pending) return;
     const {form, person} = pending;
     pending = null;
@@ -190,13 +206,9 @@ dialog.addEventListener('close', () => {
     const button = form.querySelector('.tile');
     button.disabled = true;
     if (live) {
+        clearTimeout(idleTimer);
         form.submit();
         return;
     }
     form.practice(person);
 });
-if (live) {
-    setInterval(() => {
-        if (!dialog.open && !headcounts?.open && !document.hidden && !document.querySelector('details[open]')) location.reload();
-    }, 90000);
-}

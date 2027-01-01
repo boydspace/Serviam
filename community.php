@@ -177,7 +177,8 @@ function setup_screen($state) {
     echo '<section id="tablet"><h2>Sacristy tablet</h2><p>Bookmark <a href="'.esc_url(kiosk_url()).'">'.esc_html(kiosk_url()).'</a> on the tablet. Anyone can view today’s published schedule without logging in.</p><p>To enable sign-ins and fill-ins for one year, generate a code here, then select <strong>Pair this tablet</strong> on the device. Each code works once for 10 minutes. Generating a new code replaces the previous one.</p>';
     form('tablet_code');
     finish('Generate pairing code',true);
-    echo '<a class="button" href="'.esc_url(kiosk_url()).'">Open schedule</a> <a class="button" href="'.esc_url(kiosk_url('',true)).'">Try the demo</a>';
+    echo '<p>Tap <strong>Service check-in</strong> for today’s services and tablet pairing. The welcome screen returns after 90 seconds of inactivity or when you tap <strong>Done</strong>.</p>';
+    echo '<a class="button" href="'.esc_url(kiosk_url()).'">Open check-in</a> <a class="button" href="'.esc_url(kiosk_url('',true)).'">Try the demo</a>';
     form('reset_tablets','Disable all paired tablets and outstanding codes?');
     finish('Reset tablet access');
     echo '</section>';

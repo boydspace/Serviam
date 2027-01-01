@@ -52,3 +52,42 @@ main input[type=search],.cover {display:block;width:100%;padding:12px;margin-top
 .pair-device input {font:inherit;letter-spacing:.16em;padding:12px;border:1px solid #bdc8da;border-radius:10px;width:12em}
 .pair-device .cover {width:auto;padding:12px 20px;margin:0;border:0}
 main .tile:disabled:has(+ details) {background:#fff4d9;color:#76511d}
+header nav {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+header nav a {font-size:16px;padding:10px 14px}
+.kiosk-welcome {
+    margin:0;padding:0;max-width:none;min-height:100vh;min-height:100dvh;
+    display:grid;grid-template-columns:43% 57%;background:#fff;color:#142c49;
+}
+.kiosk-brand {
+    position:relative;isolation:isolate;overflow:hidden;display:grid;place-items:center;
+    padding:36px 12px max(140px,22vh);text-align:center;
+    background:linear-gradient(#102642,#234572 56%,#556887);color:#fff9ee;
+}
+.kiosk-brand strong {display:block;font:normal clamp(48px,5.5vw,76px)/1.1 Georgia,serif;letter-spacing:-1.5px;margin:10px 0 14px}
+.kiosk-brand small,.kiosk-start small {display:block;font:650 12px/1.5 system-ui,sans-serif;text-transform:uppercase;letter-spacing:2.5px;color:#f5ce84}
+.kiosk-church {position:absolute;bottom:0;left:0;width:100%;height:min(39%,29vw,420px);z-index:-1}
+.kiosk-start {align-self:center;justify-self:center;text-align:center;width:min(80%,450px);padding:40px 0;overflow-wrap:anywhere}
+.kiosk-start small {color:#855817;margin-bottom:12px}
+.kiosk-start h1 {font-size:clamp(42px,5vw,68px);letter-spacing:-1px;margin:0}
+.kiosk-start p {color:#506581;font-size:clamp(19px,2vw,25px);margin:14px auto 36px;line-height:1.35}
+.kiosk-start a {
+    display:flex;justify-content:center;align-items:center;gap:18px;min-height:80px;padding:20px;
+    font:650 clamp(22px,2.3vw,30px)/1.25 system-ui,sans-serif;text-decoration:none;
+    background:#244878;color:white;border-radius:16px;box-shadow:0 6px 16px #132c4d20;
+}
+.kiosk-start a svg {flex:none}
+.kiosk-start a:focus-visible {outline:4px solid #ae7214;outline-offset:5px}
+.kiosk-start a:active {background:#132c4d}
+@media (max-width:739px) {
+    .kiosk-welcome {grid-template-columns:100%;grid-template-rows:minmax(42vh,auto) 1fr}
+    .kiosk-brand {padding:28px 12px min(20vh,41vw)}
+    .kiosk-church {height:min(48%,41vw)}
+    .kiosk-brand svg:first-child {width:43px;height:52px}
+    .kiosk-brand strong {font-size:44px;margin:4px 0 8px}
+    .kiosk-start {width:min(88%,450px)}
+}
+@media (max-height:650px) {
+    .kiosk-start {padding:16px 0}
+    .kiosk-start p {margin:8px auto 20px}
+    .kiosk-start a {min-height:64px;padding:14px}
+}

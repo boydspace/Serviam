@@ -8,6 +8,10 @@ function kiosk_url($key='', $demo=false) {
     return add_query_arg($args,home_url('/checkin/'));
 }
 
+function kiosk_services_url($demo=false) {
+    return add_query_arg('view','services',kiosk_url('',$demo));
+}
+
 function checkin_events($state) {
     $today=current_time('Y-m-d');
     return array_filter($state['events'],fn($event)=>$event['live'] && $event['date']===$today);
@@ -257,10 +261,12 @@ add_action('template_redirect',function(){
             wp_safe_redirect(kiosk_url($key),303);
             exit;
         } catch (\InvalidArgumentException $ex) {
-            wp_die(esc_html($ex->getMessage()).' <a href="'.esc_url(kiosk_url()).'">Return to services</a>','Minister sign-in');
+            wp_die(esc_html($ex->getMessage()).' <a href="'.esc_url(kiosk_services_url()).'">Return to services</a>','Minister sign-in');
         }
     }
-    $state=$demo?demo_roster():read_state()[0];
+    $branding=read_state()[0];
+    $state=$demo?demo_roster():$branding;
+    $welcome=$key==='' && ($_GET['view']??'')!=='services' && !isset($_GET['pair']);
     status_header(200);
     ?>
     <!doctype html><html <?php language_attributes(); ?>><head>
@@ -269,8 +275,13 @@ add_action('template_redirect',function(){
     <link rel="stylesheet" href="<?php echo esc_url(plugins_url('checkin.css',__FILE__)); ?>?v=<?php echo filemtime(__DIR__.'/checkin.css'); ?>">
     <script defer src="<?php echo esc_url(plugins_url('checkin.js',__FILE__)); ?>?v=<?php echo filemtime(__DIR__.'/checkin.js'); ?>"></script>
     </head><body data-mode="<?php echo $demo?'demo':'live'; ?>">
-    <header><?php echo serviam_brand($demo?read_state()[0]:$state); ?>
-    <a href="<?php echo esc_url(kiosk_url('',$demo)); ?>">All services</a></header>
+    <?php if ($welcome) : ?>
+        <?php require __DIR__.'/checkin-welcome.php'; ?>
+    <?php else : ?>
+    <header data-welcome="<?php echo esc_url(kiosk_url('',$demo)); ?>"><?php echo serviam_brand($branding); ?>
+    <nav aria-label="Check-in">
+    <?php if ($key!=='') : ?><a href="<?php echo esc_url(kiosk_services_url($demo)); ?>">All services</a><?php endif; ?>
+    <a href="<?php echo esc_url(kiosk_url('',$demo)); ?>">Done</a></nav></header>
     <main><?php kiosk_content($state,$key,$demo); ?>
     <?php if (!$demo && !paired_tablet() && $key==='') : ?>
         <details class="pair-device" <?php if (isset($_GET['pair'])) echo 'open'; ?>>
@@ -285,6 +296,7 @@ add_action('template_redirect',function(){
     <?php endif; ?></main>
     <dialog aria-labelledby="confirm-name"><h2 id="confirm-name"></h2>
     <form method="dialog"><button value="cancel">Cancel</button><button value="yes">Yes, sign me in</button></form></dialog>
+    <?php endif; ?>
     </body></html>
     <?php
     exit;

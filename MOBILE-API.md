@@ -1,5 +1,17 @@
 # Serviam Mobile API v1
 
+### Sacristy tablet design reference
+
+For a future native check-in mode, follow the WordPress kiosk at /checkin/
+(checkin-welcome.php and checkin.css). Reuse the Serviam Mobile Brand panel
+with the church illustration, gold emblem and wordmark on the left at 43%
+width from 740px up. Stack the brand above the controls on narrow screens.
+Show the parish name and one Service check-in action. Fetch today's published
+services in parish time on every entry. Return to the welcome screen on Done
+or after 90 idle seconds, including time spent in the background. Keep
+pairing intact and clear unfinished searches and dialogs. This is distinct
+from personal minister login.
+
 ### Compatibility (Serviam 1.176.0)
 
 GET parish and GET me return features and compatibility (plugin, api, minimum, recommended).
