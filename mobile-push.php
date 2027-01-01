@@ -31,6 +31,30 @@ function mobile_news($state) {
     return $news;
 }
 
+// Count the same capped feeds shown in the notification center. Only account
+// holders receive alerts. A shared broadcast counts once per unread profile.
+function mobile_badge($state,$epoch,$id,$known=[]) {
+    $a=$state['accounts'][$id]??[];
+    $total=0;
+    $news=null;
+    foreach (array_unique($a['holders']??$a['people']??[]) as $pid) {
+        if (empty($state['people'][$pid]['active'])) continue;
+        $items=$known[$pid]??mobile_inbox($epoch,$pid,[],[],
+            array_merge(broadcast_news($state,$id,$pid),$news??=mobile_news($state)));
+        foreach ($items as $item) if (empty($item['read'])) $total++;
+    }
+    return min(9999,$total);
+}
+
+// A badge lookup failure must never suppress delivery.
+function push_badge($state,$epoch,$id,&$cache) {
+    if (!isset($cache[$id])) {
+        try { $cache[$id]=['badge'=>mobile_badge($state,$epoch,$id)]; }
+        catch (\Throwable $e) { $cache[$id]=[]; }
+    }
+    return $cache[$id];
+}
+
 // Local, non-autoloaded history. Retry if another device marks items during delivery.
 function mobile_inbox($epoch,$pid,$batch=[],$read=[],$news=[]) {
     global $wpdb;
@@ -242,6 +266,7 @@ function push_flush() {
     // One lookup for connected accounts for push delivery.
     $records=$wpdb->get_results($wpdb->prepare("SELECT option_name,option_value FROM $wpdb->options WHERE option_name LIKE %s",
         $wpdb->esc_like('serviam_devices_').'%'));
+    $badges=[];
     $messages=[];
     foreach ($records as $record) {
         $id=(int)substr($record->option_name,strlen('serviam_devices_'));
@@ -256,7 +281,7 @@ function push_flush() {
                 $digest=hash('sha256',$d['push']);
                 $dedup='sv_push_'.hash('sha256',$digest.$key);
                 if ($job['reminder'] && get_transient($dedup)) continue;
-                $messages[$dedup]=[push_preview($d,'Serviam · '.$job['title'],$job['body'],$job['type']==='emergency')+['to'=>$d['push'],
+                $messages[$dedup]=[push_badge($state,$epoch,$id,$badges)+push_preview($d,'Serviam · '.$job['title'],$job['body'],$job['type']==='emergency')+['to'=>$d['push'],
                     'sound'=>'default','channelId'=>'serviam','priority'=>'high','ttl'=>$job['type']==='cover'?1800:3600,
                     'data'=>['type'=>$job['type'],'month'=>$job['month'],'profile'=>$pid,'site'=>home_url('/'),'notification'=>$job['id']]],
                     [$id,$device,$digest],$job['reminder']];

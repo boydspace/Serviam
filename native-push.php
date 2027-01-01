@@ -66,14 +66,16 @@ function fcm_access($account) {
 
 function native_payload($provider,$packet) {
     $data=$packet['data']??(object)[];
+    $badge=$packet['badge']??null;
+    $valid=is_int($badge) && $badge>=0 && $badge<=9999;
     if ($provider==='apns') return ['aps'=>['alert'=>['title'=>$packet['title'],'body'=>$packet['body']],
-        'sound'=>'default'],'body'=>$data];
+        'sound'=>'default']+($valid?['badge'=>$badge]:[]),'body'=>$data];
     // Data-only FCM messages let the Android client handle foreground and background taps alike.
     return ['message'=>['token'=>substr($packet['to'],4),'android'=>[
         'priority'=>$packet['priority']==='high'?'HIGH':'NORMAL','ttl'=>$packet['ttl'].'s',
         'restricted_package_name'=>'org.myserviam.mobile'],
         'data'=>['title'=>$packet['title'],'message'=>$packet['body'],'body'=>wp_json_encode($data),
-            'sound'=>'default','channelId'=>'serviam']]];
+            'sound'=>'default','channelId'=>'serviam']+($valid?['badge'=>(string)$badge]:[])]];
 }
 
 function native_ticket($provider,$status,$body) {

@@ -188,12 +188,19 @@ function mobile_dispatch($request,$path) {
             return mobile_preferences($state,$raw,$pid,$input);
         }
         if ($path==='inbox') {
+            if (($input['badgeOnly']??false)===true) return ['badge'=>mobile_badge($state,$epoch,$id)];
             $pid=$input['profile']??null;
             if (!is_int($pid) || !isset($profiles[$pid])) return mobile_error('profile',403,'Choose a linked profile.');
             $read=$input['read']??[];
             if (!is_array($read) || count($read)>50 || array_filter($read,fn($v)=>!is_string($v))) return $invalid;
             $news=($input['news']??false)===true?array_merge(broadcast_news($state,$id,$pid),mobile_news($state)):[];
-            return ['items'=>mobile_inbox($epoch,$pid,[],$read,$news)];
+            $items=mobile_inbox($epoch,$pid,[],$read,$news);
+            $result=['items'=>$items];
+            if (($input['badge']??false)===true && ($input['news']??false)===true) {
+                try { $result['badge']=mobile_badge($state,$epoch,$id,[$pid=>$items]); }
+                catch (\InvalidArgumentException $e) {} // Keep the primary feed available.
+            }
+            return $result;
         }
         if ($path==='devices') {
             $list=[];

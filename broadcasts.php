@@ -105,7 +105,7 @@ function broadcast_send($s,$targets,$message,$id) {
     $date=current_time('Y-m-d');
     $item=['id'=>$id,'type'=>'announcement','kind'=>$message['test']?'test':'broadcast','priority'=>$message['level'],'time'=>$record['time'],
         'date'=>$date,'title'=>$message['headline'],'body'=>$message['body']];
-    $saved=[];
+    $badges=[]; $saved=[];
     foreach (array_chunk($targets,100,true) as $batch) {
         if (transmission_paused() || !mobile_epoch()) break;
         $packets=$refs=[];
@@ -119,7 +119,7 @@ function broadcast_send($s,$targets,$message,$id) {
                     $saved[$feed]=true;
                 }
             }
-            $packets[]=push_preview($t,$message['headline'],$message['body'],$message['level']==='emergency')+
+            $packets[]=push_badge($s,mobile_epoch(),$t['account'],$badges)+push_preview($t,$message['headline'],$message['body'],$message['level']==='emergency')+
                 ['to'=>$t['token'],'sound'=>'default',
                 'priority'=>$message['level']==='general'?'default':'high','channelId'=>'serviam','ttl'=>$message['level']==='emergency'?3600:86400,
                 'data'=>['type'=>'announcement','priority'=>$message['level'],'month'=>substr($date,0,7),'profile'=>(int)array_key_first($t['profiles']),'site'=>home_url('/'),'notification'=>$id]];
