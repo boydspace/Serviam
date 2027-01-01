@@ -204,6 +204,10 @@ function mobile_dispatch($request,$path) {
             return mobile_test_push($id,$current,$devices[$current]);
         }
         if ($path==='push') {
+            if (($input['op']??'')==='register-android') {
+                if ($devices[$current]['platform']!=='android' || !isset(native_push_config()['relay'])) return $invalid;
+                return relay_signed('register',[],'android');
+            }
             if (($input['op']??'')==='register-apple') {
                 if ($devices[$current]['platform']!=='ios' || !isset(native_push_config()['relay'])) return $invalid;
                 return relay_signed('register');
@@ -215,9 +219,11 @@ function mobile_dispatch($request,$path) {
                 return ['privatePreview'=>$input['privatePreview']];
             }
             $token=$input['token']??null;
-            if (!push_token_allowed($token,$devices[$current]['platform'],native_push_config())) return $invalid;
+            $androidRelay=$devices[$current]['platform']==='android' && is_string($token)
+                && push_provider($token)==='relay' && isset(native_push_config()['relay']);
+            if (!$androidRelay && !push_token_allowed($token,$devices[$current]['platform'],native_push_config())) return $invalid;
             if (push_provider($token)==='relay' && (!is_string($input['proof']??null)
-                || !hash_equals(hash_hmac('sha256',$token,SERVIAM_RELAY_KEY),$input['proof']))) return $invalid;
+                || !hash_equals(hash_hmac('sha256',($androidRelay?'android:':'').$token,SERVIAM_RELAY_KEY),$input['proof']))) return $invalid;
             $types=$input['types']??[];
             if (!is_array($types) || count($types)>count(PUSH_TYPES)) return $invalid;
             foreach ($types as $type) if (!in_array($type,PUSH_TYPES,true)) return $invalid;
@@ -246,7 +252,7 @@ function mobile_dispatch($request,$path) {
             $owner=personal_contact_key($state,$id)?$a['people'][0]:null;
             $account=['owner'=>$owner,'email'=>$a['code_email']??'','phone'=>$a['code_phone']??''];
             return ['profiles'=>$list,'timezone'=>wp_timezone_string(),'announcements'=>$announcements,'account'=>$account,
-                'push'=>['providers'=>array_keys(native_push_config()),'privatePreview'=>!empty($devices[$current]['privatePreview']),'types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),'announcements'=>true,
+                'push'=>['providers'=>array_merge(array_keys(native_push_config()),isset(native_push_config()['relay'])?['relay-android']:[]),'privatePreview'=>!empty($devices[$current]['privatePreview']),'types'=>$devices[$current]['types']??[],'paused'=>communications_paused(),'announcements'=>true,
                     'profiles'=>array_values(array_intersect(array_keys($profiles),$a['holders']??$a['people']??[]))]];
         }
         require_once __DIR__.'/mobile-schedule.php';
