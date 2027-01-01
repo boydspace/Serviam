@@ -24,6 +24,7 @@ function portal_menu_pages($state) {
     $pages=['home'=>'Home','assignments'=>'My schedule','parish'=>'Full schedule','openings'=>'Volunteer','substitutes'=>'Substitutes','availability'=>'Availability'];
     $a=$GLOBALS['serviam_account']??[];
     if (roster_memberships($state)) $pages['roster']='Ministry roster';
+    elseif (!empty($a['holders']??$a['people']??[])) $pages['roster']='Message safety';
     if (count(portal_profile_ids())>1) $pages['assignments']='Family calendar';
     if (!empty($a['leader_access']) || !empty($a['roles'])) $pages['leader']='Ministry leader';
     if (management_tabs($state)) {

@@ -353,6 +353,7 @@ function administrator_dashboard($state) {
     if ($wp) echo '<a class="button" style="background:#942e22;color:white;border-color:#942e22" href="'.esc_url(add_query_arg(['template'=>'broadcasts','priority'=>'emergency'],url('messages'))).'">Send Emergency Alert</a>';
     if (isset($edit['messages'])) echo '<a class="button" href="'.esc_url(add_query_arg('template','compose',url('messages'))).'">Write group email</a>';
     echo '</div></div>';
+    if ($wp) roster_safety_dashboard($state);
     notification_center($state);
     if ($wp) launch_entry();
     if ($wp && ($waiting=count(privacy_queue_keys()))) {

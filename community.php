@@ -464,10 +464,14 @@ foreach (['admin_post_parish_self','admin_post_nopriv_parish_self'] as $hook) ad
             wp_safe_redirect(wp_get_referer()?:add_query_arg('sv_page','login',volunteer_url()));
             exit;
         }
-        if (field('op')==='roster_contact') {
+        if (in_array(field('op'),['roster_contact','roster_safety'],true)) {
             try {
-                send_roster_note($state);
-                $notice='Message sent through the parish email system.';
+                if (field('op')==='roster_safety') {
+                    $notice=roster_safety_action($state,$GLOBALS['serviam_account']??[],absint(field('person')),field('safety_op'),absint(field('recipient')),wp_unslash($_POST['details']??''),$_POST['reference']??'');
+                } else {
+                    send_roster_note($state);
+                    $notice='Message sent through the parish email system.';
+                }
             } catch (\InvalidArgumentException $e) {
                 $notice=$e->getMessage();
             }

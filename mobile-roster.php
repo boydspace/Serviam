@@ -14,8 +14,16 @@ function mobile_roster($state,$account,$profiles,$input) {
     }
     $op=$input['op']??null;
     $invalid=mobile_error('input',400,'Check your ministry and message.');
+    if (in_array($op,['block','unblock','report'],true)) {
+        try {
+            return ['notice'=>roster_safety_action($state,$account,$id,$op,$input['recipient']??null,$input['details']??'',$input['reference']??'')];
+        } catch (\InvalidArgumentException $e) {
+            return mobile_error('roster_note',400,$e->getMessage());
+        }
+    }
     if ($op!=='list' && $op!=='send') return $invalid;
     $empty=['groups'=>[],'role'=>null,'members'=>[],'openings'=>[],'canSend'=>false,'paused'=>communications_paused()];
+    if (!$groups && $op==='list') $empty['safety']=roster_safety_list($state,$id,null,[]);
     if (!$groups) return $op==='list'?$empty:$denied;
     $role=$input['role']??($op==='list'?$groups[0]['id']:null);
     if (!is_int($role) || !in_array($id,$memberships[$role]??[],true)) return $denied;
@@ -45,12 +53,14 @@ function mobile_roster($state,$account,$profiles,$input) {
     $canSend=!$paused && roster_contactable($state,$id,$role);
     $people=array_filter($state['people'],fn($p)=>!empty($p['active']) && in_array($role,$p['roles']??[],true));
     uasort($people,__NAMESPACE__.'\compare_ministers');
+    roster_prime([$id],array_keys($people));
+    $safety=roster_safety_list($state,$id,$role,$account['holders']??$account['people']??[]);
     $members=[];
     foreach ($people as $pid=>$person) {
         if ($filter!=='' && !can_cover($state,$pid,$event,$index,$busy)) continue;
         $members[]=['id'=>$pid,'name'=>$person['name'],
             'captain'=>in_array($pid,$state['leaders'][$role]??[],true),
-            'contact'=>$canSend && !in_array($pid,$memberships[$role],true) && roster_contactable($state,$pid,$role)];
+            'contact'=>$canSend && !in_array($pid,$memberships[$role],true) && roster_contactable($state,$pid,$role) && roster_allowed($id,$pid)];
     }
-    return compact('groups','role','members','openings','canSend','paused');
+    return compact('groups','role','members','openings','canSend','paused','safety');
 }
