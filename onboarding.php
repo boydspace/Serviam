@@ -69,6 +69,7 @@ function sync_minister_accounts(&$state,$before,$includeExisting=false) {
     }
     foreach ($state['people'] as $id=>$p) {
         $key=$linked[$id]??0;
+        if (!$key && !empty($p['no_auto_login'])) continue;
         $old=$state['accounts'][$key]??[];
         if ($key && ($old['automatic']??0)!==$id) continue;
         if (!$key && !$includeExisting && isset($before['people'][$id])) {

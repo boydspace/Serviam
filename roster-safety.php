@@ -111,6 +111,34 @@ function roster_safety_controls($id,$target,$open=false) {
     echo '</details>';
 }
 
+function roster_screen_text($note) {
+    // Collapse hidden formatting and spacing without changing the delivered message.
+    $plain=preg_replace('/[\p{Cf}\p{Mn}]+/u','',$note);
+    $plain=preg_replace('/\s+/u',' ',trim($plain));
+    $compact=preg_replace('/[^\pL\pN]/u','',strtolower($plain));
+    $blocked=['kill yourself','i will kill you',"i'll kill you",'i will hurt you',"i'll hurt you",'fuck you','send nudes','you piece of shit','send me your password','send your login code'];
+    foreach (array_merge($blocked,(array)get_option('sv_moderation_phrases',[])) as $term) {
+        $match=preg_replace('/[^\pL\pN]/u','',strtolower($term));
+        if ($match!=='' && str_contains($compact,$match)) return false;
+    }
+    return preg_match_all('~\b(?:https?://|www\.)~iu',$plain)<4
+        && !preg_match('~\b(?:https?://)[^\s/]+@|(?:bit\.ly|tinyurl\.com)/~iu',$plain);
+}
+
+function roster_safety_reminders() {
+    if (communications_paused() || get_transient('sv_safety_reminded')) return;
+    foreach (safety_keys('sv_incident_') as $key) {
+        $row=get_option($key);
+        if (!$row || $row['time']>time()-DAY_IN_SECONDS) continue;
+        $address=administrator_address(get_option(ADMIN_MAIL_OPTION,[])) ?: is_email(get_option('admin_email'));
+        if ($address && send_email('roster_safety',$address,'Serviam · Message safety review overdue',
+            'One or more reports have been open for at least 24 hours. Review Private message safety on the Serviam dashboard.')) {
+            set_transient('sv_safety_reminded',1,DAY_IN_SECONDS);
+        }
+        break;
+    }
+}
+
 function roster_safety_dashboard($state) {
     if (!current_user_can('manage_options')) return;
     $pending=safety_keys('sv_incident_');
@@ -126,10 +154,19 @@ function roster_safety_dashboard($state) {
         finish($title);
     };
     echo '<details class="uk-card uk-card-default uk-card-body" id="message-safety"'.($pending?' open':'').'><summary>Private message safety · '.count($pending).' open reports · '.count($muted).' restricted</summary><p>Review within 24 hours. Contact the reporter privately. A restriction stops private roster messages in both directions. Closing deletes the report and leaves restrictions in place.</p>';
+    echo '<details><summary>Additional blocked phrases</summary><form method="post" action="'.esc_url(admin_url('admin-post.php')).'">';
+    hidden('action','serviam_moderate');
+    hidden('record','phrases');
+    hidden('decision','save');
+    wp_nonce_field('sv_review_phrasessave','sv_nonce_phrasessave');
+    echo '<label>One phrase per line. Applies to all roster messages. Use specific phrases to avoid blocking ordinary words.<textarea rows="4" name="phrases" maxlength="2000">'.esc_textarea(implode("\n",(array)get_option('sv_moderation_phrases',[]))).'</textarea></label>';
+    finish('Save phrases');
+    echo '</details><p>Open reports stay here until closed. Remove details after review. An overdue reminder goes to the parish administrator daily when email is available.</p>';
     foreach ($pending as $key) {
         $r=get_option($key);
         if (!$r) continue;
         $id=$r['target'];
+        if ($r['time']<=time()-DAY_IN_SECONDS) echo '<strong>Overdue · Review now</strong>';
         $receipt=$r['receipt'];
         echo '<article><h3>'.$label($id).'</h3><p>Reported by '.$label($r['by']).' · '.esc_html(wp_date('M j, Y g:i a',$r['time'])).'</p>';
         echo '<p>'.($receipt?'Email accepted '.esc_html(wp_date('M j, Y g:i:s a',$receipt['time']).' · '.($state['roles'][$receipt['role']]??'Former ministry')):'No linked message').'</p>';
@@ -152,6 +189,12 @@ add_action('admin_post_serviam_moderate',function(){
     $op=field('decision');
     check_admin_referer("sv_review_$key$op","sv_nonce_$key$op");
     $ok=false;
+    if ($key==='phrases' && $op==='save') {
+        $text=sanitize_textarea_field(wp_unslash($_POST['phrases']??''));
+        if (strlen($text)>8000) wp_die('Phrase list is too long.');
+        $list=array_values(array_filter(array_map('trim',explode("\n",$text)),'strlen'));
+        $ok=update_option('sv_moderation_phrases',$list,false) || get_option('sv_moderation_phrases')===$list;
+    }
     if ($op==='restore' && preg_match('/^sv_muted_[0-9]+$/D',$key)) $ok=delete_option($key);
     if (preg_match('/^sv_incident_[a-f0-9-]{36}$/D',$key) && ($r=get_option($key))) {
         if ($op==='restrict') $ok=add_option('sv_muted_'.$r['target'],time(),'',false);

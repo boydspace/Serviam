@@ -35,6 +35,7 @@ require_once __DIR__.'/portal-schedule.php';
 require_once __DIR__.'/portal-manager.php';
 require_once __DIR__.'/calendar-feed.php';
 require_once __DIR__.'/portal.php';
+add_action('parish_reminder_tick',__NAMESPACE__.'\\roster_safety_reminders');
 require_once __DIR__.'/diagnostics.php';
 require_once __DIR__.'/reminders.php';
 require_once __DIR__.'/communications.php';
@@ -386,6 +387,7 @@ function update_roster(&$state, $op, $from, $to) {
             if ($newSms) require_valid(!twilio_number_blocked($phone),'This number has opted out at Twilio. The minister must text START to the Serviam number before giving fresh consent.');
             $details=$newSms?sms_admin_details($state):[];
             record_sms_choice($person,$oldPerson['sms_opt_in']??'','administrator',$details);
+            if (!empty($oldPerson['no_auto_login'])) $person['no_auto_login']=true;
             $state['people'][$id] = $person;
             share_unavailable($state,$id,true);
         }

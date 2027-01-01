@@ -156,8 +156,7 @@ function relay_roster_note($state,$account,$role,$from,$to,$text) {
     require_valid(roster_allowed($from,$to),'This contact is unavailable.');
     $note=sanitize_textarea_field($text);
     require_valid((bool)preg_match('/^.{1,1200}$/usD',$note),'Enter a message of up to 1,200 characters.');
-    $plain=preg_replace('/[\p{Cf}]+/u','',$note);
-    require_valid(!preg_match("/\\b(?:kill yourself|i(?:'ll| will) (?:kill|hurt) you|fuck you|send nudes|you piece of shit)\\b|(?:https?:\\/\\/.*?){4}/isu",$plain),'Use respectful language and avoid repeated links.');
+    require_valid(roster_screen_text($note),'Use respectful language and avoid shortened links or repeated URLs.');
     require_valid(code_limit("note:$from",10,HOUR_IN_SECONDS) && code_limit("pair:$from:$to",3,HOUR_IN_SECONDS),'Message limit reached. Try again in an hour.');
     $reply=add_query_arg(['sv_page'=>'roster','sv_group'=>$role,'sv_to'=>$from],volunteer_url());
     $name=$state['people'][$from]['name'];

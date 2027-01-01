@@ -2339,7 +2339,7 @@ function renderParishCode() {
             const download = document.createElement('a');
             download.className = 'button';
             download.href = image.src;
-            download.download = 'serviam-' + new URL(box.dataset.svQr).hostname + '.png';
+            download.download = (box.dataset.svQr.startsWith('https://myserviam.org/connect/#')?'serviam-camera-':'serviam-') + new URL(box.dataset.svQr).hostname + '.png';
             download.textContent = 'Download parish QR code (PNG)';
             const actions = document.createElement('p');
             actions.append(download);

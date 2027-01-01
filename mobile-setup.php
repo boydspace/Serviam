@@ -30,10 +30,14 @@ function mobile_settings($state) {
     echo '</form>';
     mobile_compatibility_panel($state,$secure,$enabled);
     if ($enabled && $secure && !safe_mode()) {
-        wp_enqueue_script('serviam-mobile-qr',plugins_url('mobile-qr.js',__FILE__),[],'1.176.0',true);
+        wp_enqueue_script('serviam-mobile-qr',plugins_url('mobile-qr.js',__FILE__),[],'1.180.0',true);
         echo '<h3>Parish QR code</h3><p>Download the code for your bulletin or display it for ministers to scan. It contains only the public connection address. Each minister signs in separately.</p>';
         echo '<p>In Serviam Mobile, tap <strong>Scan parish QR code</strong>, check the website and connect. If already connected, choose Change parish on the sign-in screen. For manual entry use <strong>'.esc_html(home_url('/')).'</strong>.</p>';
+        echo '<h4>In-app scanner · All versions</h4>';
         echo '<div data-sv-qr="'.esc_attr($url).'"></div><a href="'.esc_url($url).'">Check parish connection</a><p style="overflow-wrap:anywhere">'.esc_html($url).'</p>';
+        $appLink='https://myserviam.org/connect/#'.rawurlencode($url);
+        echo '<details><summary>Phone camera · Serviam Mobile 0.29 or later</summary><p>Scan and tap the banner. Confirm the parish address in Serviam. Test on your phone before printing. Requires verified MyServiam app links.</p>';
+        echo '<div data-sv-qr="'.esc_attr($appLink).'"></div></details>';
     }
     privacy_queue_screen();
     echo '</section>';

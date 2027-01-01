@@ -70,3 +70,14 @@ check($call(1,'send',2,['note'=>'I will hurt you'])==='roster_note','threat reje
 $paused=true;
 $s['people'][2]['roles']=[];
 check(isset($call(2,'report',1,['details'=>'Follow up','reference'=>$ref])['notice']) && count($mail)===3,'report survives role loss and paused email');
+
+check(!roster_screen_text("s e n d   n u d e s") && !roster_screen_text("I will\nhurt you"),'obfuscated abuse blocked');
+check(roster_screen_text('Can you cover Sunday at 10?'),'ordinary request accepted');
+$opts['sv_moderation_phrases']=['forbidden example'];
+check(!roster_screen_text('Forbidden EXAMPLE'),'parish list enforced');
+$paused=false;
+$key=array_values(safety_keys('sv_incident_'))[0];
+$opts[$key]['time']-=2*DAY_IN_SECONDS;
+roster_safety_reminders();
+roster_safety_reminders();
+check(count($mail)===4 && !str_contains(serialize($mail),'Follow up'),'overdue reminder limited and private');

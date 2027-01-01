@@ -146,7 +146,7 @@ function mobile_dispatch($request,$path) {
             $device=wp_generate_uuid4();
             $expires=time()+30*DAY_IN_SECONDS;
             if (count($devices)>=10) array_shift($devices);
-            $devices[$device]=['name'=>$name,'platform'=>$input['platform'],'created'=>time(),'expires'=>$expires,'hash'=>hash('sha256',$secret)];
+            $devices[$device]=['privatePreview'=>true,'name'=>$name,'platform'=>$input['platform'],'created'=>time(),'expires'=>$expires,'hash'=>hash('sha256',$secret)];
             $version=$request->get_header('x-serviam-version');
             if (mobile_version_valid($version)) $devices[$device]['app_version']=$version;
             mobile_save_devices($id,$binding,$devices,$previous);
