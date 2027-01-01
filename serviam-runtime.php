@@ -168,6 +168,7 @@ function update_roster(&$state, $op, $from, $to) {
         unset($state['plans'][$plan],$state['acknowledgments'][$plan]);
         return 'Draft ungrouped. All dates and assignments are under Existing dates.';
     }
+    if ($op==='tablet_timeout') return save_tablet_timeout($state,field('tablet_idle_seconds'));
     if ($op === 'reset_tablets') {
         update_option('parish_tablet_version',wp_generate_uuid4(),false);
         delete_transient('serviam_pairing');

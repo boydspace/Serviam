@@ -2,9 +2,10 @@ if (location.hash.startsWith('#enable=')) history.replaceState(null,'',location.
 const dialog = document.querySelector('dialog[aria-labelledby="confirm-name"]');
 
 const live = document.body.dataset.mode === 'live';
-const welcome = document.querySelector('header[data-welcome]')?.dataset.welcome;
+const kiosk = document.querySelector('header[data-welcome]')?.dataset;
+const welcome = kiosk?.welcome;
 let saving = false;
-const idleMs = 90000;
+const idleMs = (Number(kiosk?.idleSeconds) || 90) * 1000;
 let deadline, idleTimer;
 function checkIdle() {
     clearTimeout(idleTimer);
@@ -26,7 +27,9 @@ if (welcome) {
     activity();
 }
 const headcounts = document.querySelector('#count-dialog');
-if (headcounts) {
+if (headcounts && !headcounts.querySelector('[name=headcount_event]')) {
+    document.querySelector('#count-open').onclick = () => headcounts.showModal();
+} else if (headcounts) {
     const form = headcounts.querySelector('form');
     const service = form.elements.headcount_event;
     const input = form.elements.headcount;
@@ -38,6 +41,7 @@ if (headcounts) {
         input.value = option.dataset.count || '';
         input.disabled = !service.value;
         clear.hidden = input.value === '';
+        form.querySelector('[type=submit]').disabled = !service.value;
         status.textContent = clear.hidden ? '' : 'Recorded count: ' + input.value;
     }
     open.onclick = () => {
@@ -92,6 +96,10 @@ if (headcounts) {
     };
 }
 
+if (headcounts && location.hash === '#attendance') {
+    history.replaceState(null, '', location.pathname + location.search);
+    document.querySelector('#count-open').click();
+}
 let pending;
 const used = new Set();
 document.querySelectorAll('main form').forEach(form => {

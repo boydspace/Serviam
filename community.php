@@ -177,7 +177,11 @@ function setup_screen($state) {
     echo '<section id="tablet"><h2>Sacristy tablet</h2><p>Bookmark <a href="'.esc_url(kiosk_url()).'">'.esc_html(kiosk_url()).'</a> on the tablet. Anyone can view today’s published schedule without logging in.</p><p>To enable sign-ins and fill-ins for one year, generate a code here, then select <strong>Pair this tablet</strong> on the device. Each code works once for 10 minutes. Generating a new code replaces the previous one.</p>';
     form('tablet_code');
     finish('Generate pairing code',true);
-    echo '<p>Tap <strong>Service check-in</strong> for today’s services and tablet pairing. The welcome screen returns after 90 seconds of inactivity or when you tap <strong>Done</strong>.</p>';
+    echo '<p>Tap <strong>Service check-in</strong> for today’s services and tablet pairing. Tap <strong>Done</strong> to return immediately.</p>';
+    form('tablet_timeout');
+    echo '<label>Return to the welcome screen after (seconds of inactivity)<input type="number" name="tablet_idle_seconds" min="'.TABLET_IDLE_MIN.'" max="'.TABLET_IDLE_MAX.'" step="1" required value="'.tablet_idle_seconds($state).'" aria-describedby="tablet-timer-help"></label>';
+    echo '<p id="tablet-timer-help">Choose '.TABLET_IDLE_MIN.' to '.TABLET_IDLE_MAX.' seconds. The default is '.TABLET_IDLE_DEFAULT.' seconds. This applies to all parish tablets and the demo.</p>';
+    finish('Save welcome screen timer',true);
     echo '<a class="button" href="'.esc_url(kiosk_url()).'">Open check-in</a> <a class="button" href="'.esc_url(kiosk_url('',true)).'">Try the demo</a>';
     form('reset_tablets','Disable all paired tablets and outstanding codes?');
     finish('Reset tablet access');

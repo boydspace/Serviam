@@ -2,6 +2,25 @@
 namespace ParishRoster;
 defined('ABSPATH') || exit;
 
+const TABLET_IDLE_DEFAULT=90;
+const TABLET_IDLE_MIN=15;
+const TABLET_IDLE_MAX=3600;
+
+function tablet_idle_seconds($state) {
+    $seconds=$state['tablet_idle_seconds']??null;
+    return is_int($seconds) && $seconds>=TABLET_IDLE_MIN && $seconds<=TABLET_IDLE_MAX
+        ? $seconds : TABLET_IDLE_DEFAULT;
+}
+
+function save_tablet_timeout(&$state,$value) {
+    $seconds=filter_var($value,FILTER_VALIDATE_INT,['options'=>[
+        'min_range'=>TABLET_IDLE_MIN,'max_range'=>TABLET_IDLE_MAX
+    ]]);
+    require_valid($seconds!==false,'Enter a whole number of seconds from '.TABLET_IDLE_MIN.' to '.TABLET_IDLE_MAX.'.');
+    $state['tablet_idle_seconds']=$seconds;
+    return 'Welcome screen timer saved. Tablets will use it the next time a service page loads.';
+}
+
 function kiosk_url($key='', $demo=false) {
     $args=$demo?['ministry_checkin'=>'demo']:[];
     if ($key!=='') $args['service']=$key;
@@ -145,7 +164,7 @@ function search_fill_ins($state,$key,$index,$term,$demo=false) {
 function kiosk_content($state,$key,$demo) {
     $writable=$demo || checkin_access();
     $events=checkin_events($state);
-    if ($writable) headcount_button($state,$events,$key,$demo);
+    headcount_button($state,$events,$key,$demo);
     if ($demo) echo '<aside>Practice mode · Sample names only. Reload to reset.</aside>';
     echo '<div class="date">'.esc_html(wp_date('l, F j, Y')).'</div>';
     if (!isset($events[$key])) {
@@ -277,8 +296,9 @@ add_action('template_redirect',function(){
     </head><body data-mode="<?php echo $demo?'demo':'live'; ?>">
     <?php if ($welcome) : ?>
         <?php require __DIR__.'/checkin-welcome.php'; ?>
+        <a id="count-open" href="<?= esc_url(kiosk_services_url($demo).'#attendance') ?>">Record attendance</a>
     <?php else : ?>
-    <header data-welcome="<?php echo esc_url(kiosk_url('',$demo)); ?>"><?php echo serviam_brand($branding); ?>
+    <header data-welcome="<?php echo esc_url(kiosk_url('',$demo)); ?>" data-idle-seconds="<?= tablet_idle_seconds($branding) ?>"><?php echo serviam_brand($branding); ?>
     <nav aria-label="Check-in">
     <?php if ($key!=='') : ?><a href="<?php echo esc_url(kiosk_services_url($demo)); ?>">All services</a><?php endif; ?>
     <a href="<?php echo esc_url(kiosk_url('',$demo)); ?>">Done</a></nav></header>

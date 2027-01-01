@@ -8,7 +8,8 @@ with the church illustration, gold emblem and wordmark on the left at 43%
 width from 740px up. Stack the brand above the controls on narrow screens.
 Show the parish name and one Service check-in action. Fetch today's published
 services in parish time on every entry. Return to the welcome screen on Done
-or after 90 idle seconds, including time spent in the background. Keep
+or after the parish idle timeout (90 seconds by default, configurable from
+15 to 3600 seconds), including time spent in the background. Keep
 pairing intact and clear unfinished searches and dialogs. This is distinct
 from personal minister login.
 

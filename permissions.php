@@ -115,7 +115,7 @@ function management_allowed($state,$op) {
         'save_requirement'=>'roles',
         'services','roles'=>$op,
         'bulletin','ack_reminder','availability_campaign','resend_gap','gap_settings','digest_frequency','volunteer_digest','start_sub','coverage_settings','invite_ministry','close_signup','save_message','test_message','email','leader_mail','admin_mail'=>'messages',
-        'settings','cert_reminders','registration_settings','service_defaults','tablet_code','reset_tablets'=>'settings',
+        'settings','cert_reminders','registration_settings','service_defaults','tablet_code','tablet_timeout','reset_tablets'=>'settings',
         'import'=>isset($tabs['settings'])?'people':'',
         'export'=>array_key_exists(field('dataset',false),EXPORT_LABELS)?field('dataset',false):'',
         'remove'=>in_array(field('type',false),['people','roles','services'],true)?field('type',false):'',

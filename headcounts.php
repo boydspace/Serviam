@@ -38,23 +38,27 @@ function write_headcount(&$state,$event,$revision,$value,$clear) {
 }
 
 function headcount_button($state,$events,$selected,$demo) {
+    $allowed=$demo || checkin_access();
     $choices=[];
-    foreach ($events as $key=>$event) {
-        if (isset($events[$selected]) && $selected!==$key) continue;
+    foreach ($allowed?$events:[] as $key=>$event) {
         if (empty($state['services'][$event['service']]['track_headcount'])) continue;
         $choices[headcount_id($event)]=$key;
     }
-    if (!$choices) return;
     ksort($choices);
     echo '<button type="button" id="count-open" aria-haspopup="dialog">Record attendance</button>
-        <dialog id="count-dialog" aria-labelledby="count-heading"><h2 id="count-heading">Service attendance</h2>
-        <form method="post" action="'.esc_url(kiosk_url($selected,$demo)).'"><label>Service<select name="headcount_event" required>';
-    if (count($choices)>1) echo '<option value="">Choose a service</option>';
+        <dialog id="count-dialog" aria-labelledby="count-heading"><h2 id="count-heading">Service attendance</h2>';
+    if (!$choices) {
+        echo '<p>'.($allowed?'No published services have attendance tracking enabled today.':'Use a paired sacristy tablet to record attendance.').'</p>
+            <form method="dialog"><button>Done</button></form></dialog>';
+        return;
+    }
+    echo '<form method="post" action="'.esc_url(kiosk_url($selected,$demo)).'"><label>Service<select name="headcount_event" required>';
+    if (count($choices)>1 || (isset($events[$selected]) && !in_array($selected,$choices,true))) echo '<option value="">Choose a service</option>';
     foreach ($choices as $id=>$key) {
         $event=$events[$key];
         $record=$state['headcounts'][$id]??null;
         $label=clock_time($event['start']).' · '.$state['services'][$event['service']]['name'];
-        echo '<option value="'.esc_attr($key).'" data-count="'.esc_attr($record['count']??'').'" data-revision="'.esc_attr(headcount_revision($id,$record)).'" data-nonce="'.esc_attr($demo?'':wp_create_nonce('count_'.arrival_action($key))).'">'.esc_html($label).'</option>';
+        echo '<option value="'.esc_attr($key).'" '.((string)$key===(string)$selected?'selected ':'').'data-count="'.esc_attr($record['count']??'').'" data-revision="'.esc_attr(headcount_revision($id,$record)).'" data-nonce="'.esc_attr($demo?'':wp_create_nonce('count_'.arrival_action($key))).'">'.esc_html($label).'</option>';
     }
     echo '</select></label>
         <label>People attending<input name="headcount" type="number" min="0" max="999999" step="1" inputmode="numeric" required></label>

@@ -1,6 +1,12 @@
 * { box-sizing:border-box }
 #count-open {position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:3;background:#433da1;color:white;border:2px solid white;border-radius:14px;padding:15px 20px;box-shadow:0 3px 14px #20245133}
+#count-open {font:600 18px/1.3 system-ui,sans-serif;text-decoration:none;cursor:pointer;border-radius:14px}
 main:has(#count-open) {padding-bottom:120px}
+.kiosk-welcome + #count-open {background:#244878}
+@media (max-height:700px) {
+    .kiosk-welcome .kiosk-start {padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+    .kiosk-welcome + #count-open {font-size:16px;padding:10px 14px;bottom:calc(8px + env(safe-area-inset-bottom))}
+}
 #count-dialog {width:min(92%,440px)}
 #count-dialog label,#count-dialog [role=status],#count-dialog small {width:100%;min-width:0}
 #count-dialog :is(input,select) {display:block;width:100%;font:inherit;color:inherit;background:white;border:1px solid #8591ae;border-radius:8px;padding:12px;margin-top:6px}
